@@ -63,15 +63,15 @@ class DashboardController extends BaseController
         $countsByStatusRaw = $statusQuery->findAll();
 
         $countsByStatus = [
-            'Inactive' => 0,
-            'Active'   => 0,
-            'Disposed' => 0
+            'Cancelled' => 0,
+            'Active'    => 0,
+            'Disposed'  => 0
         ];
 
         foreach ($countsByStatusRaw as $row) {
             $statusValue = (int)$row['status'];
             if ($statusValue === 0) {
-                $countsByStatus['Inactive'] = (int)$row['total'];
+                $countsByStatus['Cancelled'] = (int)$row['total'];
             } elseif ($statusValue === 1) {
                 $countsByStatus['Active'] = (int)$row['total'];
             } elseif ($statusValue === 2) {
@@ -109,7 +109,14 @@ class DashboardController extends BaseController
             $dailyRegistrations[$date] = 0;
         }
         foreach ($dailyRegistrationsRaw as $row) {
-            $dailyRegistrations[$row['reg_date']] = (int) $row['total'];
+            if (isset($dailyRegistrations[$row['reg_date']])) {
+                $dailyRegistrations[$row['reg_date']] = (int) $row['total'];
+            }
+        }
+
+        $dailyRegistrationsDisplay = [];
+        foreach ($dailyRegistrations as $dateKey => $count) {
+            $dailyRegistrationsDisplay[date('d M', strtotime($dateKey))] = $count;
         }
 
         // Ready to Dispose (eligible specimens)
@@ -148,7 +155,7 @@ class DashboardController extends BaseController
             'totalSpecimens'     => $totalSpecimens,
             'countsByStatus'     => $countsByStatus,
             'countsByStorage'    => $countsByStorage,
-            'dailyRegistrations' => $dailyRegistrations,
+            'dailyRegistrations' => $dailyRegistrationsDisplay,
             'readyDispose'       => $readyDispose,
             'unitLabel'          => $unitLabel,
         ]);

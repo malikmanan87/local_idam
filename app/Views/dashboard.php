@@ -1,67 +1,7 @@
 <?= $this->extend('layout/page_layout') ?>
 <?= $this->section('content') ?>
 
-<?php
-$tubeColors = [
-    1 => '#1E90FF', // Chiller 7-day
-    4 => '#00bcd4', // Chiller 14-day
-    2 => '#FFD700', // Freezer 14-day
-    3 => '#FF4500', // Freezer 21-day
-];
-$defaultColor = '#e9ecef';
-$statusMap = [
-    1 => ['label' => 'Active', 'class' => 'bg-success'],
-    2 => ['label' => 'Disposed', 'class' => 'bg-secondary'],
-];
-
-// ==========================
-// Build slotSpecimens array
-// ==========================
-$slotSpecimens = [];
-
-// Initialize all container slots
-if (!empty($containersByUnit) && is_array($containersByUnit)) {
-    foreach ($containersByUnit as $unitContainers) {
-        foreach ($unitContainers as $c) {
-            $containerLabel = trim($c['container_label'] ?? '-');
-            for ($slot = 1; $slot <= 100; $slot++) {
-                $slotSpecimens[$containerLabel][$slot] = [];
-            }
-        }
-    }
-}
-
-// Fill with actual specimen codes
-if (!empty($allSpecimens) && is_array($allSpecimens)) {
-    foreach ($allSpecimens as $s) {
-        $containerLabel = trim($s['container_label'] ?? '-');
-        $slotNo = $s['slot_no'] ?? 0;
-        $specimenCode = trim($s['specimenCode'] ?? '-');
-
-        if (!isset($slotSpecimens[$containerLabel][$slotNo])) {
-            $slotSpecimens[$containerLabel][$slotNo] = [];
-        }
-        $slotSpecimens[$containerLabel][$slotNo][] = $specimenCode;
-    }
-}
-?>
-
 <style>
-    .nav-tabs .nav-link {
-        background-color: #6c757d;
-        color: #fff;
-        border: 1px solid #6c757d;
-        border-radius: 0.25rem 0.25rem 0 0;
-        margin-right: 2px;
-        transition: background 0.2s;
-    }
-
-    .nav-tabs .nav-link.active {
-        background-color: #0d6efd !important;
-        color: #fff !important;
-        border-bottom-color: transparent;
-    }
-
     .glowing {
         animation: glow 1.5s infinite alternate;
     }
@@ -84,14 +24,17 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h3 class="mt-4 text-white">
-                Integrated Specimen Storage &amp; Disposal Manager (i-Dam)
+            <h1 class="mt-4 text-white">
+                Dashboard
                 <span class="text-warning fw-normal fs-5 ms-2">— <?= esc($unitLabel) ?></span>
-            </h3>
+            </h1>
+            <ol class="breadcrumb mb-4">
+                <li class="breadcrumb-item active">Integrated Specimen Storage &amp; Disposal Manager (i-Dam)</li>
+            </ol>
 
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <div class="card" id="readyDisposeCard">
+                    <div class="card shadow-sm" id="readyDisposeCard">
                         <div class="card-body p-2">
                             <div id="readyDisposeChart" style="height:250px; cursor:pointer;"></div>
                         </div>
@@ -99,7 +42,7 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <div class="card">
+                    <div class="card shadow-sm">
                         <div class="card-body p-2">
                             <div id="dailyChart" style="height:250px;"></div>
                         </div>
@@ -109,7 +52,7 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 
             <div class="row">
                 <div class="col-md-4 mb-4">
-                    <div class="card">
+                    <div class="card shadow-sm">
                         <div class="card-body p-2">
                             <div id="durationChart" style="height:250px;"></div>
                         </div>
@@ -117,7 +60,7 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                 </div>
 
                 <div class="col-md-4 mb-4">
-                    <div class="card">
+                    <div class="card shadow-sm">
                         <div class="card-body p-2">
                             <div id="statusChart" style="height:250px;"></div>
                         </div>
@@ -125,7 +68,7 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                 </div>
 
                 <div class="col-md-4 mb-4">
-                    <div class="card">
+                    <div class="card shadow-sm">
                         <div class="card-body p-2">
                             <div id="storageChart" style="height:250px;"></div>
                         </div>
@@ -293,8 +236,8 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
             name: 'Specimens',
             colorByPoint: true,
             data: [{
-                    name: 'Inactive',
-                    y: <?= (int)($countsByStatus['Inactive'] ?? 0) ?>,
+                    name: 'Cancelled',
+                    y: <?= (int)($countsByStatus['Cancelled'] ?? 0) ?>,
                     color: '#dc3545' // Red
                 },
                 {
@@ -360,9 +303,9 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                     From your account workspace profile panel, you can:
                 </p>
                 <ul class="text-muted mb-3 ps-3 small" style="list-style-type: square;">
-                    <li class="mb-1">Register new sample entries into assigned storage slots matrix grids</li>
-                    <li class="mb-1">Track recently logged history data metrics parameters</li>
-                    <li class="mb-1">Monitor daily system logging activity tracking charts</li>
+                    <li class="mb-1">Register bulk specimen batches via <b>New Entry</b> (including backdated entries up to 7 days)</li>
+                    <li class="mb-1">Inspect live container occupancy grids and filter categories in <b>List &amp; Containers</b></li>
+                    <li class="mb-1">Process maturing queues in <b>Disposal Management</b> and monitor daily trends here</li>
                 </ul>
                 <div class="p-2 bg-light border-start border-primary border-3 rounded text-muted small italic">
                     <i class="fa-solid fa-circle-nodes text-primary me-1"></i> Use the sidebar navigation menu link shortcuts to open your assigned laboratory workspaces.
