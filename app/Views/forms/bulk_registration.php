@@ -72,6 +72,13 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     .slot-bulk-targeted label {
         color: #ffffff !important;
     }
+
+    /* Pastikan kandungan pop-up SweetAlert2 (.swal2-html-container) sentiasa aktif & dipaparkan secara kemas */
+    .swal2-html-container {
+        display: block !important;
+        text-align: left !important;
+        margin-top: 0.5rem !important;
+    }
 </style>
 
 <div id="layoutSidenav_content">
@@ -778,27 +785,81 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             availableSlotsList = [];
         }
 
-        $('#specimenForm').on('submit', function(e) {
+        $(document).on('submit', '#specimenForm', function(e) {
             e.preventDefault();
 
-            let noticeHtml = '<p class="text-muted mb-0">Register these specimens into sequential order slots?</p>';
-            if (currentStorageDate !== todayDateStr) {
-                const parts = currentStorageDate.split('-');
-                const dObj = new Date(parts[0], parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-                const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                const formattedDateStr = dayNames[dObj.getDay()] + ', ' + String(dObj.getDate()).padStart(2, '0') + ' ' + monthNames[dObj.getMonth()] + ' ' + dObj.getFullYear();
+            const isBackdated = (currentStorageDate !== todayDateStr);
+            const unitName = $('.unit-btn.active').data('name') || 'Assigned Laboratory Unit';
+            const storageName = $('.storage-btn.active').data('name') || 'Selected Storage';
+            const boxNumber = $('.container-number-btn.active').text() || 'Box';
+            const containerLabel = $('.container-btn.active').text() || 'Target Container';
 
-                noticeHtml = `
-                    <div class="text-start">
-                        <p class="mb-2 text-dark">Register these specimens into sequential order slots?</p>
-                        <div class="alert alert-warning py-2 px-3 small border mb-0 text-start">
-                            <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Backdated Storage Schedule:</strong><br>
-                            This batch will be registered under backdated date: <b>${formattedDateStr}</b>.
+            const rawText = $('#specimens_codes').val() || '';
+            const codeList = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            const specimenTotal = codeList.length;
+
+            const parts = currentStorageDate.split('-');
+            const dObj = new Date(parts[0], parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const dayName = dayNames[dObj.getDay()];
+            const formattedDateStr = dayName + ', ' + String(dObj.getDate()).padStart(2, '0') + ' ' + monthNames[dObj.getMonth()] + ' ' + dObj.getFullYear();
+            const relText = (currentStorageDate === yesterdayDateStr) ? 'Yesterday' : dayName;
+
+            const nowObj = new Date();
+            const nowTimeStr = nowObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            const nowDateStr = String(nowObj.getDate()).padStart(2, '0') + '-' + String(nowObj.getMonth() + 1).padStart(2, '0') + '-' + nowObj.getFullYear();
+
+            const noticeHtml = `
+                <div class="text-start" style="font-size: 0.9rem;">
+                    <!-- Schedule Summary Box -->
+                    <div class="p-3 rounded-3 mb-3 ${isBackdated ? 'bg-warning-subtle border border-warning' : 'bg-light border'}">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted small fw-semibold">Storage Schedule:</span>
+                            <span class="badge ${isBackdated ? 'bg-warning text-dark border border-warning' : 'bg-success text-white'} px-2 py-1">
+                                ${isBackdated ? '<i class="fa-solid fa-clock-rotate-left me-1"></i> BACKDATED ENTRY' : '<i class="fa-solid fa-calendar-check me-1"></i> TODAY BATCH'}
+                            </span>
                         </div>
+                        <div class="h6 mb-1 fw-bold ${isBackdated ? 'text-dark' : 'text-primary'}">
+                            <i class="fa-regular fa-calendar-days me-1"></i> ${formattedDateStr}
+                        </div>
+                        ${isBackdated ? `
+                            <div class="small text-danger fw-semibold mt-1">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> Backdated entry: Container schedule active for <b>${dayName}</b>.
+                            </div>
+                            <div class="text-muted mt-2 pt-2 border-top border-warning-subtle small" style="font-size: 0.78rem;">
+                                <i class="fa-solid fa-shield-halved me-1 text-primary"></i> <b>Audit Trail:</b> Stored on ${currentStorageDate} | Registered on ${nowDateStr} ${nowTimeStr} by <?= esc(session()->get('email') ?? 'operator') ?>
+                            </div>
+                        ` : `
+                            <small class="text-muted"><i class="fa-solid fa-circle-check text-success me-1"></i> Regular current date entry. Timestamp recorded as current time.</small>
+                        `}
                     </div>
-                `;
-            }
+
+                    <!-- Destination Placement Coordinates -->
+                    <table class="table table-sm table-bordered bg-white mb-3" style="font-size: 0.82rem;">
+                        <tbody>
+                            <tr>
+                                <td class="bg-light text-muted fw-semibold" style="width: 38%;">Laboratory Unit</td>
+                                <td class="fw-bold text-dark">${escapeHtml(unitName)}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light text-muted fw-semibold">Storage Asset</td>
+                                <td class="fw-bold text-dark">${escapeHtml(storageName)}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light text-muted fw-semibold">Target Box</td>
+                                <td class="fw-bold text-dark">${escapeHtml(boxNumber)} - ${escapeHtml(containerLabel)}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light text-muted fw-semibold">Batch Volume</td>
+                                <td class="fw-bold text-primary">${specimenTotal} specimen item(s)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p class="text-muted small mb-0 text-center">Confirm and commit these sequential coordinates into database?</p>
+                </div>
+            `;
 
             Swal.fire({
                 title: 'Confirm Bulk Registration?',
@@ -806,9 +867,21 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#28a745',
-                confirmButtonText: 'Yes, register batch'
+                confirmButtonText: 'Yes, register batch',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    htmlContainer: 'd-block text-start'
+                },
+                didOpen: (modal) => {
+                    const el = modal.querySelector('.swal2-html-container');
+                    if (el) {
+                        el.style.display = 'block';
+                    }
+                }
             }).then(result => {
-                if (result.isConfirmed) this.submit();
+                if (result.isConfirmed) {
+                    document.getElementById('specimenForm').submit();
+                }
             });
         });
     });
