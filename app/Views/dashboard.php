@@ -292,6 +292,7 @@
     $(document).ready(function() {
         // Retrieve session parameters mapped as a clean integer format
         const userRole = <?= (int)session('role') ?>;
+        const currentUserName = <?= json_encode(session('username') ?: explode('@', session('email') ?? 'User')[0]) ?>;
 
         // Define shared English Welcome Alert HTML Layout
         const welcomeHtml = `
@@ -369,6 +370,10 @@
 
                     if (hasSpecimens) {
                         html += `
+                            <div class="alert alert-light border-start border-primary border-3 py-2 px-3 mb-3 small text-dark">
+                                <i class="fa-solid fa-user-check text-primary me-1"></i>
+                                Welcome, <strong>${$('<div>').text(currentUserName).html()}</strong>!
+                            </div>
                             <p class="text-muted small mb-3">
                                 <i class="fa-solid fa-chart-pie me-1"></i> A high volume of stored samples have reached maturity. Below is a group category summary table of actionable disposals:
                             </p>
