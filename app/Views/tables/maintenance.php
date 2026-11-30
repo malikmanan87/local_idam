@@ -868,7 +868,12 @@
                         <label class="form-label small fw-bold">Unique Container Integer Numeric Value</label>
                         <input id="sw_container_number" type="number" class="form-control mb-1" placeholder="e.g. 5" min="1">
                         <div id="sw_container_hint" class="text-muted small mb-2" style="min-height:18px;"></div>
-                        <label class="form-label small fw-block mb-1">Active Allocation Schedule Assignment Days</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold mb-0">Active Allocation Schedule Assignment Days</label>
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="btnToggleAllDays" style="font-size: 0.75rem;">
+                                <i class="fa-solid fa-check-double me-1"></i>Tick All
+                            </button>
+                        </div>
                         <div id="sw_container_day" class="p-2 border rounded bg-light row mx-0" style="max-height: 140px; overflow-y: auto;">
                             ${daysArr.map((d, i) => `
                                 <div class="form-check col-6 mb-1">
@@ -891,6 +896,26 @@
                 willOpen: () => {
                     const storageSelect = document.getElementById('sw_storage_id');
                     const durationSelect = document.getElementById('sw_duration_id');
+
+                    const syncToggleDaysBtn = () => {
+                        const allChecked = $('.sw_day').length > 0 && $('.sw_day:checked').length === $('.sw_day').length;
+                        const $btn = $('#btnToggleAllDays');
+                        if (allChecked) {
+                            $btn.html('<i class="fa-solid fa-xmark me-1"></i>Untick All')
+                                .removeClass('btn-outline-primary').addClass('btn-outline-secondary');
+                        } else {
+                            $btn.html('<i class="fa-solid fa-check-double me-1"></i>Tick All')
+                                .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
+                        }
+                    };
+
+                    $('#btnToggleAllDays').on('click', function() {
+                        const allChecked = $('.sw_day:checked').length === $('.sw_day').length;
+                        $('.sw_day').prop('checked', !allChecked);
+                        syncToggleDaysBtn();
+                    });
+
+                    $('.sw_day').on('change', syncToggleDaysBtn);
 
                     storageSelect.addEventListener('change', () => {
                         const opt = storageSelect.options[storageSelect.selectedIndex];
