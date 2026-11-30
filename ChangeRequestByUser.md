@@ -149,6 +149,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc`, `b87940f`, `4dfad74` |
 | **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
 | **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
+| **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
 
 ---
 
@@ -397,6 +398,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`all_list()`) supaya kontena atau storan yang berstatus *Inactive*/*Maintenance* **tetap dipaparkan** di grid matriks SVG sekiranya masih mengandungi sekurang-kurangnya satu spesimen aktif (`!empty($occupiedMap[$c['container_id']])`).
     * Mengemaskini [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) untuk memaparkan lencana status khas (`Under Maintenance` berwarna kuning atau `Inactive` berwarna merah) berserta bingkai sorotan pada kotak berkaitan.
 * **Commit**: `8abc9f0`
+
+### RBM-24: Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja
+* **Tujuan**: Memastikan carta *Specimens by Storage* pada halaman Dashboard hanya memaparkan storan yang berstatus **Active (`st.status = 1`)** supaya paksi-X carta tidak lagi dipenuhi oleh storan bersara (*Inactive*) atau dalam penyelenggaraan (*Maintenance*).
+* **Tindakan**:
+  * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php) (`index()`) dengan menambah syarat `->where('st.status', 1)` pada `$storageQuery`.
+* **Commit**: `b16c0db`
 
 ---
 
