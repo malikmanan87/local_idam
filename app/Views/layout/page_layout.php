@@ -116,13 +116,62 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
             </span>
         </div>
 
+        <?php
+        $currentUserId   = (int)(session('user_id') ?? 0);
+        $displayUsername = session('username') ?: explode('@', session('email') ?? 'User')[0];
+        $currentEmail    = session('email') ?? 'unregistered_guest';
+        $avatarMatches   = $currentUserId > 0 ? glob(FCPATH . 'uploads/avatars/avatar_' . $currentUserId . '.*') : [];
+        $avatarUrl       = !empty($avatarMatches) && is_file($avatarMatches[0])
+            ? base_url('uploads/avatars/' . basename($avatarMatches[0])) . '?v=' . filemtime($avatarMatches[0])
+            : '';
+        ?>
+
         <ul class="navbar-nav me-3">
             <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
-                    <i class="fas fa-user fa-fw"></i>
+                <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" id="userProfileDropdown" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
+                    <span id="navAvatarWrapper" class="d-inline-flex align-items-center justify-content-center">
+                        <?php if ($avatarUrl): ?>
+                            <img src="<?= esc($avatarUrl) ?>" id="navAvatarImg" class="rounded-circle border border-secondary" style="width: 30px; height: 30px; object-fit: cover;" alt="Avatar">
+                        <?php else: ?>
+                            <i class="fas fa-user-circle fa-lg"></i>
+                        <?php endif; ?>
+                    </span>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="<?= base_url('forms/logout') ?>">Logout</a></li>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 py-0 overflow-hidden" style="min-width: 260px;">
+                    <li class="px-3 py-2 bg-light border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span id="dropdownAvatarWrapper" class="flex-shrink-0">
+                                <?php if ($avatarUrl): ?>
+                                    <img src="<?= esc($avatarUrl) ?>" class="rounded-circle border" style="width: 40px; height: 40px; object-fit: cover;" alt="Avatar">
+                                <?php else: ?>
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 1rem;">
+                                        <?= esc(strtoupper(substr($displayUsername, 0, 1))) ?>
+                                    </div>
+                                <?php endif; ?>
+                            </span>
+                            <div class="overflow-hidden">
+                                <div class="fw-bold text-dark text-truncate small"><?= esc($displayUsername) ?></div>
+                                <div class="text-muted text-truncate" style="font-size: 0.75rem;"><?= esc($currentEmail) ?></div>
+                                <span class="badge <?= $badgeClass ?> mt-1" style="font-size: 0.68rem;"><?= $roleLabel ?></span>
+                            </div>
+                        </div>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item py-2 small" id="btnOpenProfileModal">
+                            <i class="fa-solid fa-id-card text-primary me-2" style="width: 16px;"></i> My Profile &amp; Picture
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item py-2 small" id="btnRefreshSession">
+                            <i class="fa-solid fa-arrows-rotate text-success me-2" style="width: 16px;"></i> Refresh Session
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider my-0"></li>
+                    <li>
+                        <a class="dropdown-item py-2 small text-danger fw-semibold" href="<?= base_url('forms/logout') ?>">
+                            <i class="fa-solid fa-right-from-bracket me-2" style="width: 16px;"></i> Logout
+                        </a>
+                    </li>
                 </ul>
             </li>
         </ul>
@@ -284,6 +333,163 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                     window.location.href = "<?= base_url('forms/logout') ?>";
                 });
             }
+        });
+
+        // =========================================================================
+        // USER PROFILE AVATAR & SESSION CONTROLS (NAVBAR DROPDOWN)
+        // =========================================================================
+        let layoutAvatarUrl = <?= json_encode($avatarUrl ?? '') ?>;
+        let layoutCsrfName  = '<?= csrf_token() ?>';
+        let layoutCsrfHash  = '<?= csrf_hash() ?>';
+        const layoutUserInfo = {
+            username: <?= json_encode($displayUsername ?? 'User') ?>,
+            email: <?= json_encode($currentEmail ?? '') ?>,
+            role: <?= json_encode($roleLabel ?? 'User') ?>,
+            units: <?= json_encode($unitNamesString ?: 'Assigned Units') ?>
+        };
+
+        function syncAvatarElements(newUrl) {
+            layoutAvatarUrl = newUrl || '';
+            const initial = (layoutUserInfo.username || 'U').charAt(0).toUpperCase();
+
+            if (layoutAvatarUrl) {
+                $('#navAvatarWrapper').html(`<img src="${layoutAvatarUrl}" id="navAvatarImg" class="rounded-circle border border-secondary" style="width: 30px; height: 30px; object-fit: cover;" alt="Avatar">`);
+                $('#dropdownAvatarWrapper').html(`<img src="${layoutAvatarUrl}" class="rounded-circle border" style="width: 40px; height: 40px; object-fit: cover;" alt="Avatar">`);
+            } else {
+                $('#navAvatarWrapper').html('<i class="fas fa-user-circle fa-lg"></i>');
+                $('#dropdownAvatarWrapper').html(`<div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 1rem;">${initial}</div>`);
+            }
+        }
+
+        $(document).on('click', '#btnOpenProfileModal', function() {
+            const initial = (layoutUserInfo.username || 'U').charAt(0).toUpperCase();
+            const previewHtml = layoutAvatarUrl
+                ? `<img src="${layoutAvatarUrl}" id="modalAvatarPreview" class="rounded-circle border shadow-sm" style="width: 88px; height: 88px; object-fit: cover;" alt="Avatar">`
+                : `<div id="modalAvatarPlaceholder" class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 88px; height: 88px; font-size: 2rem;">${initial}</div><img src="" id="modalAvatarPreview" class="rounded-circle border shadow-sm d-none" style="width: 88px; height: 88px; object-fit: cover;" alt="Avatar">`;
+
+            Swal.fire({
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-id-card text-primary me-2"></i>My Profile &amp; Picture</div>',
+                html: `
+                    <div class="text-start small">
+                        <div class="text-center mb-3">
+                            ${previewHtml}
+                            <div class="mt-2 d-flex justify-content-center gap-2">
+                                <label for="avatarFileInput" class="btn btn-outline-primary btn-sm mb-0" style="cursor: pointer;">
+                                    <i class="fa-solid fa-camera me-1"></i> Choose Photo
+                                </label>
+                                <input type="file" id="avatarFileInput" class="d-none" accept="image/png,image/jpeg,image/webp">
+                                ${layoutAvatarUrl ? '<button type="button" class="btn btn-outline-danger btn-sm" id="btnRemoveAvatar"><i class="fa-solid fa-trash me-1"></i> Remove</button>' : ''}
+                            </div>
+                            <div class="text-muted mt-1" style="font-size: 0.75rem;">JPG, PNG or WEBP (Max 2MB)</div>
+                        </div>
+                        <table class="table table-sm table-bordered mb-0" style="font-size: 0.82rem;">
+                            <tr><td class="bg-light text-muted fw-semibold" style="width: 35%;">Username</td><td class="fw-bold text-dark">${$('<div>').text(layoutUserInfo.username).html()}</td></tr>
+                            <tr><td class="bg-light text-muted fw-semibold">Email</td><td class="text-dark">${$('<div>').text(layoutUserInfo.email).html()}</td></tr>
+                            <tr><td class="bg-light text-muted fw-semibold">Role</td><td><span class="badge bg-secondary">${$('<div>').text(layoutUserInfo.role).html()}</span></td></tr>
+                            <tr><td class="bg-light text-muted fw-semibold">Assigned Units</td><td class="text-dark">${$('<div>').text(layoutUserInfo.units).html()}</td></tr>
+                        </table>
+                    </div>
+                `,
+                width: '480px',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-upload me-1"></i> Save Photo',
+                cancelButtonText: 'Close',
+                confirmButtonColor: '#0d6efd',
+                didOpen: () => {
+                    $('#avatarFileInput').on('change', function() {
+                        const file = this.files[0];
+                        if (!file) return;
+                        if (file.size > 2 * 1024 * 1024) {
+                            Swal.showValidationMessage('Image size must not exceed 2MB.');
+                            this.value = '';
+                            return;
+                        }
+                        Swal.resetValidationMessage();
+                        const reader = new FileReader();
+                        reader.onload = function(ev) {
+                            $('#modalAvatarPlaceholder').addClass('d-none');
+                            $('#modalAvatarPreview').attr('src', ev.target.result).removeClass('d-none');
+                        };
+                        reader.readAsDataURL(file);
+                    });
+
+                    $('#btnRemoveAvatar').on('click', function() {
+                        const postData = {};
+                        postData[layoutCsrfName] = layoutCsrfHash;
+                        $.post("<?= base_url('profile/removeAvatar') ?>", postData, function(res) {
+                            if (res.csrf_token) layoutCsrfName = res.csrf_token;
+                            if (res.csrf_hash) layoutCsrfHash = res.csrf_hash;
+                            $('input[name="' + layoutCsrfName + '"]').val(layoutCsrfHash);
+
+                            if (res.success) {
+                                syncAvatarElements('');
+                                Swal.fire({ icon: 'success', title: 'Removed', text: res.message, timer: 1300, showConfirmButton: false });
+                            } else {
+                                Swal.fire('Error', res.message || 'Could not remove photo.', 'error');
+                            }
+                        }, 'json');
+                    });
+                },
+                preConfirm: () => {
+                    const fileInput = document.getElementById('avatarFileInput');
+                    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                        Swal.showValidationMessage('Please choose an image file first, or click Close.');
+                        return false;
+                    }
+                    const formData = new FormData();
+                    formData.append('avatar', fileInput.files[0]);
+                    formData.append(layoutCsrfName, layoutCsrfHash);
+
+                    return $.ajax({
+                        url: "<?= base_url('profile/uploadAvatar') ?>",
+                        method: "POST",
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        dataType: "json"
+                    }).then(res => {
+                        if (res.csrf_token) layoutCsrfName = res.csrf_token;
+                        if (res.csrf_hash) layoutCsrfHash = res.csrf_hash;
+                        $('input[name="' + layoutCsrfName + '"]').val(layoutCsrfHash);
+
+                        if (!res.success) {
+                            Swal.showValidationMessage(res.message || 'Upload failed.');
+                            return false;
+                        }
+                        return res;
+                    }).catch(() => {
+                        Swal.showValidationMessage('Upload failed due to a network or server error.');
+                        return false;
+                    });
+                }
+            }).then(result => {
+                if (result.isConfirmed && result.value && result.value.avatar_url) {
+                    syncAvatarElements(result.value.avatar_url);
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Profile Updated',
+                        text: result.value.message,
+                        timer: 1400,
+                        showConfirmButton: false
+                    });
+                }
+            });
+        });
+
+        $(document).on('click', '#btnRefreshSession', function() {
+            $.getJSON("<?= base_url('profile/refreshSession') ?>", function(res) {
+                if (res && res.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Session Refreshed',
+                        text: res.message + ' (' + res.server_time + ')',
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 2500
+                    });
+                }
+            });
         });
     </script>
 </body>

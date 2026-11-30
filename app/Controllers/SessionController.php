@@ -86,4 +86,120 @@ class SessionController extends BaseController
         // Paparkan halaman logout dengan mesej sesi tamat jika ada
         return view('forms/logout', ['infoMessage' => $infoMessage]);
     }
+
+    /**
+     * Upload / Update user profile avatar (stored by user_id without DB schema changes)
+     */
+    public function uploadAvatar()
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Invalid request method.']);
+        }
+
+        $userId = (int)(session('user_id') ?? 0);
+        if ($userId <= 0) {
+            return $this->response->setStatusCode(401)->setJSON(['session_expired' => true]);
+        }
+
+        $file = $this->request->getFile('avatar');
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Please select a valid image file.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        if ($file->getSize() > 2 * 1024 * 1024) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Image size must not exceed 2MB.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
+        $ext = strtolower($file->getExtension() ?: $file->guessExtension());
+        if (!in_array($ext, $allowedExt, true)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Only JPG, PNG, or WEBP images are allowed.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $uploadDir = FCPATH . 'uploads/avatars/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        // Remove any previous avatar file for this user
+        foreach (glob($uploadDir . 'avatar_' . $userId . '.*') ?: [] as $oldFile) {
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+
+        $newName = 'avatar_' . $userId . '.' . $ext;
+        $file->move($uploadDir, $newName);
+
+        return $this->response->setJSON([
+            'success'    => true,
+            'message'    => 'Profile picture updated successfully.',
+            'avatar_url' => base_url('uploads/avatars/' . $newName) . '?v=' . time(),
+            'csrf_token' => csrf_token(),
+            'csrf_hash'  => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Remove user profile avatar and revert to default icon
+     */
+    public function removeAvatar()
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Invalid request method.']);
+        }
+
+        $userId = (int)(session('user_id') ?? 0);
+        if ($userId <= 0) {
+            return $this->response->setStatusCode(401)->setJSON(['session_expired' => true]);
+        }
+
+        $uploadDir = FCPATH . 'uploads/avatars/';
+        foreach (glob($uploadDir . 'avatar_' . $userId . '.*') ?: [] as $oldFile) {
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+
+        return $this->response->setJSON([
+            'success'    => true,
+            'message'    => 'Profile picture removed.',
+            'csrf_token' => csrf_token(),
+            'csrf_hash'  => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Extend active session lifetime without reloading the page
+     */
+    public function refreshSession()
+    {
+        if (!session('user_id')) {
+            return $this->response->setStatusCode(401)->setJSON(['session_expired' => true]);
+        }
+
+        // Touch session data to guarantee timestamp refresh
+        session()->set('last_refreshed_at', date('Y-m-d H:i:s'));
+
+        return $this->response->setJSON([
+            'success'     => true,
+            'message'     => 'Your session has been refreshed for another 30 minutes.',
+            'server_time' => date('h:i A'),
+        ]);
+    }
 }
