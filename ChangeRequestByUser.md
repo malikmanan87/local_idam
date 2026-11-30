@@ -146,7 +146,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-18** | Penyeragaman Gaya Kad & Jadual Workspace Registry History pada New Entry | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b16e55e` |
 | **RBM-19** | Pelaksanaan Tab Bersepadu Borang & Sejarah pada New Entry (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `75f789d` |
 | **RBM-20** | Pelaksanaan Tab Bersepadu 3 Baris Gilir Pelupusan pada Disposal (`/specimen/disposal`) | `app/Views/forms/disposal_list.php` | **SELESAI** | `4268777` |
-| **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc` |
+| **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc`, `b87940f` |
 
 ---
 
@@ -358,13 +358,19 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php):
     * Menambah panel *Storage Date Selection* di bahagian atas borang pendaftaran dengan susunan ergonomik: butang `[ Today ]` (lalai), `[ Yesterday ]`, dan pemilih kalendar `[ Date Picker ]` terhad kepada 7 hari kebelakang (`min = today - 7 days`, `max = today`).
     * Menghubungkan pilihan tarikh secara dinamik kepada lencana status dan muat turun nombor kotak serta kontena sepadan hari minggu (`container_day`).
-    * Menyediakan notis amaran berjadual dalam modal pengesahan SweetAlert apabila sampel backdated didaftarkan.
+    * **Pembaikan Pop-up Pengesahan SweetAlert2 (`swal2-html-container`)**:
+      * Memastikan `.swal2-html-container` sentiasa aktif dan dipaparkan (`display: block !important`) melalui gaya CSS dan konfigurasi `customClass` serta pemicu `didOpen`.
+      * Memperkaya kandungan pop-up pengesahan dengan kad ringkasan komprehensif:
+        * Lencana amaran *BACKDATED ENTRY* (kuning) vs *TODAY BATCH* (hijau).
+        * Paparan tarikh simpanan, hari minggu kontena, dan pra-tonton Jejak Audit (*Audit Trail Notice*) lengkap dengan tarikh simpanan, tarikh pendaftaran semasa, dan emel pengendali.
+        * Jadual koordinat penempatan: Makmal Unit, Storan, Nombor Kotak & Label, serta jumlah sampel yang diimbas.
+      * Mengukuhkan pengikatan peristiwa borang kepada `$(document).on('submit', '#specimenForm', ...)` dan penghantaran selamat menggunakan `document.getElementById('specimenForm').submit()`.
   * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php):
     * Kaedah `getContainerNumbers()` dan `getTodayContainers()` menerima parameter `storage_date` dan menapis kontena berdasarkan hari minggu tarikh berkenaan.
     * Kaedah `saveBulk()` mengesahkan had 7 hari kebelakang, menyimpan tarikh pilihan ke dalam `created_at`, dan merekodkan jejak audit pendaftaran backdated ke dalam lajur `remark`.
   * Mengemaskini [SpecimensModel.php](file:///c:/xampp/htdocs/idam/app/Models/SpecimensModel.php):
     * Menambah medan `created_at` ke dalam `$allowedFields` bagi membenarkan penyimpanan cap masa backdated tersuai dengan selamat tanpa dinafikan oleh pelindung model CodeIgniter 4.
-* **Commit**: `db67dcc`
+* **Commit**: `db67dcc`, `b87940f`
 
 ---
 
