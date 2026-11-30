@@ -18,7 +18,7 @@
 | **CR-03** | Butang Pelupusan Pukal: **Dispose All in Queue** | Disposal List, SpecimenController (`disposeAllAjax`) | **SELESAI (Sedia Digunakan)** | `edac385` |
 | **CR-04** | Penapisan Kontena & Storan Tidak Aktif (**Filter Inactive**) | All List, New Entry, Maintenance | **SELESAI (Sedia Digunakan)** | `bbfafc5` |
 | **CR-05** | Profil Tempoh Fleksibel (**Custom Days Retention**) | DB Schema, Maintenance, Specimen, Disposal Queue, Dashboard | **DALAM PERANCANGAN** (Disimpan untuk Semakan) | - |
-| **CR-06** | Pilihan Tarikh Simpanan (**Backdated Sample Registration**) | New Entry (`bulk_registration.php`), Controller (`SpecimenController`) | **DALAM PERANCANGAN** (Disimpan untuk Semakan) | - |
+| **CR-06** | Pilihan Tarikh Simpanan (**Backdated Sample Registration**) | New Entry (`bulk_registration.php`), Controller (`SpecimenController`) | **SELESAI (Sedia Digunakan)** | `db67dcc` |
 
 ---
 
@@ -96,20 +96,25 @@ Pengguna boleh memilih saiz grid yang sesuai sebelum memulakan imbasan/pendaftar
 ## 1.4 Perincian CR-06: Pilihan Tarikh Simpanan bagi Sampel Backdated
 
 ### A. Latar Belakang & Masalah Semasa
-* Sampel makmal yang diambil pada hari Jumaat atau syif malam hujung minggu kadangkala hanya sempat diimbas ke dalam sistem pada hari Isnin berikutnya.
-* Kekangan sedia ada: Pilihan kotak dikunci kepada hari semasa (`date('w')`) dan umur sampel bermula dari hari imbasan, bukannya hari sampel sebenar disimpan.
+* Sampel makmal yang diambil pada hari sebelumnya atau syif malam/hujung minggu kadangkala hanya sempat diimbas ke dalam sistem pada hari berikutnya (contoh: sampel diterima semalam atau hari Jumaat baru didaftarkan hari ini).
+* Kekangan sedia ada sebelum ini: Pilihan kotak dikunci kepada hari semasa (`date('w')`) dan umur sampel bermula dari hari imbasan, bukannya hari sampel sebenar disimpan.
 
 ### B. Prinsip Reka Bentuk & Kawalan Keselamatan
 1. **Medan Pilihan Tarikh di Borang Pendaftaran (`bulk_registration.php`):**
-   * Tambah medan: **"Tarikh Simpanan (Storage Date)"** (Lalai: Hari Ini).
-   * **Had Ketat 3 Hari Kebelakang**: Pengguna hanya dibenarkan memilih tarikh antara **hari ini sehingga maksimum 3 hari lepas sahaja** (`min="<?= date('Y-m-d', strtotime('-3 days')) ?>"` dan `max="<?= date('Y-m-d') ?>"`). Sebarang tarikh lebih lampau akan disekat oleh validasi frontend dan backend.
-2. **Penyelarasan Kotak Dinamik:**
-   * Sistem memuatkan senarai kotak yang sepadan dengan hari minggu bagi tarikh yang dipilih (`w = date('w', strtotime($date))`).
-3. **Pengiraan Umur Tepat:**
-   * Nilai `created_at` disimpan mengikut tarikh simpanan pilihan pengguna.
-4. **Audit Trail:**
-   * Catat dalam lajur `remark` spesimen:  
-     `"Backdated entry: Stored on DD-MM-YYYY, registered by [user] on DD-MM-YYYY"`.
+   * Panel antaramuka dalam Bahasa Inggeris: **"Storage Date Selection"** dengan nilai lalai **Today**.
+   * Susunan butang ergonomik: **`Today | Yesterday | Dates (Calendar Date Picker)`**.
+   * **Had Ketat 7 Hari Kebelakang**: Pengguna hanya dibenarkan memilih tarikh antara **hari ini sehingga maksimum 7 hari lepas sahaja** (`min="<?= date('Y-m-d', strtotime('-7 days')) ?>"` dan `max="<?= date('Y-m-d') ?>"`). Tarikh masa hadapan atau melebihi 7 hari lepas disekat secara ketat di frontend dan backend.
+2. **Penyelarasan Kotak Dinamik (Dynamic Day Matching):**
+   * Apabila tarikh simpanan dipilih/ditukar, sistem secara automatik memuatkan senarai nombor kotak dan kontena aktif yang sepadan dengan hari minggu bagi tarikh tersebut (`container_day = date('w', strtotime($storageDate))`).
+   * Lencana status tarikh (`#storageDateBadge`) dan label kontena (`#containerDateBatchLabel`) dikemas kini secara langsung.
+3. **Penyimpanan Cap Masa Tepat (`created_at`):**
+   * Nilai `created_at` bagi spesimen disimpan mengikut tarikh simpanan pilihan pengguna (`storage_date + current_time`).
+4. **Jejak Audit Penuh (Audit Trail):**
+   * Sekiranya tarikh simpanan adalah tarikh lepas (*backdated*), sistem mencatat jejak audit telus ke dalam lajur `remark` spesimen:  
+     `"Backdated entry: Stored on DD-MM-YYYY | Registered by [user_email] on DD-MM-YYYY hh:mm A"`.
+5. **Keselamatan Data & Integriti:**
+   * Tiada perubahan skema pangkalan data (`ALTER TABLE`) diperlukan. Data masa lepas kekal 100% selamat tanpa sebarang gangguan.
+* **Commit**: `db67dcc`
 
 ---
 
@@ -137,6 +142,11 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-14** | Butang Penapis Kategori Interaktif (*Interactive Duration Filters*) & Lencana Kategori Storan pada `all_list` | `all_list.php`, `SpecimenController.php` | **SELESAI** | `216964b` |
 | **RBM-15** | Penyeragaman Bahasa Inggeris (*English Standardization*) pada `all_list` | `app/Views/tables/all_list.php` | **SELESAI** | `cd69530` |
 | **RBM-16** | Penyeragaman Gaya Kad, Tab & Jadual `all_list` Mengikut Gaya `/role` | `app/Views/tables/all_list.php` | **SELESAI** | `fc22a64` |
+| **RBM-17** | Penambahbaikan Storage Matrix Guide & Butang Panduan Manual pada `all_list` | `app/Views/tables/all_list.php` | **SELESAI** | `9f13055` |
+| **RBM-18** | Penyeragaman Gaya Kad & Jadual Workspace Registry History pada New Entry | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b16e55e` |
+| **RBM-19** | Pelaksanaan Tab Bersepadu Borang & Sejarah pada New Entry (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `75f789d` |
+| **RBM-20** | Pelaksanaan Tab Bersepadu 3 Baris Gilir Pelupusan pada Disposal (`/specimen/disposal`) | `app/Views/forms/disposal_list.php` | **SELESAI** | `4268777` |
+| **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc` |
 
 ---
 
@@ -341,6 +351,20 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Menyelaraskan kelas ketiga-tiga jadual kepada `<table class="table table-striped table-bordered align-middle w-100">` dan pengepala `<thead class="table-light text-center">`.
   * Menambah skrip pendengar pertukaran tab DataTables (`shown.bs.tab`) dengan pengekalan status tab aktif melalui `sessionStorage.getItem('active_disposal_tab')` serta pelarasan kelebaran lajur automatik (`columns.adjust().responsive.recalc()`).
 * **Commit**: `4268777`
+
+### RBM-21: Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry (`/specimen`)
+* **Tujuan**: Membolehkan juruteknologi makmal mendaftarkan sampel yang diterima pada hari sebelumnya (backdated) ke dalam jadual kontena hari yang betul dengan merekodkan tarikh simpanan sebenar ke dalam `created_at` serta catatan jejak audit (*audit trail*) secara telus dan selamat.
+* **Tindakan**:
+  * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php):
+    * Menambah panel *Storage Date Selection* di bahagian atas borang pendaftaran dengan susunan ergonomik: butang `[ Today ]` (lalai), `[ Yesterday ]`, dan pemilih kalendar `[ Date Picker ]` terhad kepada 7 hari kebelakang (`min = today - 7 days`, `max = today`).
+    * Menghubungkan pilihan tarikh secara dinamik kepada lencana status dan muat turun nombor kotak serta kontena sepadan hari minggu (`container_day`).
+    * Menyediakan notis amaran berjadual dalam modal pengesahan SweetAlert apabila sampel backdated didaftarkan.
+  * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php):
+    * Kaedah `getContainerNumbers()` dan `getTodayContainers()` menerima parameter `storage_date` dan menapis kontena berdasarkan hari minggu tarikh berkenaan.
+    * Kaedah `saveBulk()` mengesahkan had 7 hari kebelakang, menyimpan tarikh pilihan ke dalam `created_at`, dan merekodkan jejak audit pendaftaran backdated ke dalam lajur `remark`.
+  * Mengemaskini [SpecimensModel.php](file:///c:/xampp/htdocs/idam/app/Models/SpecimensModel.php):
+    * Menambah medan `created_at` ke dalam `$allowedFields` bagi membenarkan penyimpanan cap masa backdated tersuai dengan selamat tanpa dinafikan oleh pelindung model CodeIgniter 4.
+* **Commit**: `db67dcc`
 
 ---
 
