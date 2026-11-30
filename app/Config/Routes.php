@@ -26,6 +26,7 @@ $routes->get('/', 'DashboardController::index', ['filter' => 'role:1,2,3']);
 
 /* ----------------- PROFILE & SESSION ----------------- */
 $routes->group('profile', ['filter' => 'role:1,2,3'], function ($routes) {
+    $routes->get('avatar/(:num)', 'SessionController::avatar/$1');
     $routes->post('uploadAvatar', 'SessionController::uploadAvatar');
     $routes->post('removeAvatar', 'SessionController::removeAvatar');
     $routes->get('refreshSession', 'SessionController::refreshSession');

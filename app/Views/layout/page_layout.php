@@ -120,9 +120,9 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
         $currentUserId   = (int)(session('user_id') ?? 0);
         $displayUsername = session('username') ?: explode('@', session('email') ?? 'User')[0];
         $currentEmail    = session('email') ?? 'unregistered_guest';
-        $avatarMatches   = $currentUserId > 0 ? glob(FCPATH . 'uploads/avatars/avatar_' . $currentUserId . '.*') : [];
+        $avatarMatches   = $currentUserId > 0 ? (glob(WRITEPATH . 'uploads/avatars/avatar_' . $currentUserId . '.*') ?: []) : [];
         $avatarUrl       = !empty($avatarMatches) && is_file($avatarMatches[0])
-            ? base_url('uploads/avatars/' . basename($avatarMatches[0])) . '?v=' . filemtime($avatarMatches[0])
+            ? base_url('profile/avatar/' . $currentUserId) . '?v=' . filemtime($avatarMatches[0])
             : '';
         ?>
 
@@ -457,8 +457,11 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                             return false;
                         }
                         return res;
-                    }).catch(() => {
-                        Swal.showValidationMessage('Upload failed due to a network or server error.');
+                    }).catch((xhr) => {
+                        const detail = (xhr && xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
+                            : (xhr && xhr.status ? `Server error (HTTP ${xhr.status} ${xhr.statusText || ''})` : 'Network error.');
+                        Swal.showValidationMessage('Upload failed: ' + detail);
                         return false;
                     });
                 }

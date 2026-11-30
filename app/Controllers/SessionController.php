@@ -88,7 +88,34 @@ class SessionController extends BaseController
     }
 
     /**
-     * Upload / Update user profile avatar (stored by user_id without DB schema changes)
+     * Serve user profile avatar safely from writable/uploads/avatars
+     */
+    public function avatar($userId)
+    {
+        $uid = (int) $userId;
+        $matches = glob(WRITEPATH . 'uploads/avatars/avatar_' . $uid . '.*') ?: [];
+        if (empty($matches) || !is_file($matches[0])) {
+            return $this->response->setStatusCode(404);
+        }
+
+        $filePath = $matches[0];
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'webp' => 'image/webp',
+        ];
+        $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Cache-Control', 'public, max-age=86400')
+            ->setBody(file_get_contents($filePath));
+    }
+
+    /**
+     * Upload / Update user profile avatar (stored in writable/uploads/avatars without DB schema changes)
      */
     public function uploadAvatar()
     {
@@ -103,9 +130,10 @@ class SessionController extends BaseController
 
         $file = $this->request->getFile('avatar');
         if (!$file || !$file->isValid() || $file->hasMoved()) {
+            $errDetail = $file ? $file->getErrorString() : 'No file received';
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Please select a valid image file.',
+                'message'    => 'Invalid image file: ' . $errDetail,
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -131,28 +159,38 @@ class SessionController extends BaseController
             ]);
         }
 
-        $uploadDir = FCPATH . 'uploads/avatars/';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
-        }
-
-        // Remove any previous avatar file for this user
-        foreach (glob($uploadDir . 'avatar_' . $userId . '.*') ?: [] as $oldFile) {
-            if (is_file($oldFile)) {
-                @unlink($oldFile);
+        $uploadDir = WRITEPATH . 'uploads/avatars/';
+        try {
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
             }
+
+            // Remove any previous avatar file for this user
+            foreach (glob($uploadDir . 'avatar_' . $userId . '.*') ?: [] as $oldFile) {
+                if (is_file($oldFile)) {
+                    @unlink($oldFile);
+                }
+            }
+
+            $newName = 'avatar_' . $userId . '.' . $ext;
+            $file->move($uploadDir, $newName);
+
+            return $this->response->setJSON([
+                'success'    => true,
+                'message'    => 'Profile picture updated successfully.',
+                'avatar_url' => base_url('profile/avatar/' . $userId) . '?v=' . time(),
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', '[uploadAvatar] ' . $e->getMessage());
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Server failed to save avatar: ' . $e->getMessage(),
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
         }
-
-        $newName = 'avatar_' . $userId . '.' . $ext;
-        $file->move($uploadDir, $newName);
-
-        return $this->response->setJSON([
-            'success'    => true,
-            'message'    => 'Profile picture updated successfully.',
-            'avatar_url' => base_url('uploads/avatars/' . $newName) . '?v=' . time(),
-            'csrf_token' => csrf_token(),
-            'csrf_hash'  => csrf_hash(),
-        ]);
     }
 
     /**
@@ -169,7 +207,7 @@ class SessionController extends BaseController
             return $this->response->setStatusCode(401)->setJSON(['session_expired' => true]);
         }
 
-        $uploadDir = FCPATH . 'uploads/avatars/';
+        $uploadDir = WRITEPATH . 'uploads/avatars/';
         foreach (glob($uploadDir . 'avatar_' . $userId . '.*') ?: [] as $oldFile) {
             if (is_file($oldFile)) {
                 @unlink($oldFile);
