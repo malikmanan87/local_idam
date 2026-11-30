@@ -157,6 +157,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
 | **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268`, `7a3cd84` |
 | **RBM-30** | Kemaskini Modal *Disposal Operations Guide* dengan Panduan Tab Kategori & Butang Manual | `app/Views/forms/disposal_list.php` | **SELESAI** | `0d01dec` |
+| **RBM-31** | Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual | `app/Views/tables/maintenance.php` | **SELESAI** | `d2a9c46` |
 
 ---
 
@@ -467,6 +468,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menambah butang manual `#btnShowDisposalGuide` (*Operations Guide*) bersebelahan tajuk halaman.
     * Mengemaskini fungsi `showDisposalOperationsGuide()` dengan kotak sorotan **Category Queue Tabs** (menerangkan *7-day Queue*, *14-day Queue*, dan *21-day Queue* berserta butang tindakan berasingan pada setiap tab).
 * **Commit**: `0d01dec`
+
+### RBM-31: Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual (`/maintenance`)
+* **Tujuan**: Memastikan modal panduan di `/maintenance` menerangkan cara mengkonfigurasi profil **Custom Days (CR-05)**, fungsi *Tick All / Untick All*, serta amaran baki sampel aktif (*Active Sample Visibility*).
+* **Tindakan**:
+  * Mengemaskini [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * Menambah butang manual `#btnShowMaintenanceGuide` (*Operations Guide*) bersebelahan tajuk halaman.
+    * Mengemaskini `showMaintenanceOperationsGuide()` dengan kotak sorotan **Custom Days Sample Profile (CR-05)**, panduan *Tick All / Untick All*, dan tingkah laku kotak *Maintenance/Inactive* yang masih berisi sampel aktif.
+* **Commit**: `d2a9c46`
 
 ---
 
