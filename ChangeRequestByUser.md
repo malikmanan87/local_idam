@@ -152,6 +152,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
 | **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc`, `b741e15` |
 | **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja & Kemaskini Modal Panduan | `SpecimenController.php`, `all_list.php` | **SELESAI** | `b741e15`, `4e8781d` |
+| **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
 
 ---
 
@@ -426,6 +427,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`allSpecimensAjax()`) dengan menukar `->whereIn('s.status', [0, 1, 2])` kepada `->whereIn('s.status', [self::STATUS_ACTIVE, self::STATUS_DISPOSED])`.
   * Mengemaskini modal *Storage Matrix & List Guide* dalam [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) (`showStorageMatrixGuide()`) supaya menerangkan skop jadual (*Active & Disposed* sahaja), petunjuk kotak *Under Maintenance*/*Inactive* yang masih menyimpan sampel aktif, penapis kategori, serta semakan kod bar & koordinat slot.
 * **Commit**: `b741e15`, `4e8781d`
+
+### RBM-27: Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* (`/maintenance`)
+* **Tujuan**: Memudahkan pentadbir memilih kesemua 7 hari (*Sunday* hingga *Saturday*) secara serentak tanpa perlu menanda kotak semak satu persatu apabila menambah kotak kontena baharu.
+* **Tindakan**:
+  * Mengemaskini [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php) (`#btnAddContainer`):
+    * Menambah butang togol `#btnToggleAllDays` (*Tick All* / *Untick All*) bersebelahan label *Active Allocation Schedule Assignment Days*.
+    * Menyegerakkan status butang secara dinamik apabila semua hari ditanda atau dinyahpilih.
+* **Commit**: `229b119`
 
 ---
 
