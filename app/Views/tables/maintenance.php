@@ -296,8 +296,28 @@
         // Laraskan semula saiz ruangan DataTable apabila tab ditukar (elak header/lebar terhimpit)
         $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function(e) {
             sessionStorage.setItem('active_maintenance_tab', $(e.target).attr('data-bs-target'));
-            $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
+            const visibleTables = $.fn.dataTable.tables({ visible: true, api: true });
+            if (visibleTables) {
+                visibleTables.columns.adjust();
+                if (visibleTables.responsive && typeof visibleTables.responsive.recalc === 'function') {
+                    visibleTables.responsive.recalc();
+                }
+            }
         });
+
+        function handleMaintenanceAjaxFail(xhr, fallbackMsg) {
+            if (xhr && xhr.status === 401) return; // Global interceptor in page_layout.php handles session expiration
+            if (xhr && xhr.status === 403) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Security Token Expired',
+                    text: 'Your page security token has expired after being idle. Please reload the page to continue.',
+                    confirmButtonText: 'Reload Page'
+                }).then(() => location.reload());
+                return;
+            }
+            Swal.fire('Error', fallbackMsg, 'error');
+        }
 
         // Kekalkan tab yang aktif selepas reload (cth: selepas edit/tambah/kemaskini status)
         const savedTab = sessionStorage.getItem('active_maintenance_tab');
@@ -524,13 +544,13 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to update container.', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Network error during save.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Network error during save.'));
                 }
             });
         });
 
         // ADD UNIT Modal Popup Widget
-        $('#btnAddUnit').click(function() {
+        $(document).on('click', '#btnAddUnit', function() {
             Swal.fire({
                 title: 'Add New Unit',
                 html: `
@@ -572,7 +592,7 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to add unit', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Failed to save record arrays.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Failed to save record arrays.'));
                 }
             });
         });
@@ -629,7 +649,7 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to update unit', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Failed to save record arrays.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Failed to save record arrays.'));
                 }
             });
         });
@@ -637,7 +657,7 @@
         // ====================================================================
         // 🌟 KEMASKINI: MODUL ADD STORAGE (DITUKAR KEPADA FRETEXT INPUT)
         // ====================================================================
-        $('#btnAddStorage').click(function() {
+        $(document).on('click', '#btnAddStorage', function() {
             const units = <?= json_encode(array_column($units, 'units_code')) ?>;
 
             Swal.fire({
@@ -723,7 +743,7 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to add storage asset data.', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Communication sync fail.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Communication sync fail.'));
                 }
             });
         });
@@ -836,7 +856,7 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to update storage', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Failed to save record arrays.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Failed to save record arrays.'));
                 }
             });
         });
@@ -844,7 +864,7 @@
         // ADD NEW CONTAINER BOX ELEMENT
         const nextContainerNumberUrl = '<?= base_url("maintenance/nextContainerNumber") ?>';
 
-        $('#btnAddContainer').click(function() {
+        $(document).on('click', '#btnAddContainer', function() {
             const storages = <?= json_encode($storages) ?>;
             const daysArr = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -969,7 +989,7 @@
                         } else {
                             Swal.fire('Error', res.message || 'Failed to map container box context.', 'error');
                         }
-                    }).fail(() => Swal.fire('Error', 'Communication synchronization pipeline fail.', 'error'));
+                    }).fail((xhr) => handleMaintenanceAjaxFail(xhr, 'Communication synchronization pipeline fail.'));
                 }
             });
         });

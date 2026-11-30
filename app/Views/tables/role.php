@@ -282,7 +282,13 @@
         // Laraskan semula saiz ruangan DataTable apabila tab ditukar (elak header/lebar terhimpit)
         $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function(e) {
             sessionStorage.setItem('active_user_management_tab', $(e.target).attr('data-bs-target'));
-            $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
+            const visibleTables = $.fn.dataTable.tables({ visible: true, api: true });
+            if (visibleTables) {
+                visibleTables.columns.adjust();
+                if (visibleTables.responsive && typeof visibleTables.responsive.recalc === 'function') {
+                    visibleTables.responsive.recalc();
+                }
+            }
         });
 
         // Kekalkan tab yang aktif selepas reload (cth: selepas approve, reject, tukar role/status/unit)

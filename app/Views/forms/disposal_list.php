@@ -287,7 +287,13 @@
         // Tab switching: adjust DataTable columns and persist active tab in sessionStorage
         $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function(e) {
             sessionStorage.setItem('active_disposal_tab', $(e.target).attr('data-bs-target'));
-            $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
+            const visibleTables = $.fn.dataTable.tables({ visible: true, api: true });
+            if (visibleTables) {
+                visibleTables.columns.adjust();
+                if (visibleTables.responsive && typeof visibleTables.responsive.recalc === 'function') {
+                    visibleTables.responsive.recalc();
+                }
+            }
         });
 
         // Restore active tab from sessionStorage on page load if present
