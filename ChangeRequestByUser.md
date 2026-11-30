@@ -147,6 +147,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-19** | Pelaksanaan Tab Bersepadu Borang & Sejarah pada New Entry (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `75f789d` |
 | **RBM-20** | Pelaksanaan Tab Bersepadu 3 Baris Gilir Pelupusan pada Disposal (`/specimen/disposal`) | `app/Views/forms/disposal_list.php` | **SELESAI** | `4268777` |
 | **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc`, `b87940f`, `4dfad74` |
+| **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
 
 ---
 
@@ -371,6 +372,19 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [SpecimensModel.php](file:///c:/xampp/htdocs/idam/app/Models/SpecimensModel.php):
     * Menambah medan `created_at` ke dalam `$allowedFields` bagi membenarkan penyimpanan cap masa backdated tersuai dengan selamat tanpa dinafikan oleh pelindung model CodeIgniter 4.
 * **Commit**: `db67dcc`, `b87940f`, `4dfad74`
+
+### RBM-22: Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual pada New Entry (`/specimen`)
+* **Tujuan**: Mewujudkan pop-up panduan operasi pendaftaran pukal (*New Entry Operations Guide*) yang muncul secara automatik sekali setiap sesi (menyamai ciri dan reka bentuk *Disposal Operations Guide* di `/specimen/disposal`) bagi menerangkan dasar penyimpanan sampel *backdated*, had kelayakan unit, langkah imbasan kod spesimen, serta menyediakan butang manual *Operations Guide* di pengepala halaman.
+* **Tindakan**:
+  * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php):
+    * Menambah butang manual `<button id="btnShowBulkGuide" class="btn btn-outline-light btn-sm fw-semibold">` bersebelahan tajuk halaman bagi membolehkan pengguna membuka semula panduan operasi pada bila-bila masa.
+    * Membina fungsi JavaScript `showBulkOperationsGuide()` menggunakan SweetAlert2 dengan lebar `540px` dan penggayaan moden (`shadow-lg border-0 rounded-3`):
+      * **Kotak Sorotan Dasar Tarikh Simpanan Backdated (CR-06)**: Menjelaskan pilihan *Today*, *Yesterday*, dan had kalendar 7 hari kebelakang, pemadanan jadual hari kontena secara automatik, penyimpanan cap masa `created_at`, dan catatan jejak audit (*audit trail*).
+      * **Kotak Peraturan Kelayakan Unit Makmal**: Menjelaskan had capaian unit bagi *Users/Superusers* serta kebenaran rentas-unit bagi *Admins*.
+      * **5 Langkah Piawai Pendaftaran**: Menerangkan turutan kerja penetapan tarikh, pemilihan storan/kotak, imbasan kod bar spesimen, dan pengesahan simpanan.
+      * **Notis Peringatan Keselamatan**: Sekatan terhadap kod bar pendua dan verifikasi nombor rak fizikal.
+    * Menambah semakan sesi `sessionStorage.getItem('bulk_registration_guide_shown')` supaya panduan muncul secara automatik sekali setiap sesi pelayar tanpa mengganggu aliran kerja harian pengguna.
+* **Commit**: `b291693`
 
 ---
 
