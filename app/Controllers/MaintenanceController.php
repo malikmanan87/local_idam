@@ -206,7 +206,7 @@ class MaintenanceController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid Unit Code']);
         }
 
-        if (!in_array($duration_id, [1, 2, 3, 4])) {
+        if (!in_array($duration_id, [1, 2, 3, 4, 5])) {
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid duration parameters']);
         }
 
@@ -214,11 +214,13 @@ class MaintenanceController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid storage type classification']);
         }
 
-        if (in_array($duration_id, [1, 4]) && $storage_type !== 'Chiller') {
-            return $this->response->setJSON(['success' => false, 'message' => 'Duration 1 and 4 must be Chiller']);
-        }
-        if (in_array($duration_id, [2, 3]) && $storage_type !== 'Freezer') {
-            return $this->response->setJSON(['success' => false, 'message' => 'Duration 2/3 must be Freezer']);
+        if ($duration_id !== 5) {
+            if (in_array($duration_id, [1, 4]) && $storage_type !== 'Chiller') {
+                return $this->response->setJSON(['success' => false, 'message' => 'Duration 1 and 4 must be Chiller']);
+            }
+            if (in_array($duration_id, [2, 3]) && $storage_type !== 'Freezer') {
+                return $this->response->setJSON(['success' => false, 'message' => 'Duration 2/3 must be Freezer']);
+            }
         }
 
         // 🌟 FIX 2: Validasi bagi memastikan kotak teks freetext tidak dihantar kosong
@@ -279,7 +281,7 @@ class MaintenanceController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid Unit Code']);
         }
 
-        if (!in_array($duration_id, [1, 2, 3, 4])) {
+        if (!in_array($duration_id, [1, 2, 3, 4, 5])) {
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid duration parameters']);
         }
 
@@ -287,11 +289,13 @@ class MaintenanceController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid storage type classification']);
         }
 
-        if (in_array($duration_id, [1, 4]) && $storage_type !== 'Chiller') {
-            return $this->response->setJSON(['success' => false, 'message' => 'Duration 1 and 4 must be Chiller']);
-        }
-        if (in_array($duration_id, [2, 3]) && $storage_type !== 'Freezer') {
-            return $this->response->setJSON(['success' => false, 'message' => 'Duration 2/3 must be Freezer']);
+        if ($duration_id !== 5) {
+            if (in_array($duration_id, [1, 4]) && $storage_type !== 'Chiller') {
+                return $this->response->setJSON(['success' => false, 'message' => 'Duration 1 and 4 must be Chiller']);
+            }
+            if (in_array($duration_id, [2, 3]) && $storage_type !== 'Freezer') {
+                return $this->response->setJSON(['success' => false, 'message' => 'Duration 2/3 must be Freezer']);
+            }
         }
 
         if (empty($storage_name)) {

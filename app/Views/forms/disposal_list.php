@@ -29,9 +29,10 @@
                 <?php
                 // Disposal queue definitions
                 $queues = [
-                    ['days' => 7,  'tableId' => 'datatable7',  'label' => '7-day Queue'],
-                    ['days' => 14, 'tableId' => 'datatable14', 'label' => '14-day Queue'],
-                    ['days' => 21, 'tableId' => 'datatable21', 'label' => '21-day Queue'],
+                    ['days' => 7,  'tableId' => 'datatable7',      'label' => '7-day Queue'],
+                    ['days' => 14, 'tableId' => 'datatable14',     'label' => '14-day Queue'],
+                    ['days' => 21, 'tableId' => 'datatable21',     'label' => '21-day Queue'],
+                    ['days' => 5,  'tableId' => 'datatableCustom', 'label' => 'Custom Queue'],
                 ];
                 ?>
 
@@ -48,6 +49,7 @@
                                         7 => 'fa-snowflake text-primary',
                                         14 => 'fa-box-archive text-info',
                                         21 => 'fa-temperature-arrow-down text-danger',
+                                        5 => 'fa-calendar-check text-success',
                                         default => 'fa-trash-can text-secondary'
                                     };
                                 ?>
@@ -288,10 +290,11 @@
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
 
-        // Inisialisasi 3 jadual disposal berasingan menggunakan AJAX server-side
-        var table7  = initDisposalTable('#datatable7',  7);
-        var table14 = initDisposalTable('#datatable14', 14);
-        var table21 = initDisposalTable('#datatable21', 21);
+        // Inisialisasi 4 jadual disposal berasingan menggunakan AJAX server-side
+        var table7      = initDisposalTable('#datatable7',  7);
+        var table14     = initDisposalTable('#datatable14', 14);
+        var table21     = initDisposalTable('#datatable21', 21);
+        var tableCustom = initDisposalTable('#datatableCustom', 5);
 
         // Tab switching: adjust DataTable columns and persist active tab in sessionStorage
         $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function(e) {
@@ -552,11 +555,13 @@
                                     <span class="badge bg-primary"><i class="fa-solid fa-snowflake me-1"></i>7-day Queue</span>
                                     <span class="badge bg-info text-dark"><i class="fa-solid fa-box-archive me-1"></i>14-day Queue</span>
                                     <span class="badge bg-danger"><i class="fa-solid fa-temperature-arrow-down me-1"></i>21-day Queue</span>
+                                    <span class="badge bg-success"><i class="fa-solid fa-calendar-check me-1"></i>Custom Queue</span>
                                 </div>
                                 <div class="small text-muted">
                                     • <b>7-day Queue:</b> 7-Day Chiller retention.<br>
                                     • <b>14-day Queue:</b> 14-Day Chiller &amp; 14-Day Freezer retention.<br>
                                     • <b>21-day Queue:</b> 21-Day Freezer retention.<br>
+                                    • <b>Custom Queue:</b> Custom-days retention (listed once target expiry date is reached).<br>
                                     Each tab has its own independent action buttons (<i>Request to Dispose</i>, <i>Dispose Selected</i>, and <i>Dispose All in Queue</i>).
                                 </div>
                             </div>

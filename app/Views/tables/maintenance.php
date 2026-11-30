@@ -225,7 +225,7 @@
                                 </thead>
                                 <tbody>
                                     <?php
-                                    $durations = [1 => 'Chiller (7 days)', 4 => 'Chiller (14 days)', 2 => 'Freezer (14 days)', 3 => 'Freezer (21 days)'];
+                                    $durations = [1 => 'Chiller (7 days)', 4 => 'Chiller (14 days)', 2 => 'Freezer (14 days)', 3 => 'Freezer (21 days)', 5 => 'Custom Days'];
                                     $days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                                     foreach ($containers as $c):
                                     ?>
@@ -486,7 +486,8 @@
                 { val: 1, label: 'Chiller (7 days)' },
                 { val: 4, label: 'Chiller (14 days)' },
                 { val: 2, label: 'Freezer (14 days)' },
-                { val: 3, label: 'Freezer (21 days)' }
+                { val: 3, label: 'Freezer (21 days)' },
+                { val: 5, label: 'Custom Days' }
             ];
 
             Swal.fire({
@@ -677,6 +678,7 @@
                             <option value="4">Chiller (14 days)</option>
                             <option value="2">Freezer (14 days)</option>
                             <option value="3">Freezer (21 days)</option>
+                            <option value="5">Custom Days</option>
                         </select>
 
                         <label class="form-label small fw-bold">System Device Type Classification</label>
@@ -777,6 +779,7 @@
                             <option value="4" ${durationId === 4 ? 'selected' : ''}>Chiller (14 days)</option>
                             <option value="2" ${durationId === 2 ? 'selected' : ''}>Freezer (14 days)</option>
                             <option value="3" ${durationId === 3 ? 'selected' : ''}>Freezer (21 days)</option>
+                            <option value="5" ${durationId === 5 ? 'selected' : ''}>Custom Days</option>
                         </select>
 
                         <label class="form-label small fw-bold">System Device Type Classification</label>
@@ -884,6 +887,7 @@
                             <option value="4">Chiller (14 days)</option>
                             <option value="2">Freezer (14 days)</option>
                             <option value="3">Freezer (21 days)</option>
+                            <option value="5">Custom Days</option>
                         </select>
                         <label class="form-label small fw-bold">Unique Container Integer Numeric Value</label>
                         <input id="sw_container_number" type="number" class="form-control mb-1" placeholder="e.g. 5" min="1">

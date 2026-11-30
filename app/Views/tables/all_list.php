@@ -8,6 +8,7 @@ $tubeColors = [
     4 => '#00bcd4', // Chiller 14-day
     2 => '#FFD700', // Freezer 14-day
     3 => '#FF4500', // Freezer 21-day
+    5 => '#6f42c1', // Custom Days
 ];
 $defaultColor = '#e9ecef';
 
@@ -156,6 +157,9 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                         </button>
                         <button type="button" class="btn btn-sm text-white duration-filter-btn" style="background:#FF4500;" data-duration="3">
                             21-day (Freezer)
+                        </button>
+                        <button type="button" class="btn btn-sm text-white duration-filter-btn" style="background:#6f42c1;" data-duration="5">
+                            Custom Days
                         </button>
                         <span class="badge bg-secondary ms-md-auto py-2 px-3">Empty Slot</span>
                         <button type="button" class="btn btn-sm btn-outline-primary py-1 px-3 shadow-sm" id="btnShowStorageGuide" title="View Storage Matrix Guide">
@@ -417,6 +421,10 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                 <div class="d-flex align-items-center p-2 rounded bg-light border-start border-danger border-3">
                     <span class="badge me-2 text-white" style="background:#FF4500; width: 85px;">21-Day Frz</span>
                     <span class="small text-muted">Red slots mark extended 21-day freezer hold cycles.</span>
+                </div>
+                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-3" style="border-left-color: #6f42c1 !important;">
+                    <span class="badge me-2 text-white" style="background:#6f42c1; width: 85px;">Custom</span>
+                    <span class="small text-muted">Purple slots mark flexible custom-days retention specimens.</span>
                 </div>
             </div>
 

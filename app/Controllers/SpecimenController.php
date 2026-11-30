@@ -143,7 +143,7 @@ class SpecimenController extends BaseController
         $containersModel = new ContainersModel();
 
         $containers = $containersModel
-            ->select('container_id, container_label, container_day, status')
+            ->select('container_id, container_label, container_day, duration_id, status')
             ->where('storage_id', (int)$storage_id)
             ->where('container_number', (int)$container_number)
             ->where('container_day', $targetDay)
@@ -317,6 +317,19 @@ class SpecimenController extends BaseController
             return redirect()->back()->with('error', 'Selected container box is invalid for the chosen storage date schedule.');
         }
 
+        // CR-05: Custom Days Retention (duration_id = 5) expiry date validation
+        $expiryDateTime = null;
+        if ((int)($container['duration_id'] ?? 0) === 5) {
+            $rawExpiryDate = trim($this->request->getPost('expiry_date') ?? '');
+            if (empty($rawExpiryDate) || !strtotime($rawExpiryDate)) {
+                return redirect()->back()->withInput()->with('error', 'Registration Blocked: Target Disposal Date is required for Custom Days containers.');
+            }
+            if ($rawExpiryDate < $storageDate) {
+                return redirect()->back()->withInput()->with('error', 'Registration Blocked: Target Disposal Date cannot be earlier than the storage date.');
+            }
+            $expiryDateTime = date('Y-m-d', strtotime($rawExpiryDate)) . ' 00:00:00';
+        }
+
         // Map consecutive unassigned slots within the target container
         $occupiedSlots = $model->select('slot_no')
             ->where('container_id', $containerId)
@@ -367,6 +380,7 @@ class SpecimenController extends BaseController
                     'status'         => self::STATUS_ACTIVE,
                     'created_by'     => $operatorEmail,
                     'created_at'     => $createdAt,
+                    'expiry_date'    => $expiryDateTime,
                 ];
 
                 if ($auditRemark !== null) {
@@ -497,6 +511,7 @@ class SpecimenController extends BaseController
             4 => '#00bcd4', // Chiller 14-day
             2 => '#FFD700', // Freezer 14-day
             3 => '#FF4500', // Freezer 21-day
+            5 => '#6f42c1', // Custom Days
         ];
 
         $defaultColor = '#e9ecef';
@@ -644,6 +659,7 @@ class SpecimenController extends BaseController
             4 => '#00bcd4', // Chiller 14-day
             2 => '#FFD700', // Freezer 14-day
             3 => '#FF4500', // Freezer 21-day
+            5 => '#6f42c1', // Custom Days
         ];
         $defaultColor = '#e9ecef';
 
@@ -854,9 +870,9 @@ class SpecimenController extends BaseController
     {
         try {
         $days         = (int)($this->request->getPost('days') ?? 7);
-        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3]];
-        $thresholdMap = [7 => 6, 14 => 13, 21 => 20]; // min age (days) before appearing in queue
-        $colorMap     = [1 => '#0d6efd', 2 => '#ffc107', 3 => '#dc3545', 4 => '#00bcd4'];
+        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3], 5 => [5]];
+        $thresholdMap = [7 => 6, 14 => 13, 21 => 20, 5 => 0]; // min age (days) before appearing in queue
+        $colorMap     = [1 => '#0d6efd', 2 => '#ffc107', 3 => '#dc3545', 4 => '#00bcd4', 5 => '#6f42c1'];
 
         $durationIds = $durationMap[$days]  ?? [1];
         $minAgeDays = $thresholdMap[$days] ?? 6;
@@ -890,8 +906,14 @@ class SpecimenController extends BaseController
             ->join('storages st', 'c.storage_id = st.storage_id')
             ->join('units u', 'st.units_code = u.units_code')
             ->where('s.status', self::STATUS_ACTIVE)
-            ->whereIn('c.duration_id', $durationIds)
-            ->where('s.created_at <=', date('Y-m-d H:i:s', strtotime("-{$minAgeDays} days")));
+            ->whereIn('c.duration_id', $durationIds);
+
+        if ($days === 5) {
+            $baseBuilder->where('s.expiry_date IS NOT NULL')
+                ->where('s.expiry_date <=', date('Y-m-d H:i:s'));
+        } else {
+            $baseBuilder->where('s.created_at <=', date('Y-m-d H:i:s', strtotime("-{$minAgeDays} days")));
+        }
 
         // Role-based access control (Role 3 = Admin sees all units)
         if ($role !== 3) {
@@ -1057,7 +1079,7 @@ class SpecimenController extends BaseController
         }
 
         $eligibleDays = $days - 1;
-        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3]];
+        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3], 5 => [5]];
 
         $durationIds = $durationMap[$days] ?? null;
         if (!$durationIds) {
@@ -1069,10 +1091,17 @@ class SpecimenController extends BaseController
         $email = explode('@', $fullEmail)[0];
 
         // Perform standard update on remaining unrequested items
-        $model->where('status', self::STATUS_ACTIVE)
-            ->where('created_at <=', date("Y-m-d H:i:s", strtotime("-{$eligibleDays} days")))
-            ->where('request_to_dispose_at', null)
-            ->whereIn('container_id', function ($sub) use ($durationIds) {
+        $updateQuery = $model->where('status', self::STATUS_ACTIVE)
+            ->where('request_to_dispose_at', null);
+
+        if ($days === 5) {
+            $updateQuery->where('expiry_date IS NOT NULL')
+                ->where('expiry_date <=', date('Y-m-d H:i:s'));
+        } else {
+            $updateQuery->where('created_at <=', date("Y-m-d H:i:s", strtotime("-{$eligibleDays} days")));
+        }
+
+        $updateQuery->whereIn('container_id', function ($sub) use ($durationIds) {
                 $sub->select('container_id')
                     ->from('containers')
                     ->whereIn('duration_id', $durationIds);
@@ -1180,8 +1209,8 @@ class SpecimenController extends BaseController
         }
 
         $days = (int)($this->request->getPost('days') ?? 0);
-        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3]];
-        $thresholdMap = [7 => 6, 14 => 13, 21 => 20];
+        $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3], 5 => [5]];
+        $thresholdMap = [7 => 6, 14 => 13, 21 => 20, 5 => 0];
 
         $durationIds = $durationMap[$days] ?? null;
         $minAgeDays  = $thresholdMap[$days] ?? null;
@@ -1243,13 +1272,19 @@ class SpecimenController extends BaseController
             }
 
             // 2. Query eligible active specimens in this queue
-            $eligibleSpecimens = $db->table('specimens')
+            $eligibleBuilder = $db->table('specimens')
                 ->select('specimens_id, specimens_code, request_to_dispose_at')
                 ->where('status', self::STATUS_ACTIVE)
-                ->where('created_at <=', $cutoffDate)
-                ->whereIn('container_id', $containerIds)
-                ->get()
-                ->getResultArray();
+                ->whereIn('container_id', $containerIds);
+
+            if ($days === 5) {
+                $eligibleBuilder->where('expiry_date IS NOT NULL')
+                    ->where('expiry_date <=', $currentDateTime);
+            } else {
+                $eligibleBuilder->where('created_at <=', $cutoffDate);
+            }
+
+            $eligibleSpecimens = $eligibleBuilder->get()->getResultArray();
 
             $totalEligible = count($eligibleSpecimens);
 
@@ -1339,7 +1374,7 @@ class SpecimenController extends BaseController
 
         $db = \Config\Database::connect();
         $builder = $db->table('specimens s')
-            ->select('s.specimens_code, u.units_name as unit_name, u.units_id, st.storage_name, s.created_by, s.created_at, c.duration_id')
+            ->select('s.specimens_code, u.units_name as unit_name, u.units_id, st.storage_name, s.created_by, s.created_at, s.expiry_date, c.duration_id')
             ->join('containers c', 's.container_id = c.container_id')
             ->join('storages st', 'c.storage_id = st.storage_id')
             ->join('units u', 'st.units_code = u.units_code')
@@ -1366,7 +1401,10 @@ class SpecimenController extends BaseController
                 $ageDays = $today->diff($created)->days;
                 $durationId = (int) $s['duration_id'];
 
-                if (isset($thresholds[$durationId]) && $ageDays >= $thresholds[$durationId]) {
+                $isCustomDue = ($durationId === 5 && !empty($s['expiry_date']) && strtotime($s['expiry_date']) <= time());
+                $isStandardDue = (isset($thresholds[$durationId]) && $ageDays >= $thresholds[$durationId]);
+
+                if ($isCustomDue || $isStandardDue) {
                     $s['age_days'] = $ageDays;
                     $readyToDispose[$durationId][] = $s;
                 }

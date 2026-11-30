@@ -88,7 +88,8 @@
         <?= (int)($readyDispose[1] ?? 0) ?>,
         <?= (int)($readyDispose[4] ?? 0) ?>,
         <?= (int)($readyDispose[2] ?? 0) ?>,
-        <?= (int)($readyDispose[3] ?? 0) ?>
+        <?= (int)($readyDispose[3] ?? 0) ?>,
+        <?= (int)($readyDispose[5] ?? 0) ?>
     ];
 
     const totalReadyDispose = readyDisposeData.reduce((a, b) => a + b, 0);
@@ -106,7 +107,7 @@
             text: 'Ready to Dispose Specimens'
         },
         xAxis: {
-            categories: ['7D Chiller', '14D Chiller', '14D Freezer', '21D Freezer']
+            categories: ['7D Chiller', '14D Chiller', '14D Freezer', '21D Freezer', 'Custom']
         },
         yAxis: {
             title: {
@@ -126,7 +127,7 @@
             },
             column: {
                 colorByPoint: true,
-                colors: ['#007bff', '#00bcd4', '#ffc107', '#dc3545'],
+                colors: ['#007bff', '#00bcd4', '#ffc107', '#dc3545', '#6f42c1'],
                 shadow: true
             }
         },
@@ -179,7 +180,7 @@
             text: 'Specimens by Duration (<?= (int)($totalSpecimens ?? 0) ?>)'
         },
         xAxis: {
-            categories: ['7D Chiller', '14D Chiller', '14D Freezer', '21D Freezer']
+            categories: ['7D Chiller', '14D Chiller', '14D Freezer', '21D Freezer', 'Custom']
         },
         yAxis: {
             title: {
@@ -192,10 +193,11 @@
                 <?= (int)($countsByDuration[1] ?? 0) ?>,
                 <?= (int)($countsByDuration[4] ?? 0) ?>,
                 <?= (int)($countsByDuration[2] ?? 0) ?>,
-                <?= (int)($countsByDuration[3] ?? 0) ?>
+                <?= (int)($countsByDuration[3] ?? 0) ?>,
+                <?= (int)($countsByDuration[5] ?? 0) ?>
             ],
             colorByPoint: true,
-            colors: ['#007bff', '#00bcd4', '#ffc107', '#dc3545']
+            colors: ['#007bff', '#00bcd4', '#ffc107', '#dc3545', '#6f42c1']
         }],
         accessibility: {
             enabled: false
@@ -343,7 +345,8 @@
                         1: '7-Day Retention Chiller',
                         4: '14-Day Retention Chiller',
                         2: '14-Day Retention Freezer',
-                        3: '21-Day Retention Freezer'
+                        3: '21-Day Retention Freezer',
+                        5: 'Custom Days Retention'
                     };
 
                     let hasSpecimens = false;
@@ -385,8 +388,8 @@
                                     </thead>
                                     <tbody>`;
 
-                        // Render table rows sequentially: Chiller 7D, Chiller 14D, Freezer 14D, Freezer 21D
-                        const durationOrder = [1, 4, 2, 3];
+                        // Render table rows sequentially: Chiller 7D, Chiller 14D, Freezer 14D, Freezer 21D, Custom
+                        const durationOrder = [1, 4, 2, 3, 5];
                         for (const durationId of durationOrder) {
                             if (!aggregatedSummary[durationId]) continue;
                             for (const unitName in aggregatedSummary[durationId]) {

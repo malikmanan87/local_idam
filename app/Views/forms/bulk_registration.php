@@ -232,6 +232,35 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                     <div id="containerButtons" class="btn-group d-flex flex-wrap" role="group"></div>
                                 </div>
 
+                                <!-- CR-05: Custom Days Retention Expiry Date Picker (Shown only for duration_id = 5) -->
+                                <div class="mb-3 p-3 rounded border border-primary bg-light d-none" id="customExpirySection">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                        <label class="form-label small fw-bold mb-0 text-dark">
+                                            <i class="fa-solid fa-calendar-plus text-primary me-1"></i> Custom Retention — Target Disposal Date
+                                        </label>
+                                        <span id="customDaysCountBadge" class="badge bg-primary text-white px-2 py-1">Select expiry date</span>
+                                    </div>
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto">
+                                            <input type="date" class="form-control form-control-sm fw-medium" id="custom_expiry_date" name="expiry_date" min="<?= date('Y-m-d') ?>" style="max-width: 180px;">
+                                        </div>
+                                        <div class="col-auto">
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <button type="button" class="btn btn-outline-primary custom-days-preset" data-days="7">+7D</button>
+                                                <button type="button" class="btn btn-outline-primary custom-days-preset" data-days="14">+14D</button>
+                                                <button type="button" class="btn btn-outline-primary custom-days-preset" data-days="30">+30D</button>
+                                                <button type="button" class="btn btn-outline-primary custom-days-preset" data-days="60">+60D</button>
+                                                <button type="button" class="btn btn-outline-primary custom-days-preset" data-days="90">+90D</button>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-auto">
+                                            <small class="text-muted" style="font-size: 0.8rem;">
+                                                <i class="fa-solid fa-circle-info text-primary me-1"></i> Samples will enter the <b>Custom Queue</b> on this date.
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <input type="hidden" name="unit_id" id="unit_id_hidden">
                                 <input type="hidden" name="container_id" id="container_id_hidden">
 
@@ -364,6 +393,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     let selectedStorageId = null;
     let selectedContainerNumber = null;
     let selectedContainerId = null;
+    let selectedContainerDurationId = 0;
     let availableSlotsList = [];
     let recentDataTableInstance = null;
 
@@ -756,7 +786,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 data.forEach(row => {
                     if (row.status == 1 || row.status === undefined) {
                         renderedContainers++;
-                        $('#containerButtons').append(`<button type="button" class="btn btn-outline-primary m-1 container-btn" data-id="${row.container_id}">${row.container_label}</button>`);
+                        $('#containerButtons').append(`<button type="button" class="btn btn-outline-primary m-1 container-btn" data-id="${row.container_id}" data-duration="${row.duration_id || 0}">${row.container_label}${row.duration_id == 5 ? ' <span class="badge bg-info text-dark ms-1">Custom</span>' : ''}</button>`);
                     }
                 });
                 if (renderedContainers === 0) {
@@ -771,7 +801,17 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             $(this).addClass('active btn-primary').removeClass('btn-outline-primary');
 
             selectedContainerId = $(this).data('id');
+            selectedContainerDurationId = parseInt($(this).data('duration') || 0, 10);
             $('#container_id_hidden').val(selectedContainerId);
+
+            if (selectedContainerDurationId === 5) {
+                $('#custom_expiry_date').attr('min', currentStorageDate);
+                $('#customExpirySection').removeClass('d-none');
+                updateCustomExpiryBadge();
+            } else {
+                $('#customExpirySection').addClass('d-none');
+                $('#custom_expiry_date').val('');
+            }
             $('#specimenRadios').html('<div class="text-center w-100 py-4 text-muted small"><i class="fa-solid fa-circle-notch fa-spin me-1"></i> Rendering grid...</div>');
             availableSlotsList = [];
 
@@ -797,10 +837,45 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             });
         });
 
+        function updateCustomExpiryBadge() {
+            const expVal = $('#custom_expiry_date').val();
+            if (!expVal) {
+                $('#customDaysCountBadge').text('Select expiry date').removeClass('bg-success').addClass('bg-primary');
+                return;
+            }
+            const sParts = currentStorageDate.split('-');
+            const eParts = expVal.split('-');
+            const sDate = new Date(sParts[0], sParts[1] - 1, sParts[2]);
+            const eDate = new Date(eParts[0], eParts[1] - 1, eParts[2]);
+            const diffDays = Math.round((eDate - sDate) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) {
+                $('#customDaysCountBadge').text('Invalid (< storage date)').removeClass('bg-primary bg-success').addClass('bg-danger');
+            } else {
+                $('#customDaysCountBadge').text(`${diffDays} day(s) retention`).removeClass('bg-primary bg-danger').addClass('bg-success');
+            }
+        }
+
+        $(document).on('change', '#custom_expiry_date', updateCustomExpiryBadge);
+
+        $(document).on('click', '.custom-days-preset', function() {
+            const addDays = parseInt($(this).data('days') || 0, 10);
+            const sParts = currentStorageDate.split('-');
+            const dt = new Date(sParts[0], sParts[1] - 1, sParts[2]);
+            dt.setDate(dt.getDate() + addDays);
+            const yyyy = dt.getFullYear();
+            const mm = String(dt.getMonth() + 1).padStart(2, '0');
+            const dd = String(dt.getDate()).padStart(2, '0');
+            $('#custom_expiry_date').val(`${yyyy}-${mm}-${dd}`);
+            updateCustomExpiryBadge();
+        });
+
         function resetGridMatrix() {
             $('#specimenRadios').html('<div class="text-muted small p-1 text-center w-100 py-4"><i class="fa-solid fa-box-open me-1"></i> Waiting for container choice...</div>');
             $('#slotCounter').html('');
             $('#container_id_hidden').val('');
+            selectedContainerDurationId = 0;
+            $('#customExpirySection').addClass('d-none');
+            $('#custom_expiry_date').val('');
             availableSlotsList = [];
         }
 
@@ -839,6 +914,26 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     text: 'Please select an active target Container Box label.'
                 });
                 return;
+            }
+
+            const customExpiryVal = $('#custom_expiry_date').val();
+            if (selectedContainerDurationId === 5) {
+                if (!customExpiryVal) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Target Disposal Date Required',
+                        text: 'This container uses Custom Days retention. Please select a Target Disposal Date.'
+                    });
+                    return;
+                }
+                if (customExpiryVal < currentStorageDate) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Invalid Disposal Date',
+                        text: 'Target Disposal Date cannot be earlier than the selected storage date.'
+                    });
+                    return;
+                }
             }
 
             const rawText = ($('#specimens_codes').val() || '').trim();
@@ -926,6 +1021,11 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                 <td class="bg-light text-muted fw-semibold">Batch Volume</td>
                                 <td class="fw-bold text-primary">${specimenTotal} specimen item(s)</td>
                             </tr>
+                            ${selectedContainerDurationId === 5 ? `
+                            <tr>
+                                <td class="bg-light text-muted fw-semibold">Custom Disposal Date</td>
+                                <td class="fw-bold text-danger">${escapeHtml(customExpiryVal)} (${escapeHtml($('#customDaysCountBadge').text())})</td>
+                            </tr>` : ''}
                         </tbody>
                     </table>
 

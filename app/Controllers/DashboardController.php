@@ -47,9 +47,11 @@ class DashboardController extends BaseController
         $applyUnitFilter($durationQuery);
         $countsByDuration = $durationQuery->findAll();
 
-        $durationMap = [1 => 0, 4 => 0, 2 => 0, 3 => 0];
+        $durationMap = [1 => 0, 4 => 0, 2 => 0, 3 => 0, 5 => 0];
         foreach ($countsByDuration as $row) {
-            $durationMap[$row['duration_id']] = (int) $row['total'];
+            if (isset($durationMap[$row['duration_id']])) {
+                $durationMap[$row['duration_id']] = (int) $row['total'];
+            }
         }
 
         // Total count
@@ -127,14 +129,17 @@ class DashboardController extends BaseController
             ->where("( (c.duration_id = 1 AND specimens.created_at <= '" . date('Y-m-d H:i:s', strtotime('-6 days')) . "') 
                     OR (c.duration_id = 4 AND specimens.created_at <= '" . date('Y-m-d H:i:s', strtotime('-13 days')) . "')
                     OR (c.duration_id = 2 AND specimens.created_at <= '" . date('Y-m-d H:i:s', strtotime('-13 days')) . "')
-                    OR (c.duration_id = 3 AND specimens.created_at <= '" . date('Y-m-d H:i:s', strtotime('-20 days')) . "') )")
+                    OR (c.duration_id = 3 AND specimens.created_at <= '" . date('Y-m-d H:i:s', strtotime('-20 days')) . "')
+                    OR (c.duration_id = 5 AND specimens.expiry_date IS NOT NULL AND specimens.expiry_date <= '" . date('Y-m-d H:i:s') . "') )")
             ->groupBy('c.duration_id');
         $applyUnitFilter($readyQuery);
         $readyDisposeRaw = $readyQuery->findAll();
 
-        $readyDispose = [1 => 0, 4 => 0, 2 => 0, 3 => 0];
+        $readyDispose = [1 => 0, 4 => 0, 2 => 0, 3 => 0, 5 => 0];
         foreach ($readyDisposeRaw as $row) {
-            $readyDispose[$row['duration_id']] = (int) $row['total'];
+            if (isset($readyDispose[$row['duration_id']])) {
+                $readyDispose[$row['duration_id']] = (int) $row['total'];
+            }
         }
 
         // Resolve unit label for dashboard title
