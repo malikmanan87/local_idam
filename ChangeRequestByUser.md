@@ -150,7 +150,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
 | **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
 | **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
-| **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc` |
+| **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc`, `b741e15` |
+| **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja | `app/Controllers/SpecimenController.php` | **SELESAI** | `b741e15` |
 
 ---
 
@@ -417,7 +418,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menyeragamkan tajuk halaman dengan *breadcrumb* serta kelas `shadow-sm` pada semua kad carta agar konsisten dengan halaman lain.
     * Mengemaskini label carta *Specimens by Status* (`Cancelled`) serta teks *Welcome Modal* dengan ciri semasa (pendaftaran pukal & *backdated* 7 hari, *List & Containers*, *Disposal Management*).
     * Menambah sepanduk ucapan selamat datang peribadi (`Welcome, [username]!`) di bahagian atas modal *Action Required: Actionable Disposals* menggunakan nilai sesi `username`.
-* **Commit**: `713ae00`, `d4877bc`
+* **Commit**: `713ae00`, `d4877bc`, `b741e15` *(turut mengekalkan tajuk `<h3>` asal Dashboard atas permintaan pengguna)*
+
+### RBM-26: Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja
+* **Tujuan**: Memastikan jadual senarai spesimen di menu *List & Containers* (`/specimen/all_list`) tidak lagi memaparkan rekod berstatus `Inactive` / `Cancelled` (`status = 0`), dan hanya memaparkan spesimen berstatus **Active (`1`)** serta **Disposed (`2`)** sahaja.
+* **Tindakan**:
+  * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`allSpecimensAjax()`) dengan menukar `->whereIn('s.status', [0, 1, 2])` kepada `->whereIn('s.status', [self::STATUS_ACTIVE, self::STATUS_DISPOSED])`.
+* **Commit**: `b741e15`
 
 ---
 
