@@ -153,6 +153,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc`, `b741e15` |
 | **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja & Kemaskini Modal Panduan | `SpecimenController.php`, `all_list.php` | **SELESAI** | `b741e15`, `4e8781d` |
 | **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
+| **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
 
 ---
 
@@ -435,6 +436,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menambah butang togol `#btnToggleAllDays` (*Tick All* / *Untick All*) bersebelahan label *Active Allocation Schedule Assignment Days*.
     * Menyegerakkan status butang secara dinamik apabila semua hari ditanda atau dinyahpilih.
 * **Commit**: `229b119`
+
+### RBM-28: Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance
+* **Tujuan**: Menghapuskan ralat konsol pelayar `Uncaught TypeError: Cannot read properties of undefined (reading 'recalc')` semasa pertukaran tab (*Bootstrap `shown.bs.tab`*) serta memastikan butang *+ Add New Unit*, *+ Add New Storage*, dan *+ Add New Container* di `/maintenance` kekal responsif dan mengendalikan tamat tempoh sesi/CSRF (`401`/`403`) dengan betul.
+* **Tindakan**:
+  * Mengemaskini [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php), [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php), [disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php), [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php), dan [role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php):
+    * Menambah semakan keselamatan `if (visibleTables.responsive && typeof visibleTables.responsive.recalc === 'function')` sebelum memanggil `.recalc()`, kerana sambungan JS DataTables Responsive tidak dimuatkan pada halaman.
+  * Mengemaskini [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * Menukar `#btnAddUnit`, `#btnAddStorage`, dan `#btnAddContainer` kepada delegasi `$(document).on('click', ...)`.
+    * Menambah fungsi pembantu `handleMaintenanceAjaxFail(xhr, fallbackMsg)` supaya ralat sesi `401` tidak ditindas oleh `.fail()` dan ralat CSRF `403` memaparkan notis muat semula halaman.
+* **Commit**: `076f545`
 
 ---
 
