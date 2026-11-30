@@ -4,11 +4,20 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h1 class="mt-4 text-white">Disposal List</h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
-                <li class="breadcrumb-item active">Disposal</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">Disposal List</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Disposal</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowDisposalGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <div class="col-md-12">
                 <?php foreach (['success', 'error'] as $type): ?>
@@ -525,73 +534,100 @@
     });
 
     // =========================================================================
-    // DISPOSAL OPERATIONS GUIDE — SweetAlert panduan (sekali sahaja per sesi)
+    // DISPOSAL OPERATIONS GUIDE — SweetAlert panduan (sekali per sesi & manual)
     // =========================================================================
+    function showDisposalOperationsGuide() {
+        Swal.fire({
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-dumpster text-primary me-2"></i>Disposal Operations Guide</div>',
+            html: `
+                <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+                    <p class="mb-3">Welcome to the specimen clearing terminal workspace. Switch between the <b>3 Retention Category Tabs</b> above to manage each queue independently:</p>
+
+                    <div class="p-3 bg-light border border-primary rounded mb-3">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="fa-solid fa-folder-tree text-primary mt-1"></i>
+                            <div>
+                                <strong class="text-dark">Category Queue Tabs:</strong>
+                                <div class="d-flex flex-wrap gap-1 my-1">
+                                    <span class="badge bg-primary"><i class="fa-solid fa-snowflake me-1"></i>7-day Queue</span>
+                                    <span class="badge bg-info text-dark"><i class="fa-solid fa-box-archive me-1"></i>14-day Queue</span>
+                                    <span class="badge bg-danger"><i class="fa-solid fa-temperature-arrow-down me-1"></i>21-day Queue</span>
+                                </div>
+                                <div class="small text-muted">
+                                    • <b>7-day Queue:</b> 7-Day Chiller retention.<br>
+                                    • <b>14-day Queue:</b> 14-Day Chiller &amp; 14-Day Freezer retention.<br>
+                                    • <b>21-day Queue:</b> 21-Day Freezer retention.<br>
+                                    Each tab has its own independent action buttons (<i>Request to Dispose</i>, <i>Dispose Selected</i>, and <i>Dispose All in Queue</i>).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light border border-warning rounded mb-3">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="fa-solid fa-building-shield text-warning mt-1"></i>
+                            <div>
+                                <strong class="text-dark">Workspace Segregation Rule:</strong>
+                                <div class="small text-muted"><b>Users and Superusers</b> can only view and manage expiring specimens belonging to their explicitly assigned units. <b>Admins</b> retain cross-unit master clearance.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light border border-info rounded mb-3">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="fa-solid fa-clock text-info mt-1"></i>
+                            <div>
+                                <strong class="text-dark">Early Request Allowance:</strong>
+                                <div class="small text-muted">Specimens become eligible for disposal action <b>1 day before</b> their full retention periods officially end.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="mb-2 text-dark fw-semibold small">Standard Processing Steps:</p>
+                    <div class="d-flex flex-column gap-2 mb-3 small text-muted">
+                        <div class="d-flex align-items-start gap-2">
+                            <span class="badge bg-secondary p-1">Step 1</span>
+                            <div>Select the target <b>Category Tab</b> (7-day, 14-day, or 21-day Queue) and verify rows within your assigned unit. <span class="text-primary fw-semibold">(Users &amp; Superusers can submit disposal requests).</span></div>
+                        </div>
+                        <div class="d-flex align-items-start gap-2">
+                            <span class="badge bg-secondary p-1">Step 2</span>
+                            <div>Click the <b>glowing gold button</b> (<i>Request to Dispose</i>) at the top-right corner of the active tab.</div>
+                        </div>
+                        <div class="d-flex align-items-start gap-2">
+                            <span class="badge bg-secondary p-1">Step 3</span>
+                            <span>Wait for approval step or tracking updates.</span>
+                        </div>
+                        <div class="d-flex align-items-start gap-2">
+                            <span class="badge bg-secondary p-1">Step 4</span>
+                            <div>A <b>Superuser/Admin</b> executes final clearance via <i>Dispose Selected</i> or <i>Dispose All in Queue</i>.</div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-light border rounded text-muted small">
+                        <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> 
+                        <strong>Notice:</strong> Please double-check physical rack identifiers and barcode tags before executing disposal operations.
+                    </div>
+                </div>
+            `,
+            width: '560px',
+            confirmButtonColor: '#0d6efd',
+            confirmButtonText: 'Open Workspace <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
+            customClass: {
+                popup: 'shadow-lg border-0 rounded-3',
+                actions: 'mt-1'
+            }
+        });
+    }
+
     $(document).ready(function() {
         if (!sessionStorage.getItem('disposal_list_guide_shown')) {
             sessionStorage.setItem('disposal_list_guide_shown', 'true');
-
-            Swal.fire({
-                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-dumpster text-primary me-2"></i>Disposal Operations Guide</div>',
-                html: `
-                    <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
-                        <p class="mb-3">Welcome to the specimen clearing terminal workspace. Please note the active lifecycle and unit visibility restrictions parameters:</p>
-                        
-                        <div class="p-3 bg-light border border-warning rounded mb-3">
-                            <div class="d-flex align-items-start gap-2">
-                                <i class="fa-solid fa-building-shield text-warning mt-1"></i>
-                                <div>
-                                    <strong class="text-dark">Workspace Segregation Rule:</strong>
-                                    <div class="small text-muted"><b>Users and Superusers</b> can only view and manage expiring specimens belonging to their explicitly assigned units. <b>Admins</b> retain cross-unit master clearance.</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="p-3 bg-light border border-info rounded mb-3">
-                            <div class="d-flex align-items-start gap-2">
-                                <i class="fa-solid fa-clock text-info mt-1"></i>
-                                <div>
-                                    <strong class="text-dark">Early Request Allowance:</strong>
-                                    <div class="small text-muted">Specimens become eligible for disposal action <b>1 day before</b> their full retention periods officially end.</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <p class="mb-2 text-dark fw-semibold small">Standard Processing Steps:</p>
-                        <div class="d-flex flex-column gap-2 mb-3 small text-muted">
-                            <div class="d-flex align-items-start gap-2">
-                                <span class="badge bg-secondary p-1">Step 1</span>
-                                <div>Verify rows within your assigned unit queues. <span class="text-primary fw-semibold">(Both Users and Superusers can submit a disposal request for their respective units).</span></div>
-                            </div>
-                            <div class="d-flex align-items-start gap-2">
-                                <span class="badge bg-secondary p-1">Step 2</span>
-                                <div>Click the <b>glowing gold button</b> located at the top-right corner of each data table (7, 14, and 21-day).</div>
-                            </div>
-                            <div class="d-flex align-items-start gap-2">
-                                <span class="badge bg-secondary p-1">Step 3</span>
-                                <span>Wait for approval step or tracking updates.</span>
-                            </div>
-                            <div class="d-flex align-items-start gap-2">
-                                <span class="badge bg-secondary p-1">Step 4</span>
-                                <div>The requested specimens vanish once a <b>Superuser/Admin</b> logs the final clearance.</div>
-                            </div>
-                        </div>
-
-                        <div class="p-2 bg-light border rounded text-muted small">
-                            <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> 
-                            <strong>Notice:</strong> Please double-check physical rack identifiers and barcode tags before executing disposal operations.
-                        </div>
-                    </div>
-                `,
-                width: '540px',
-                confirmButtonColor: '#0d6efd',
-                confirmButtonText: 'Open Workspace <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
-                customClass: {
-                    popup: 'shadow-lg border-0 rounded-3',
-                    actions: 'mt-1'
-                }
-            });
+            showDisposalOperationsGuide();
         }
+
+        $(document).on('click', '#btnShowDisposalGuide', function() {
+            showDisposalOperationsGuide();
+        });
     });
 </script>
 
