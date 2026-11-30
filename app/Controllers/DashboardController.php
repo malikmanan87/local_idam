@@ -79,11 +79,12 @@ class DashboardController extends BaseController
             }
         }
 
-        // Specimens by storage
+        // Specimens by storage (Active storages only)
         $storageQuery = $specimenModel
             ->select('st.storage_name, COUNT(*) as total')
             ->join('containers c', 'specimens.container_id = c.container_id')
             ->join('storages st', 'c.storage_id = st.storage_id')
+            ->where('st.status', 1)
             ->groupBy('st.storage_name');
         $applyUnitFilter($storageQuery);
         $countsByStorageRaw = $storageQuery->findAll();
