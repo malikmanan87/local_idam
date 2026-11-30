@@ -17,7 +17,7 @@
 | **CR-02** | Butang Pilihan Saiz Grid Slot: **100, 70, atau 50 Slots** pada New Entry | New Entry (`bulk_registration`), Controller (`saveBulk`), All List | **TERTANGGUH** (Menunggu Pengesahan Sebelum Pelaksanaan) | - |
 | **CR-03** | Butang Pelupusan Pukal: **Dispose All in Queue** | Disposal List, SpecimenController (`disposeAllAjax`) | **SELESAI (Sedia Digunakan)** | `edac385` |
 | **CR-04** | Penapisan Kontena & Storan Tidak Aktif (**Filter Inactive**) | All List, New Entry, Maintenance | **SELESAI (Sedia Digunakan)** | `bbfafc5` |
-| **CR-05** | Profil Tempoh Fleksibel (**Custom Days Retention**) | DB Schema, Maintenance, Specimen, Disposal Queue, Dashboard | **DALAM PERANCANGAN** (Disimpan untuk Semakan) | - |
+| **CR-05** | Profil Tempoh Fleksibel (**Custom Days Retention**) | DB Schema, Maintenance, Specimen, Disposal Queue, Dashboard | **SELESAI (Sedia Digunakan)** | `768c5c5` |
 | **CR-06** | Pilihan Tarikh Simpanan (**Backdated Sample Registration**) | New Entry (`bulk_registration.php`), Controller (`SpecimenController`) | **SELESAI (Sedia Digunakan)** | `db67dcc` |
 
 ---
@@ -90,6 +90,7 @@ Pengguna boleh memilih saiz grid yang sesuai sebelum memulakan imbasan/pendaftar
 4. `app/Views/forms/disposal_list.php` & `app/Controllers/SpecimenController.php`.
 5. `app/Controllers/DashboardController.php` & `app/Views/dashboard.php`.
 6. `app/Views/tables/all_list.php`.
+* **Status & Commit**: **SELESAI** (`768c5c5`) — Lajur `specimens.expiry_date` ditambah, profil ke-5 `Custom Days` (`duration_id = 5`) diaktifkan di Maintenance, pemilih tarikh luput & pratetap (`+7D/+14D/+30D/+60D/+90D`) ditambah di New Entry, Tab **Custom Queue** ditambah di Disposal Management, serta sokongan carta dan penapis ungu (`#6f42c1`) ditambah pada All List dan Dashboard.
 
 ---
 
