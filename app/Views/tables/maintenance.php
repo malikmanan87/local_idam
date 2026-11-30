@@ -5,11 +5,20 @@
     <main>
         <div class="container-fluid px-4">
 
-            <h1 class="mt-4 text-white">Maintenance</h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-                <li class="breadcrumb-item active">Maintenance</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">Maintenance</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Maintenance</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowMaintenanceGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <style>
                 .card-header-tabs .nav-link {
@@ -999,43 +1008,63 @@
         });
     });
 
+    function showMaintenanceOperationsGuide() {
+        Swal.fire({
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Equipment Maintenance Panel</div>',
+            html: `
+            <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+                <p class="mb-3">Welcome to the asset reliability terminal workspace. Use this panel to configure Units, Storages, and Container Boxes:</p>
+
+                <div class="p-3 bg-light border border-primary rounded mb-3">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-calendar-plus text-primary mt-1"></i>
+                        <div>
+                            <strong class="text-dark">Custom Days Sample Profile (CR-05):</strong>
+                            <div class="small text-muted">
+                                To enable flexible retention dates, set a Storage or Container's <b>Duration</b> to <span class="badge bg-info text-dark">Custom Days</span> (supports both Chiller &amp; Freezer). When selected in <b>New Entry</b>, technicians can pick any <b>Target Disposal Date</b>. <i>(Tip: Create a dedicated container box for Custom Days rather than mixing with 7/14/21-day routine boxes.)</i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="mb-2 text-dark fw-semibold small">Operational Actions:</p>
+                <div class="d-flex flex-column gap-2 mb-3 small text-muted">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-warning mt-1" style="width: 16px;"></i>
+                        <div><strong>Toggle Asset Status:</strong> Switch equipment nodes to <i>"Under Maintenance"</i> or <i>"Inactive"</i> to lock out new registrations during servicing. If active samples remain inside, a warning count will appear before confirming.</div>
+                    </div>
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-check-double text-primary mt-1" style="width: 16px;"></i>
+                        <div><strong>Quick Container Setup:</strong> Use the <b>Tick All / Untick All</b> toggle when adding new containers to assign all 7 days in one click.</div>
+                    </div>
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-bell text-danger mt-1" style="width: 16px;"></i>
+                        <div><strong>Active Sample Visibility:</strong> Occupied containers set to Maintenance/Inactive remain visible in <b>List &amp; Containers</b> and continue aging normally for disposal.</div>
+                    </div>
+                </div>
+                <div class="p-2 bg-light border rounded border-warning text-muted small">
+                    <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> 
+                    <strong>Notice:</strong> Changing equipment flags to active status immediately makes its container boxes available on the New Entry registration screen.
+                </div>
+            </div>
+        `,
+            width: '560px',
+            confirmButtonColor: '#0d6efd',
+            confirmButtonText: 'Open Panel <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
+            customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
+        });
+    }
+
     $(document).ready(function() {
         // GUIDELINES INTRO ALERT SCOPE LOOP
         if (!sessionStorage.getItem('maintenance_guide_shown')) {
             sessionStorage.setItem('maintenance_guide_shown', 'true');
-
-            Swal.fire({
-                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Equipment Maintenance Panel</div>',
-                html: `
-                <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
-                    <p class="mb-3">Welcome to the asset reliability terminal workspace. Use this panel to supervise equipment maintenance profiles and calibrate system parameters:</p>
-                    <p class="mb-2 text-dark fw-semibold small">Operational Actions:</p>
-                    <div class="d-flex flex-column gap-2 mb-3 small text-muted">
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fa-solid fa-circle-exclamation text-warning mt-1" style="width: 16px;"></i>
-                            <div><strong>Toggle Asset Status:</strong> Switch equipment nodes to <i>"Under Maintenance"</i> or <i>"Inactive"</i> to cleanly lock out technicians from slot selection screens during servicing.</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fa-solid fa-notes-medical text-success mt-1" style="width: 16px;"></i>
-                            <div><strong>Service Logs Audit:</strong> Track chronological calibration routines, temperature variance assessments, and custom engineer logs.</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fa-solid fa-bell text-danger mt-1" style="width: 16px;"></i>
-                            <div><strong>Lockout Precautionary Triggers:</strong> Active specimens stored in a flagged container will safely register warnings without corrupting their current placement coordinates.</div>
-                        </div>
-                    </div>
-                    <div class="p-2 bg-light border rounded border-warning text-muted small">
-                        <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> 
-                        <strong>Notice:</strong> Changing equipment flags to active status immediately makes its container boxes discoverable on the specimen registration desk pipelines.
-                    </div>
-                </div>
-            `,
-                width: '540px',
-                confirmButtonColor: '#0d6efd',
-                confirmButtonText: 'Open Panel <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
-                customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
-            });
+            showMaintenanceOperationsGuide();
         }
+
+        $(document).on('click', '#btnShowMaintenanceGuide', function() {
+            showMaintenanceOperationsGuide();
+        });
     });
 </script>
 
