@@ -154,7 +154,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja & Kemaskini Modal Panduan | `SpecimenController.php`, `all_list.php` | **SELESAI** | `b741e15`, `4e8781d` |
 | **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
 | **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
-| **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268` |
+| **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268`, `7a3cd84` |
 
 ---
 
@@ -451,12 +451,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 ### RBM-29: Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown
 * **Tujuan**: Membolehkan pengguna memuat naik atau menukar gambar profil (*avatar*) terus daripada menu dropdown penjuru atas kanan tanpa sebarang perubahan skema pangkalan data, di samping menyediakan maklumat akaun lengkap dan butang *Refresh Session*.
 * **Tindakan**:
-  * Menambah laluan `profile/uploadAvatar`, `profile/removeAvatar`, dan `profile/refreshSession` di dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php).
-  * Mengemaskini [SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php) dengan kaedah `uploadAvatar()` (had 2MB, format `JPG/PNG/WEBP`, disimpan sebagai `public/uploads/avatars/avatar_{user_id}.{ext}`), `removeAvatar()`, dan `refreshSession()`.
+  * Menambah laluan `profile/avatar/(:num)`, `profile/uploadAvatar`, `profile/removeAvatar`, dan `profile/refreshSession` di dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php).
+  * Mengemaskini [SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php) dengan kaedah `avatar()` serta `uploadAvatar()` (had 2MB, format `JPG/PNG/WEBP`, disimpan secara selamat dalam `writable/uploads/avatars/avatar_{user_id}.{ext}` berserta pengendalian ralat `try/catch`), `removeAvatar()`, dan `refreshSession()`.
   * Mengemaskini [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php):
     * Memaparkan gambar avatar bulat (`30×30px`) pada bar navigasi atas dan avatar (`40×40px`) bersama nama pengguna, emel, serta lencana peranan di bahagian atas dropdown.
     * Menambah modal interaktif **`My Profile & Picture`** (dengan pra-tonton gambar secara langsung, butang muat naik/padam, serta jadual butiran akaun) dan butang **`Refresh Session`** untuk menyegarkan sesi selama 30 minit tanpa muat semula halaman.
-* **Commit**: `b4d2268`
+* **Commit**: `b4d2268`, `7a3cd84`
 
 ---
 
