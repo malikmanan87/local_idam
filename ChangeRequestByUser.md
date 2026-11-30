@@ -150,7 +150,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
 | **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
 | **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
-| **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00` |
+| **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc` |
 
 ---
 
@@ -416,7 +416,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Membuang kod PHP usang (`$slotSpecimens`, `$containersByUnit`, `$allSpecimens`) dan gaya CSS `.nav-tabs` yang tidak lagi digunakan.
     * Menyeragamkan tajuk halaman dengan *breadcrumb* serta kelas `shadow-sm` pada semua kad carta agar konsisten dengan halaman lain.
     * Mengemaskini label carta *Specimens by Status* (`Cancelled`) serta teks *Welcome Modal* dengan ciri semasa (pendaftaran pukal & *backdated* 7 hari, *List & Containers*, *Disposal Management*).
-* **Commit**: `713ae00`
+    * Menambah sepanduk ucapan selamat datang peribadi (`Welcome, [username]!`) di bahagian atas modal *Action Required: Actionable Disposals* menggunakan nilai sesi `username`.
+* **Commit**: `713ae00`, `d4877bc`
 
 ---
 
