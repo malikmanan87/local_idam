@@ -129,6 +129,49 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                         <div class="tab-pane fade show active" id="tab-register-pane" role="tabpanel" aria-labelledby="tab-register-btn">
                             <form method="post" action="<?= base_url('specimen/saveBulk') ?>" id="specimenForm">
                                 <?= csrf_field() ?>
+
+                                <!-- Storage Date Selection (CR-06: Backdated Entry) -->
+                                <div class="mb-3 p-3 bg-light rounded border">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                        <label class="form-label small fw-bold mb-0 text-dark">
+                                            <i class="fa-regular fa-calendar-days text-primary me-1"></i> Storage Date Selection
+                                        </label>
+                                        <span id="storageDateBadge" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                            <i class="fa-solid fa-calendar-check me-1"></i> Today Batch (<?= date('l, d M Y') ?>)
+                                        </span>
+                                    </div>
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto">
+                                            <div class="btn-group" role="group" aria-label="Quick Date Selection">
+                                                <button type="button" class="btn btn-primary btn-sm date-quick-btn active fw-semibold" id="btnDateToday" data-date="<?= date('Y-m-d') ?>">
+                                                    <i class="fa-solid fa-clock me-1"></i> Today
+                                                </button>
+                                                <button type="button" class="btn btn-outline-primary btn-sm date-quick-btn fw-semibold" id="btnDateYesterday" data-date="<?= date('Y-m-d', strtotime('-1 day')) ?>">
+                                                    <i class="fa-solid fa-backward-step me-1"></i> Yesterday
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text bg-white"><i class="fa-regular fa-calendar text-muted"></i></span>
+                                                <input type="date" 
+                                                       class="form-control form-control-sm fw-medium" 
+                                                       id="storage_date" 
+                                                       name="storage_date" 
+                                                       value="<?= date('Y-m-d') ?>" 
+                                                       min="<?= date('Y-m-d', strtotime('-7 days')) ?>" 
+                                                       max="<?= date('Y-m-d') ?>"
+                                                       style="max-width: 170px;">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-auto">
+                                            <small class="text-muted" style="font-size: 0.8rem;">
+                                                <i class="fa-solid fa-circle-info text-info me-1"></i> Backdating permitted up to 7 days prior.
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="mb-3">
                                     <label class="form-label small fw-semibold">Unit Workspace Selection</label>
                                     <div id="unitButtons" class="btn-group d-flex flex-wrap" role="group">
@@ -169,7 +212,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-semibold">Container Label (Today Valid Batch)</label>
+                                    <label class="form-label small fw-semibold">Container Label (<span id="containerDateBatchLabel" class="text-primary">Today Valid Batch</span>)</label>
                                     <div id="containerButtons" class="btn-group d-flex flex-wrap" role="group"></div>
                                 </div>
 
@@ -307,6 +350,89 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     let selectedContainerId = null;
     let availableSlotsList = [];
     let recentDataTableInstance = null;
+
+    // CR-06: Storage Date Controls & Defaults
+    const todayDateStr = '<?= date('Y-m-d') ?>';
+    const yesterdayDateStr = '<?= date('Y-m-d', strtotime('-1 day')) ?>';
+    const minStorageDateStr = '<?= date('Y-m-d', strtotime('-7 days')) ?>';
+    let currentStorageDate = todayDateStr;
+
+    function updateStorageDateUI(targetDate) {
+        if (!targetDate) targetDate = todayDateStr;
+
+        // Bounds enforcement (7 days backdated maximum, no future dates)
+        if (targetDate > todayDateStr) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Invalid Date',
+                text: 'Future storage dates are not permitted.'
+            });
+            targetDate = todayDateStr;
+        } else if (targetDate < minStorageDateStr) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Limit Exceeded',
+                text: 'Backdating is restricted to a maximum of 7 days prior.'
+            });
+            targetDate = minStorageDateStr;
+        }
+
+        currentStorageDate = targetDate;
+        $('#storage_date').val(targetDate);
+
+        // Update button states
+        $('.date-quick-btn').removeClass('active btn-primary').addClass('btn-outline-primary');
+        if (targetDate === todayDateStr) {
+            $('#btnDateToday').addClass('active btn-primary').removeClass('btn-outline-primary');
+        } else if (targetDate === yesterdayDateStr) {
+            $('#btnDateYesterday').addClass('active btn-primary').removeClass('btn-outline-primary');
+        }
+
+        // Format date and weekday
+        const parts = targetDate.split('-');
+        const dateObj = new Date(parts[0], parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const dayName = dayNames[dateObj.getDay()];
+        const formattedDisplay = dayName + ', ' + String(dateObj.getDate()).padStart(2, '0') + ' ' + monthNames[dateObj.getMonth()] + ' ' + dateObj.getFullYear();
+
+        if (targetDate === todayDateStr) {
+            $('#storageDateBadge')
+                .removeClass('bg-warning-subtle text-dark border-warning')
+                .addClass('bg-success-subtle text-success border-success-subtle')
+                .html(`<i class="fa-solid fa-calendar-check me-1"></i> Today Batch (${formattedDisplay})`);
+            $('#containerDateBatchLabel').text('Today Valid Batch');
+        } else {
+            const relText = (targetDate === yesterdayDateStr) ? 'Yesterday' : dayName;
+            $('#storageDateBadge')
+                .removeClass('bg-success-subtle text-success border-success-subtle')
+                .addClass('bg-warning-subtle text-dark border-warning')
+                .html(`<i class="fa-solid fa-clock-rotate-left me-1"></i> Backdated: ${relText} (${formattedDisplay})`);
+            $('#containerDateBatchLabel').text('Valid for ' + dayName + ' Batch');
+        }
+
+        // Reload containers if storage equipment is currently selected
+        if (selectedStorageId) {
+            reloadContainersForSelectedStorage();
+        }
+    }
+
+    function reloadContainersForSelectedStorage() {
+        selectedContainerNumber = selectedContainerId = null;
+        $('#containerNumberButtons, #containerButtons').html('');
+        $('#specimens_codes').val('').prop('disabled', true);
+        resetGridMatrix();
+
+        $.get('<?= base_url('specimen/containers/numbers') ?>/' + selectedStorageId, { storage_date: currentStorageDate }, function(data) {
+            if (!data || data.length === 0) {
+                $('#containerNumberButtons').html('<small class="text-danger p-1">No containers configured for this date schedule.</small>');
+                return;
+            }
+            data.forEach(row => {
+                $('#containerNumberButtons').append(`<button type="button" class="btn btn-outline-primary m-1 container-number-btn" data-number="${row.container_number}">Box ${row.container_number}</button>`);
+            });
+        });
+    }
 
     // SEKURITI PENINGKATAN: Memegang data token CSRF aktif secara global dalam memori Javascript
     let activeCsrfTokenName = '<?= csrf_token() ?>';
@@ -511,6 +637,16 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             });
         });
 
+        // CR-06: Quick Date and Date Picker triggers
+        $(document).on('click', '.date-quick-btn', function() {
+            const pickedDate = $(this).data('date');
+            updateStorageDateUI(pickedDate);
+        });
+
+        $(document).on('change', '#storage_date', function() {
+            updateStorageDateUI($(this).val());
+        });
+
         // Step 1: Unit Node Trigger
         $(document).on('click', '.unit-btn:not(.inactive-btn)', function() {
             $('.unit-btn').removeClass('active btn-primary').addClass('btn-outline-primary');
@@ -563,9 +699,9 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             $('#specimens_codes').val('').prop('disabled', true);
             resetGridMatrix();
 
-            $.get('<?= base_url('specimen/containers/numbers') ?>/' + selectedStorageId, function(data) {
+            $.get('<?= base_url('specimen/containers/numbers') ?>/' + selectedStorageId, { storage_date: currentStorageDate }, function(data) {
                 if (!data || data.length === 0) {
-                    $('#containerNumberButtons').html('<small class="text-danger p-1">No containers configured.</small>');
+                    $('#containerNumberButtons').html('<small class="text-danger p-1">No containers configured for this date schedule.</small>');
                     return;
                 }
                 data.forEach(row => {
@@ -585,9 +721,9 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             $('#specimens_codes').val('').prop('disabled', true);
             resetGridMatrix();
 
-            $.get('<?= base_url('specimen/containers/today') ?>/' + selectedStorageId + '/' + selectedContainerNumber, function(data) {
+            $.get('<?= base_url('specimen/containers/today') ?>/' + selectedStorageId + '/' + selectedContainerNumber, { storage_date: currentStorageDate }, function(data) {
                 if (!data || data.length === 0) {
-                    $('#containerButtons').html('<small class="text-danger p-1">No active box assigned for today.</small>');
+                    $('#containerButtons').html('<small class="text-danger p-1">No active box assigned for this date schedule.</small>');
                     return;
                 }
                 let renderedContainers = 0;
@@ -598,7 +734,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     }
                 });
                 if (renderedContainers === 0) {
-                    $('#containerButtons').html('<small class="text-danger p-1">No active box assigned for today.</small>');
+                    $('#containerButtons').html('<small class="text-danger p-1">No active box assigned for this date schedule.</small>');
                 }
             });
         });
@@ -644,9 +780,29 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
 
         $('#specimenForm').on('submit', function(e) {
             e.preventDefault();
+
+            let noticeHtml = '<p class="text-muted mb-0">Register these specimens into sequential order slots?</p>';
+            if (currentStorageDate !== todayDateStr) {
+                const parts = currentStorageDate.split('-');
+                const dObj = new Date(parts[0], parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const formattedDateStr = dayNames[dObj.getDay()] + ', ' + String(dObj.getDate()).padStart(2, '0') + ' ' + monthNames[dObj.getMonth()] + ' ' + dObj.getFullYear();
+
+                noticeHtml = `
+                    <div class="text-start">
+                        <p class="mb-2 text-dark">Register these specimens into sequential order slots?</p>
+                        <div class="alert alert-warning py-2 px-3 small border mb-0 text-start">
+                            <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Backdated Storage Schedule:</strong><br>
+                            This batch will be registered under backdated date: <b>${formattedDateStr}</b>.
+                        </div>
+                    </div>
+                `;
+            }
+
             Swal.fire({
                 title: 'Confirm Bulk Registration?',
-                text: 'Register these specimens into sequential order slots?',
+                html: noticeHtml,
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#28a745',

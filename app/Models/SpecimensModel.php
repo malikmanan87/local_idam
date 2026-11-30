@@ -19,6 +19,7 @@ class SpecimensModel extends Model
         'units_id',
         'slot_no',
         'created_by',
+        'created_at',
         'request_to_dispose_at',
         'request_to_dispose_by',
         'status',

@@ -88,20 +88,31 @@ class SpecimenController extends BaseController
     }
 
     // -----------------------------
-    // AJAX: container numbers by storage (Active today only)
+    // AJAX: container numbers by storage (Active for target storage date)
     // -----------------------------
     public function getContainerNumbers($storage_id)
     {
-        $today = (int) date('w');
+        $storageDate = $this->request->getGet('storage_date');
+        if ($storageDate && strtotime($storageDate)) {
+            $minDate = date('Y-m-d', strtotime('-7 days'));
+            $maxDate = date('Y-m-d');
+            if ($storageDate < $minDate || $storageDate > $maxDate) {
+                $storageDate = $maxDate;
+            }
+            $targetDay = (int) date('w', strtotime($storageDate));
+        } else {
+            $targetDay = (int) date('w');
+        }
+
         $db = \Config\Database::connect();
 
-        // GROUP BY container_number — hanya paparkan box number yang mempunyai container AKTIF (status=1) untuk HARI INI
+        // GROUP BY container_number — hanya paparkan box number yang mempunyai container AKTIF (status=1) untuk HARI SASARAN
         $numbers = $db->table('containers c')
             ->select('c.container_number, MAX(c.status) as status')
             ->join('storages st', 'c.storage_id = st.storage_id', 'inner')
             ->where('c.storage_id', (int)$storage_id)
-            ->where('c.container_day', $today)
-            ->where('c.status', 1) // Hanya container aktif hari ini
+            ->where('c.container_day', $targetDay)
+            ->where('c.status', 1) // Hanya container aktif hari sasaran
             ->where('st.status', 1) // Hanya jika storan induk aktif
             ->groupBy('c.container_number')
             ->orderBy('c.container_number', 'ASC')
@@ -113,18 +124,29 @@ class SpecimenController extends BaseController
 
 
     // -----------------------------
-    // AJAX: today-only containers by storage + number (ACTIVE STATUS 1 ONLY)
+    // AJAX: containers by storage + number (ACTIVE STATUS 1 for target storage date)
     // -----------------------------
     public function getTodayContainers($storage_id, $container_number)
     {
-        $today = (int) date('w');
+        $storageDate = $this->request->getGet('storage_date');
+        if ($storageDate && strtotime($storageDate)) {
+            $minDate = date('Y-m-d', strtotime('-7 days'));
+            $maxDate = date('Y-m-d');
+            if ($storageDate < $minDate || $storageDate > $maxDate) {
+                $storageDate = $maxDate;
+            }
+            $targetDay = (int) date('w', strtotime($storageDate));
+        } else {
+            $targetDay = (int) date('w');
+        }
+
         $containersModel = new ContainersModel();
 
         $containers = $containersModel
             ->select('container_id, container_label, container_day, status')
             ->where('storage_id', (int)$storage_id)
             ->where('container_number', (int)$container_number)
-            ->where('container_day', $today)
+            ->where('container_day', $targetDay)
             ->where('status', 1) // Hanya container aktif dibenarkan untuk pendaftaran
             ->orderBy('container_id', 'ASC')
             ->findAll();
@@ -239,6 +261,28 @@ class SpecimenController extends BaseController
         $unitId = $this->request->getPost('unit_id');
         $containerId = $this->request->getPost('container_id');
         $rawCodesText = $this->request->getPost('specimens_codes') ?? '';
+        $storageDate = trim($this->request->getPost('storage_date') ?? '');
+
+        // CR-06: Storage date validation (Backdated up to 7 days, no future dates allowed)
+        $todayDateStr = date('Y-m-d');
+        $minDateStr = date('Y-m-d', strtotime('-7 days'));
+        $isBackdated = false;
+
+        if (!empty($storageDate) && strtotime($storageDate)) {
+            if ($storageDate > $todayDateStr) {
+                return redirect()->back()->withInput()->with('error', 'Registration Blocked: Storage date cannot be in the future.');
+            }
+            if ($storageDate < $minDateStr) {
+                return redirect()->back()->withInput()->with('error', 'Registration Blocked: Backdated storage date cannot exceed 7 days in the past.');
+            }
+            if ($storageDate !== $todayDateStr) {
+                $isBackdated = true;
+            }
+            $targetDay = (int) date('w', strtotime($storageDate));
+        } else {
+            $storageDate = $todayDateStr;
+            $targetDay = (int) date('w');
+        }
 
         if (!$unitId || !$containerId || empty(trim($rawCodesText))) {
             return redirect()->back()->with('error', 'Required bulk parameters or code inputs are missing.');
@@ -269,9 +313,8 @@ class SpecimenController extends BaseController
             return redirect()->back()->with('error', "Registration Blocked: Parent storage [{$storage['storage_name']}] is currently [{$storageLabel}] and is locked from new registrations.");
         }
 
-        $today = (int) date('w');
-        if ((int)$container['container_day'] !== $today) {
-            return redirect()->back()->with('error', 'Selected container box is invalid for today\'s configuration window.');
+        if ((int)$container['container_day'] !== $targetDay) {
+            return redirect()->back()->with('error', 'Selected container box is invalid for the chosen storage date schedule.');
         }
 
         // Map consecutive unassigned slots within the target container
@@ -298,6 +341,9 @@ class SpecimenController extends BaseController
 
         $successCount = 0;
         $operatorEmail = session()->get('email') ?? 'system';
+        $currentTimeStr = date('H:i:s');
+        $createdAt = $isBackdated ? ($storageDate . ' ' . $currentTimeStr) : date('Y-m-d H:i:s');
+        $auditRemark = $isBackdated ? ('Backdated entry: Stored on ' . date('d-m-Y', strtotime($storageDate)) . ' | Registered by ' . $operatorEmail . ' on ' . date('d-m-Y h:i A')) : null;
 
         try {
             foreach ($codes as $index => $specimenCode) {
@@ -313,14 +359,21 @@ class SpecimenController extends BaseController
 
                 $targetSlotNo = $availableSlots[$index];
 
-                $model->insert([
+                $insertRecord = [
                     'specimens_code' => $specimenCode,
                     'container_id'   => $containerId,
                     'slot_no'        => $targetSlotNo,
                     'units_id'       => $unitId,
                     'status'         => self::STATUS_ACTIVE,
-                    'created_by'     => $operatorEmail
-                ]);
+                    'created_by'     => $operatorEmail,
+                    'created_at'     => $createdAt,
+                ];
+
+                if ($auditRemark !== null) {
+                    $insertRecord['remark'] = $auditRemark;
+                }
+
+                $model->insert($insertRecord);
 
                 $successCount++;
             }
@@ -331,7 +384,11 @@ class SpecimenController extends BaseController
             }
 
             $db->transCommit();
-            return redirect()->to(base_url('specimen'))->with('success', 'Successfully registered ' . $successCount . ' specimen assets into consecutive coordinates.');
+            $successMsg = 'Successfully registered ' . $successCount . ' specimen assets into consecutive coordinates.';
+            if ($isBackdated) {
+                $successMsg = 'Successfully registered ' . $successCount . ' specimen assets (Backdated: ' . date('d-m-Y', strtotime($storageDate)) . ').';
+            }
+            return redirect()->to(base_url('specimen'))->with('success', $successMsg);
         } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', '[saveBulk Exception Root Handler] ' . $e->getMessage());
