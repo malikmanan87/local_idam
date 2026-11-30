@@ -155,6 +155,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
 | **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
 | **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268`, `7a3cd84` |
+| **RBM-30** | Kemaskini Modal *Disposal Operations Guide* dengan Panduan Tab Kategori & Butang Manual | `app/Views/forms/disposal_list.php` | **SELESAI** | `0d01dec` |
 
 ---
 
@@ -457,6 +458,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Memaparkan gambar avatar bulat (`30×30px`) pada bar navigasi atas dan avatar (`40×40px`) bersama nama pengguna, emel, serta lencana peranan di bahagian atas dropdown.
     * Menambah modal interaktif **`My Profile & Picture`** (dengan pra-tonton gambar secara langsung, butang muat naik/padam, serta jadual butiran akaun) dan butang **`Refresh Session`** untuk menyegarkan sesi selama 30 minit tanpa muat semula halaman.
 * **Commit**: `b4d2268`, `7a3cd84`
+
+### RBM-30: Kemaskini Modal *Disposal Operations Guide* dengan Panduan Tab Kategori & Butang Manual (`/specimen/disposal`)
+* **Tujuan**: Menyelaraskan kandungan modal *Disposal Operations Guide* dengan struktur antaramuka bertab (*7-day Queue*, *14-day Queue*, *21-day Queue*) serta menyediakan butang manual *Operations Guide* di pengepala halaman.
+* **Tindakan**:
+  * Mengemaskini [disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menambah butang manual `#btnShowDisposalGuide` (*Operations Guide*) bersebelahan tajuk halaman.
+    * Mengemaskini fungsi `showDisposalOperationsGuide()` dengan kotak sorotan **Category Queue Tabs** (menerangkan *7-day Queue*, *14-day Queue*, dan *21-day Queue* berserta butang tindakan berasingan pada setiap tab).
+* **Commit**: `0d01dec`
 
 ---
 
