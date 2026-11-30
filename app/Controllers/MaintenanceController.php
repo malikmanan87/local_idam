@@ -22,6 +22,7 @@ class MaintenanceController extends BaseController
     // ------------------- VIEW -------------------
     public function index()
     {
+        $db = \Config\Database::connect();
         $data['units'] = $this->unitsModel->orderBy('units_code', 'ASC')->findAll();
         $data['storages'] = $this->storagesModel->orderBy('units_code', 'ASC')->findAll();
 
@@ -34,6 +35,26 @@ class MaintenanceController extends BaseController
             ->get();
 
         $data['containers'] = $builder->getResultArray();
+
+        // Count active specimens (status = 1) per unit, storage, and container for safety warnings
+        $activeByUnit = [];
+        foreach ($db->table('specimens')->select('units_id, COUNT(*) as total')->where('status', 1)->groupBy('units_id')->get()->getResultArray() as $r) {
+            $activeByUnit[(int)$r['units_id']] = (int)$r['total'];
+        }
+
+        $activeByStorage = [];
+        foreach ($db->table('specimens s')->select('c.storage_id, COUNT(*) as total')->join('containers c', 's.container_id = c.container_id', 'inner')->where('s.status', 1)->groupBy('c.storage_id')->get()->getResultArray() as $r) {
+            $activeByStorage[(int)$r['storage_id']] = (int)$r['total'];
+        }
+
+        $activeByContainer = [];
+        foreach ($db->table('specimens')->select('container_id, COUNT(*) as total')->where('status', 1)->groupBy('container_id')->get()->getResultArray() as $r) {
+            $activeByContainer[(int)$r['container_id']] = (int)$r['total'];
+        }
+
+        $data['activeByUnit']      = $activeByUnit;
+        $data['activeByStorage']   = $activeByStorage;
+        $data['activeByContainer'] = $activeByContainer;
 
         return view('tables/maintenance', $data);
     }

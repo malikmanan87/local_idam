@@ -112,7 +112,8 @@
                                                         <?php foreach ([1, 2] as $st): ?>
                                                             <button class="btn btn-outline-<?= $btnClass[$st] ?> btnUpdateUnit <?= $u['status'] == $st ? 'active' : '' ?>"
                                                                 data-id="<?= $u['units_id'] ?>"
-                                                                data-status="<?= $st ?>">
+                                                                data-status="<?= $st ?>"
+                                                                data-active-count="<?= $activeByUnit[(int)$u['units_id']] ?? 0 ?>">
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
@@ -181,7 +182,8 @@
                                                         <?php foreach ([1, 2, 3] as $st): ?>
                                                             <button class="btn btn-outline-<?= $btnClass[$st] ?> btnUpdateStorage <?= $s['status'] == $st ? 'active' : '' ?>"
                                                                 data-id="<?= $s['storage_id'] ?>"
-                                                                data-status="<?= $st ?>">
+                                                                data-status="<?= $st ?>"
+                                                                data-active-count="<?= $activeByStorage[(int)$s['storage_id']] ?? 0 ?>">
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
@@ -258,7 +260,8 @@
                                                         <?php foreach ([1, 2] as $st): ?>
                                                             <button class="btn btn-outline-<?= $btnClass[$st] ?> btnUpdateContainer <?= $c['status'] == $st ? 'active' : '' ?>"
                                                                 data-id="<?= $c['container_id'] ?>"
-                                                                data-status="<?= $st ?>">
+                                                                data-status="<?= $st ?>"
+                                                                data-active-count="<?= $activeByContainer[(int)$c['container_id']] ?? 0 ?>">
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
@@ -327,15 +330,36 @@
             });
         }
 
+        function buildActiveSpecimenWarningHtml(entityType, activeCount, statusLabel) {
+            if (!activeCount || activeCount <= 0) return '';
+            const noun = activeCount === 1 ? 'specimen' : 'specimens';
+            return `
+                <div class="alert alert-warning text-start small border border-warning mb-2" style="font-size: 0.85rem;">
+                    <div class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
+                        Warning: This ${entityType} currently holds <span class="text-danger">${activeCount} active ${noun}</span>.
+                    </div>
+                    <div>Are you sure you want to set it to <b>${statusLabel}</b>?</div>
+                    <div class="text-muted mt-1" style="font-size: 0.8rem;">
+                        <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                        <b>Recommendation:</b> Please ensure active samples are relocated to an alternative storage/container before proceeding.
+                    </div>
+                </div>
+            `;
+        }
+
         // UNITS Update Status
         $(document).on('click', '.btnUpdateUnit', function() {
             const row = $(this).closest('tr');
             const id = $(this).data('id');
             const status = $(this).data('status');
+            const activeCount = parseInt($(this).data('active-count') || 0, 10);
 
             if (status === 2) {
                 Swal.fire({
                     title: 'Set unit to Inactive',
+                    icon: activeCount > 0 ? 'warning' : undefined,
+                    html: buildActiveSpecimenWarningHtml('unit', activeCount, 'Inactive'),
                     input: 'text',
                     inputLabel: 'Reason for Inactivation',
                     inputPlaceholder: 'Type reason statement...',
@@ -362,11 +386,14 @@
             const row = $(this).closest('tr');
             const id = $(this).data('id');
             const status = $(this).data('status');
+            const activeCount = parseInt($(this).data('active-count') || 0, 10);
 
             if (status === 2 || status === 3) {
                 const statusLabel = status === 2 ? 'Inactive' : 'Maintenance';
                 Swal.fire({
                     title: `Set storage to ${statusLabel}`,
+                    icon: activeCount > 0 ? 'warning' : undefined,
+                    html: buildActiveSpecimenWarningHtml('storage', activeCount, statusLabel),
                     input: 'text',
                     inputLabel: 'Reason / Remark',
                     inputPlaceholder: 'Type explanation text...',
@@ -393,10 +420,13 @@
             const row = $(this).closest('tr');
             const id = $(this).data('id');
             const status = $(this).data('status');
+            const activeCount = parseInt($(this).data('active-count') || 0, 10);
 
             if (status === 2) {
                 Swal.fire({
                     title: 'Set container to Inactive',
+                    icon: activeCount > 0 ? 'warning' : undefined,
+                    html: buildActiveSpecimenWarningHtml('container', activeCount, 'Inactive'),
                     input: 'text',
                     inputLabel: 'Reason Statement',
                     inputPlaceholder: 'Enter reason details...',

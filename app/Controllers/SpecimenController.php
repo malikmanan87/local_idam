@@ -537,13 +537,12 @@ class SpecimenController extends BaseController
 
         $specimens = $specimensQuery->orderBy('s.created_at', 'DESC')->get()->getResultArray();
 
-        // 3. Query Builder untuk Senarai Kotak Kontena (Containers Grid) - Hanya yang AKTIF
+        // 3. Query Builder untuk Senarai Kotak Kontena (Containers Grid)
+        // Kekalkan kontena AKTIF, serta kontena Inactive/Maintenance yang masih mempunyai baki spesimen aktif
         $containersQuery = $db->table('containers c')
-            ->select('c.container_id, c.container_label, c.duration_id, st.storage_name, u.units_name, u.units_code')
+            ->select('c.container_id, c.container_label, c.duration_id, c.status as container_status, st.storage_name, st.status as storage_status, u.units_name, u.units_code, u.status as unit_status')
             ->join('storages st', 'c.storage_id = st.storage_id', 'left')
-            ->join('units u', 'st.units_code = u.units_code', 'left')
-            ->where('c.status', 1)
-            ->where('st.status', 1);
+            ->join('units u', 'st.units_code = u.units_code', 'left');
 
         // SEKURITI KONTENA: Diubah ke u.units_id (Membaca alias jadual units yang di-join)
         if ($userRole !== 3) {
@@ -554,7 +553,7 @@ class SpecimenController extends BaseController
             }
         }
 
-        $containers = $containersQuery->orderBy('u.units_code', 'ASC')
+        $allContainersRaw = $containersQuery->orderBy('u.units_code', 'ASC')
             ->orderBy('c.container_id', 'ASC')
             ->get()
             ->getResultArray();
@@ -568,12 +567,18 @@ class SpecimenController extends BaseController
         }
 
         $containersByUnit = [];
-        foreach ($containers as $c) {
-            $containersByUnit[$c['units_code']][] = $c;
+        foreach ($allContainersRaw as $c) {
+            $isActiveAll = ((int)$c['container_status'] === 1 && (int)$c['storage_status'] === 1 && (int)($c['unit_status'] ?? 1) === 1);
+            $hasActiveSpecimens = !empty($occupiedMap[$c['container_id']]);
+
+            // Paparkan jika aktif sepenuhnya ATAU masih mempunyai spesimen aktif di dalamnya
+            if ($isActiveAll || $hasActiveSpecimens) {
+                $containersByUnit[$c['units_code']][] = $c;
+            }
         }
 
         // 5. Query Master Units untuk Menu Tab/Dropdown Penapis Atas
-        $unitsQuery = $db->table('units')->select('units_code, units_name')->where('status', 1);
+        $unitsQuery = $db->table('units')->select('units_code, units_name, status');
 
         // SEKURITI TAB DROPDOWN: Hadkan tab atas mengikut skop unit milik staf sahaja
         if ($userRole !== 3) {
@@ -584,7 +589,10 @@ class SpecimenController extends BaseController
             }
         }
 
-        $units = $unitsQuery->orderBy('units_code', 'ASC')->get()->getResultArray();
+        $allUnitsRaw = $unitsQuery->orderBy('units_code', 'ASC')->get()->getResultArray();
+        $units = array_values(array_filter($allUnitsRaw, function ($u) use ($containersByUnit) {
+            return (int)$u['status'] === 1 || !empty($containersByUnit[$u['units_code']]);
+        }));
 
         // 6. Suntikan Label Status, Gaya Bootstrap & Warna Tiub Makmal
         foreach ($specimens as &$s) {

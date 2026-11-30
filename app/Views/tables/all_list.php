@@ -216,9 +216,26 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                                         <?php foreach ($unitContainers as $c):
                                             $slots = $occupiedMap[$c['container_id']] ?? [];
                                             $fullCombinedTitle = $cleanTitleFunc($c['storage_name'], $c['container_label']);
+                                            $cStatus  = (int)($c['container_status'] ?? 1);
+                                            $stStatus = (int)($c['storage_status'] ?? 1);
+                                            $uStatus  = (int)($c['unit_status'] ?? 1);
+                                            $isNonActive = ($cStatus !== 1 || $stStatus !== 1 || $uStatus !== 1);
+                                            $isMaintenance = ($stStatus === 3 || $cStatus === 3);
+                                            $boxBorderClass = $isNonActive
+                                                ? ($isMaintenance ? 'p-2 rounded border border-warning bg-warning-subtle' : 'p-2 rounded border border-danger bg-light')
+                                                : '';
                                         ?>
-                                            <div class="text-center mb-4">
-                                                <h6 class="fw-bold text-dark small" style="letter-spacing: 0.3px; font-size: 0.85rem; max-width: 250px; line-height: 1.4; word-wrap: break-word;"><?= esc($fullCombinedTitle) ?></h6>
+                                            <div class="text-center mb-4 <?= $boxBorderClass ?>">
+                                                <h6 class="fw-bold text-dark small mb-1" style="letter-spacing: 0.3px; font-size: 0.85rem; max-width: 250px; line-height: 1.4; word-wrap: break-word;"><?= esc($fullCombinedTitle) ?></h6>
+                                                <?php if ($isNonActive): ?>
+                                                    <div class="mb-1">
+                                                        <?php if ($isMaintenance): ?>
+                                                            <span class="badge bg-warning text-dark"><i class="fa-solid fa-wrench me-1"></i>Under Maintenance</span>
+                                                        <?php else: ?>
+                                                            <span class="badge bg-danger"><i class="fa-solid fa-ban me-1"></i>Inactive</span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php endif; ?>
                                                 <small class="text-muted d-block mb-2">Container usage: <?= count($slots) ?> / 100</small>
 
                                                 <div style="display:grid; grid-template-columns:repeat(10,20px); gap:2px; justify-content:center;">
