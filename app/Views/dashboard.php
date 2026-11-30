@@ -24,13 +24,10 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h1 class="mt-4 text-white">
-                Dashboard
+            <h3 class="mt-4 text-white">
+                Integrated Specimen Storage &amp; Disposal Manager (i-Dam)
                 <span class="text-warning fw-normal fs-5 ms-2">— <?= esc($unitLabel) ?></span>
-            </h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item active">Integrated Specimen Storage &amp; Disposal Manager (i-Dam)</li>
-            </ol>
+            </h3>
 
             <div class="row">
                 <div class="col-md-6 mb-4">

@@ -655,12 +655,12 @@ class SpecimenController extends BaseController
         $order = $request->getPost('order') ?? [];
         $durationIdParam = $request->getPost('duration_id') ?? 'all';
 
-        // Base query builder
+        // Base query builder (Hanya paparkan status Active [1] dan Disposed [2])
         $baseBuilder = $db->table('specimens s')
             ->join('containers c', 's.container_id = c.container_id', 'left')
             ->join('storages st', 'c.storage_id = st.storage_id', 'left')
             ->join('units u', 's.units_id = u.units_id', 'left')
-            ->whereIn('s.status', [0, 1, 2])
+            ->whereIn('s.status', [self::STATUS_ACTIVE, self::STATUS_DISPOSED])
             ->where('s.specimens_code !=', '');
 
         // Penapisan Kategori / Tempoh Storan (Duration ID)
