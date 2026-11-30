@@ -260,7 +260,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                     <div class="form-text text-muted" id="bulkCountLabel">0 valid samples identified in entry stream pool.</div>
                                 </div>
 
-                                <button type="submit" class="btn btn-success px-4 shadow-sm" id="submitBtn" disabled>
+                                <button type="button" class="btn btn-success px-4 shadow-sm" id="submitBtn">
                                     <i class="fa-solid fa-circle-check me-1"></i> Register Specimen Batch Units
                                 </button>
                             </form>
@@ -416,6 +416,17 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 .addClass('bg-warning-subtle text-dark border-warning')
                 .html(`<i class="fa-solid fa-clock-rotate-left me-1"></i> Backdated: ${relText} (${formattedDisplay})`);
             $('#containerDateBatchLabel').text('Valid for ' + dayName + ' Batch');
+
+            // Makluman visual toast SweetAlert2 apabila tarikh backdated dipilih
+            Swal.fire({
+                icon: 'info',
+                title: `Backdated Schedule: ${relText}`,
+                html: `<small>Selected date: <b>${formattedDisplay}</b>.<br>System will load container box schedule for <b>${dayName}</b>.</small>`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000
+            });
         }
 
         // Reload containers if storage equipment is currently selected
@@ -457,7 +468,6 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
         $('#specimens_codes').removeClass('is-invalid');
 
         if (codeCount === 0 || availableSlotsList.length === 0) {
-            $('#submitBtn').prop('disabled', true);
             return;
         }
 
@@ -481,7 +491,6 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 <i class="fa-solid fa-triangle-exclamation"></i> Duplicate entries detected in your text area!<br>
                 Please remove the repeated scans for: <span class="badge bg-danger">${escapeHtml(duplicateList)}</span>
             `);
-            $('#submitBtn').prop('disabled', true);
             return;
         }
 
@@ -491,14 +500,9 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             $(`#slot_wrapper_${slotNo}`).addClass('slot-bulk-targeted');
         }
 
-        const ready = selectedUnitId && selectedStorageId && selectedContainerId && codeCount > 0;
-
         if (codeCount > availableSlotsList.length) {
             $('#bulkCountLabel').removeClass('text-muted').addClass('text-danger fw-bold');
             $('#bulkCountLabel').append(`<br><i class="fa-solid fa-circle-exclamation"></i> Warning: Entry exceeds container free capacity bounds by ${codeCount - availableSlotsList.length} slots!`);
-            $('#submitBtn').prop('disabled', true);
-        } else {
-            $('#submitBtn').prop('disabled', !ready);
         }
     }
 
@@ -785,18 +789,71 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             availableSlotsList = [];
         }
 
-        $(document).on('submit', '#specimenForm', function(e) {
-            e.preventDefault();
+        function triggerBulkRegistrationConfirm() {
+            if (!selectedUnitId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Unit Workspace Required',
+                    text: 'Please select a Laboratory Unit Workspace from the buttons above.'
+                });
+                return;
+            }
+
+            if (!selectedStorageId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Storage Asset Required',
+                    text: 'Please select an active Storage Equipment before proceeding.'
+                });
+                return;
+            }
+
+            if (!selectedContainerNumber) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Container Box Number Required',
+                    text: 'Please choose a Container Box Number (e.g. Box 1, Box 2).'
+                });
+                return;
+            }
+
+            if (!selectedContainerId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Container Box Required',
+                    text: 'Please select an active target Container Box label.'
+                });
+                return;
+            }
+
+            const rawText = ($('#specimens_codes').val() || '').trim();
+            const codeList = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            const specimenTotal = codeList.length;
+
+            if (specimenTotal === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Specimen Codes Required',
+                    text: 'Please scan or enter at least one specimen barcode code into the text area.'
+                });
+                $('#specimens_codes').prop('disabled', false).focus();
+                return;
+            }
+
+            if (specimenTotal > availableSlotsList.length) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Capacity Exceeded',
+                    text: `Batch volume (${specimenTotal}) exceeds remaining free container load spaces (${availableSlotsList.length} slots left).`
+                });
+                return;
+            }
 
             const isBackdated = (currentStorageDate !== todayDateStr);
             const unitName = $('.unit-btn.active').data('name') || 'Assigned Laboratory Unit';
             const storageName = $('.storage-btn.active').data('name') || 'Selected Storage';
             const boxNumber = $('.container-number-btn.active').text() || 'Box';
             const containerLabel = $('.container-btn.active').text() || 'Target Container';
-
-            const rawText = $('#specimens_codes').val() || '';
-            const codeList = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-            const specimenTotal = codeList.length;
 
             const parts = currentStorageDate.split('-');
             const dObj = new Date(parts[0], parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
@@ -872,10 +929,11 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 customClass: {
                     htmlContainer: 'd-block text-start'
                 },
-                didOpen: (modal) => {
-                    const el = modal.querySelector('.swal2-html-container');
+                didOpen: () => {
+                    const el = document.getElementById('swal2-html-container') || document.querySelector('.swal2-html-container');
                     if (el) {
                         el.style.display = 'block';
+                        el.style.visibility = 'visible';
                     }
                 }
             }).then(result => {
@@ -883,6 +941,16 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     document.getElementById('specimenForm').submit();
                 }
             });
+        }
+
+        $(document).on('click', '#submitBtn', function(e) {
+            e.preventDefault();
+            triggerBulkRegistrationConfirm();
+        });
+
+        $(document).on('submit', '#specimenForm', function(e) {
+            e.preventDefault();
+            triggerBulkRegistrationConfirm();
         });
     });
 
