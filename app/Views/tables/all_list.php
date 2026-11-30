@@ -390,10 +390,10 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 
     function showStorageMatrixGuide() {
         Swal.fire({
-            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-layer-group text-primary me-2"></i>Storage Matrix Guide</div>',
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-layer-group text-primary me-2"></i>Storage Matrix &amp; List Guide</div>',
             html: `
         <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
-            <p class="mb-3">Welcome to the interactive slot visualizer interface. Use this panel to inspect physical box grid coordinate states:</p>
+            <p class="mb-3">Welcome to the <b>List &amp; Containers</b> workspace. Use the tabs above to switch between the specimen directory and interactive unit slot grids:</p>
             
             <div class="d-flex flex-column gap-2 mb-3">
                 <div class="d-flex align-items-center p-2 rounded bg-light border-start border-primary border-3">
@@ -416,17 +416,21 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 
             <div class="d-flex flex-column gap-2">
                 <div class="p-2 bg-light border rounded text-muted small">
-                    <i class="fa-solid fa-filter text-primary me-1"></i> 
-                    <strong>Category Filter:</strong> You can click any <strong>Storage Category</strong> button above the table (e.g., <em>7-day Chiller</em>, <em>14-day Chiller</em>, <em>14-day Freezer</em>, <em>21-day Freezer</em>) to instantly filter and view only your desired category.
+                    <i class="fa-solid fa-table-list text-success me-1"></i> 
+                    <strong>Table Scope (Active &amp; Disposed):</strong> The directory table displays <b>Active</b> and <b>Disposed</b> specimens only (cancelled entries are excluded).
+                </div>
+                <div class="p-2 bg-light border border-warning rounded text-muted small">
+                    <i class="fa-solid fa-wrench text-warning me-1"></i> 
+                    <strong>Maintenance / Inactive Containers:</strong> Boxes set to <span class="badge bg-warning text-dark">Under Maintenance</span> or <span class="badge bg-danger">Inactive</span> remain visible in the grid if they still hold active specimens.
                 </div>
                 <div class="p-2 bg-light border rounded text-muted small">
-                    <i class="fa-solid fa-circle-nodes text-primary me-1"></i> 
-                    <strong>Pro Tip:</strong> Tap on any square block grid cell coordinate to pull up detailed metadata profiles, operator logging details, or run instant barcode string evaluations.
+                    <i class="fa-solid fa-filter text-primary me-1"></i> 
+                    <strong>Category Filter &amp; Inspection:</strong> Click any <strong>Storage Category</strong> button to filter data, tap a <strong>tube icon</strong> to view its CODE128 barcode, or click any <strong>grid slot cell</strong> to inspect placement details.
                 </div>
             </div>
         </div>
     `,
-            width: '540px',
+            width: '560px',
             confirmButtonColor: '#0d6efd',
             confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: {
