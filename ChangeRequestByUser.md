@@ -148,6 +148,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-20** | Pelaksanaan Tab Bersepadu 3 Baris Gilir Pelupusan pada Disposal (`/specimen/disposal`) | `app/Views/forms/disposal_list.php` | **SELESAI** | `4268777` |
 | **RBM-21** | Integrasi Pilihan Tarikh Simpanan Backdated 7 Hari pada Borang New Entry | `bulk_registration.php`, `SpecimenController.php`, `SpecimensModel.php` | **SELESAI** | `db67dcc`, `b87940f`, `4dfad74` |
 | **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
+| **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
 
 ---
 
@@ -385,6 +386,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
       * **Notis Peringatan Keselamatan**: Sekatan terhadap kod bar pendua dan verifikasi nombor rak fizikal.
     * Menambah semakan sesi `sessionStorage.getItem('bulk_registration_guide_shown')` supaya panduan muncul secara automatik sekali setiap sesi pelayar tanpa mengganggu aliran kerja harian pengguna.
 * **Commit**: `b291693`
+
+### RBM-23: Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List
+* **Tujuan**: Melindungi keselamatan data dan kebolehlihatan spesimen aktif/belum matang apabila pentadbir menukar status Unit, Storan, atau Kontena kepada *Inactive* atau *Maintenance*.
+* **Tindakan**:
+  * **Cadangan 1 — Amaran Baki Sampel di Modul Maintenance (`/maintenance`)**:
+    * Mengemaskini [MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php) (`index()`) untuk mengira jumlah spesimen aktif (`status = 1`) bagi setiap unit, storan, dan kontena (`$activeByUnit`, `$activeByStorage`, `$activeByContainer`).
+    * Mengemaskini [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php) dengan atribut `data-active-count` pada butang tukar status serta fungsi pembantu `buildActiveSpecimenWarningHtml()` yang memaparkan amaran SweetAlert dalam Bahasa Inggeris apabila terdapat baki sampel aktif (contoh: *"Warning: This container currently holds X active specimens. Are you sure you want to set it to Maintenance? Please ensure active samples are relocated to an alternative storage/container before proceeding."*).
+  * **Cadangan 2 — Pengekalan Kotak Matriks SVG di All List (`/specimen/all_list`)**:
+    * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`all_list()`) supaya kontena atau storan yang berstatus *Inactive*/*Maintenance* **tetap dipaparkan** di grid matriks SVG sekiranya masih mengandungi sekurang-kurangnya satu spesimen aktif (`!empty($occupiedMap[$c['container_id']])`).
+    * Mengemaskini [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) untuk memaparkan lencana status khas (`Under Maintenance` berwarna kuning atau `Inactive` berwarna merah) berserta bingkai sorotan pada kotak berkaitan.
+* **Commit**: `8abc9f0`
 
 ---
 
