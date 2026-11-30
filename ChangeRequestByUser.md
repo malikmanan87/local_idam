@@ -150,6 +150,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-22** | Pelaksanaan New Entry Operations Guide Pop-up & Butang Panduan Manual | `app/Views/forms/bulk_registration.php` | **SELESAI** | `b291693` |
 | **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
 | **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
+| **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00` |
 
 ---
 
@@ -404,6 +405,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php) (`index()`) dengan menambah syarat `->where('st.status', 1)` pada `$storageQuery`.
 * **Commit**: `b16c0db`
+
+### RBM-25: Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa
+* **Tujuan**: Menyelaraskan paparan, label status, format tarikh, dan kod sumber halaman Dashboard supaya konsisten sepenuhnya dengan seni bina dan piawaian sistem terkini.
+* **Tindakan**:
+  * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php):
+    * Menyelaraskan kunci status `0` kepada `Cancelled` (menggantikan label lama `Inactive`) supaya selari dengan aliran pembatalan spesimen semasa.
+    * Memformatkan tarikh paksi-X carta *Daily Registrations* kepada format mudah baca `d M` (contoh: `30 Nov`).
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * Membuang kod PHP usang (`$slotSpecimens`, `$containersByUnit`, `$allSpecimens`) dan gaya CSS `.nav-tabs` yang tidak lagi digunakan.
+    * Menyeragamkan tajuk halaman dengan *breadcrumb* serta kelas `shadow-sm` pada semua kad carta agar konsisten dengan halaman lain.
+    * Mengemaskini label carta *Specimens by Status* (`Cancelled`) serta teks *Welcome Modal* dengan ciri semasa (pendaftaran pukal & *backdated* 7 hari, *List & Containers*, *Disposal Management*).
+* **Commit**: `713ae00`
 
 ---
 
