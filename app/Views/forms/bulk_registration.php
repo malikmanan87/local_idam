@@ -995,7 +995,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i> Backdated entry: Container schedule active for <b>${dayName}</b>.
                             </div>
                             <div class="text-muted mt-2 pt-2 border-top border-warning-subtle small" style="font-size: 0.78rem;">
-                                <i class="fa-solid fa-shield-halved me-1 text-primary"></i> <b>Audit Trail:</b> Stored on ${currentStorageDate} | Registered on ${nowDateStr} ${nowTimeStr} by <?= esc(session()->get('email') ?? 'operator') ?>
+                                <i class="fa-solid fa-shield-halved me-1 text-primary"></i> <b>Audit Trail:</b> Stored on ${currentStorageDate} | Registered on ${nowDateStr} ${nowTimeStr} by <?= esc(explode('@', session()->get('email') ?? 'operator')[0]) ?>
                             </div>
                         ` : `
                             <small class="text-muted"><i class="fa-solid fa-circle-check text-success me-1"></i> Regular current date entry. Timestamp recorded as current time.</small>

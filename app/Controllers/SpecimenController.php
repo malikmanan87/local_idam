@@ -362,9 +362,10 @@ class SpecimenController extends BaseController
 
         $successCount = 0;
         $operatorEmail = session()->get('email') ?? 'system';
+        $operatorName = explode('@', $operatorEmail)[0];
         $currentTimeStr = date('H:i:s');
         $createdAt = $isBackdated ? ($storageDate . ' ' . $currentTimeStr) : date('Y-m-d H:i:s');
-        $auditRemark = $isBackdated ? ('Backdated entry: Stored on ' . date('d-m-Y', strtotime($storageDate)) . ' | Registered by ' . $operatorEmail . ' on ' . date('d-m-Y h:i A')) : null;
+        $auditRemark = $isBackdated ? ('Backdated entry: Stored on ' . date('d-m-Y', strtotime($storageDate)) . ' | Registered by ' . $operatorName . ' on ' . date('d-m-Y h:i A')) : null;
 
         try {
             foreach ($codes as $index => $specimenCode) {
