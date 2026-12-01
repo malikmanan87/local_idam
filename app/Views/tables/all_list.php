@@ -402,49 +402,36 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
         Swal.fire({
             title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-layer-group text-primary me-2"></i>Storage Matrix &amp; List Guide</div>',
             html: `
-        <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
-            <p class="mb-3">Welcome to the <b>List &amp; Containers</b> workspace. Use the tabs above to switch between the specimen directory and interactive unit slot grids:</p>
-            
-            <div class="d-flex flex-column gap-2 mb-3">
-                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-primary border-3">
-                    <span class="badge me-2 text-white" style="background:#1E90FF; width: 85px;">7-Day Chill</span>
-                    <span class="small text-muted">Blue slots represent 7-day chiller retention cycles.</span>
-                </div>
-                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-info border-3">
-                    <span class="badge me-2 text-dark" style="background:#00bcd4; width: 85px;">14-Day Chill</span>
-                    <span class="small text-muted">Cyan slots represent 14-day chiller retention cycles.</span>
-                </div>
-                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-warning border-3">
-                    <span class="badge me-2 text-dark" style="background:#FFD700; width: 85px;">14-Day Frz</span>
-                    <span class="small text-muted">Yellow slots represent 14-day freezer retention cycles.</span>
-                </div>
-                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-danger border-3">
-                    <span class="badge me-2 text-white" style="background:#FF4500; width: 85px;">21-Day Frz</span>
-                    <span class="small text-muted">Red slots mark extended 21-day freezer hold cycles.</span>
-                </div>
-                <div class="d-flex align-items-center p-2 rounded bg-light border-start border-3" style="border-left-color: #6f42c1 !important;">
-                    <span class="badge me-2 text-white" style="background:#6f42c1; width: 85px;">Custom</span>
-                    <span class="small text-muted">Purple slots mark flexible custom-days retention specimens.</span>
+        <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+            <div class="p-2 bg-light border border-primary rounded mb-2">
+                <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-palette text-primary me-1"></i> Retention Color Legend:</div>
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="badge text-white" style="background:#1E90FF;">7D Chiller</span>
+                    <span class="badge text-dark" style="background:#00bcd4;">14D Chiller</span>
+                    <span class="badge text-dark" style="background:#FFD700;">14D Freezer</span>
+                    <span class="badge text-white" style="background:#FF4500;">21D Freezer</span>
+                    <span class="badge text-white" style="background:#6f42c1;">Custom Days</span>
+                    <span class="badge bg-secondary">Empty</span>
                 </div>
             </div>
 
-            <div class="d-flex flex-column gap-2">
-                <div class="p-2 bg-light border rounded text-muted small">
-                    <i class="fa-solid fa-table-list text-success me-1"></i> 
-                    <strong>Table Scope (Active &amp; Disposed):</strong> The directory table displays <b>Active</b> and <b>Disposed</b> specimens only (cancelled entries are excluded).
-                </div>
-                <div class="p-2 bg-light border border-warning rounded text-muted small">
-                    <i class="fa-solid fa-wrench text-warning me-1"></i> 
-                    <strong>Maintenance / Inactive Containers:</strong> Boxes set to <span class="badge bg-warning text-dark">Under Maintenance</span> or <span class="badge bg-danger">Inactive</span> remain visible in the grid if they still hold active specimens.
-                </div>
-                <div class="p-2 bg-light border rounded text-muted small">
-                    <i class="fa-solid fa-filter text-primary me-1"></i> 
-                    <strong>Category Filter &amp; Inspection:</strong> Click any <strong>Storage Category</strong> button to filter data, tap a <strong>tube icon</strong> to view its CODE128 barcode, or click any <strong>grid slot cell</strong> to inspect placement details.
-                </div>
+            <div class="p-2 bg-light border rounded mb-2 small text-muted">
+                <i class="fa-solid fa-table-list text-success me-1"></i>
+                <strong class="text-dark">Table Scope:</strong> Shows <b>Active</b> &amp; <b>Disposed</b> specimens only (cancelled entries excluded).
+            </div>
+
+            <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
+                <i class="fa-solid fa-wrench text-warning me-1"></i>
+                <strong class="text-dark">Maintenance / Inactive Boxes:</strong> Shown in the grid with <span class="badge bg-warning text-dark">Under Maintenance</span> / <span class="badge bg-danger">Inactive</span> badges <b>only</b> while holding active specimens.
+            </div>
+
+            <div class="p-2 bg-light border rounded small text-muted">
+                <i class="fa-solid fa-filter text-primary me-1"></i>
+                <strong class="text-dark">Filter &amp; Inspect:</strong> Use <b>Storage Category</b> buttons to filter, tap a <b>tube icon</b> for its CODE128 barcode, or click any <b>grid slot</b> for placement details.
             </div>
         </div>
     `,
-            width: '560px',
+            width: '520px',
             confirmButtonColor: '#0d6efd',
             confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: {
