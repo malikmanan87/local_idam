@@ -463,7 +463,7 @@
                                             <div class="small text-muted">
                                                 <?php if (!empty($rs['backup_valid'])): ?>
                                                     Verified: <code><?= esc($rs['backup_file']) ?></code> (<?= esc($rs['backup_at']) ?>)
-                                                    <a href="<?= base_url('backups/' . urlencode($rs['backup_file'])) ?>" target="_blank" rel="noopener" download class="ms-1 fw-semibold">Download</a>
+                                                    <a href="<?= esc(parse_url(base_url('backups/' . rawurlencode($rs['backup_file'])), PHP_URL_PATH)) ?>" download="<?= esc($rs['backup_file'], 'attr') ?>" class="ms-1 fw-semibold">Download</a>
                                                 <?php else: ?>
                                                     Generate a fresh Full Database Backup (.sql) below before resetting.
                                                 <?php endif; ?>
@@ -566,7 +566,7 @@
                                                         <td><?= esc($bk['size_kb']) ?> KB</td>
                                                         <td>
                                                             <div class="d-flex gap-1">
-                                                                <a href="<?= base_url('backups/' . urlencode($bk['filename'])) ?>" target="_blank" rel="noopener" download class="btn btn-outline-primary btn-sm py-0 px-2">
+                                                                <a href="<?= esc(parse_url(base_url('backups/' . rawurlencode($bk['filename'])), PHP_URL_PATH)) ?>" download="<?= esc($bk['filename'], 'attr') ?>" class="btn btn-outline-primary btn-sm py-0 px-2">
                                                                     <i class="fa-solid fa-download me-1"></i>Download
                                                                 </a>
                                                                 <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-restore-backup"
@@ -783,7 +783,7 @@
                 const formData = new FormData();
                 formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
 
-                fetch('<?= base_url('admin/backupDatabase') ?>', {
+                fetch('<?= esc(parse_url(base_url('admin/backupDatabase'), PHP_URL_PATH)) ?>', {
                     method: 'POST',
                     body: formData,
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
