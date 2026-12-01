@@ -6,7 +6,7 @@
         <div class="container-fluid px-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
                 <div>
-                    <h1 class="text-white mb-0">Maintenance Mode</h1>
+                    <h1 class="text-white mb-0">Settings</h1>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
                         <li class="breadcrumb-item active">Settings</li>
@@ -419,7 +419,7 @@
     function showMaintenanceModeGuide() {
         if (typeof Swal !== 'undefined') {
             Swal.fire({
-                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Maintenance Mode Guide</div>',
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-gear text-primary me-2"></i>Settings Operations Guide</div>',
                 html: `
                     <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                         <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">

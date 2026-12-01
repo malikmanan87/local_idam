@@ -241,9 +241,9 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
 
                             <a class="nav-link <?= (url_is('admin/settings')) ? 'active' : '' ?> <?= $isMaintenanceActive ? 'maintenance-active-blink' : '' ?>" href="<?= base_url('admin/settings') ?>">
                                 <div class="sb-nav-link-icon">
-                                    <i class="fa-solid fa-power-off <?= $isMaintenanceActive ? 'text-danger' : 'text-warning' ?>"></i>
+                                    <i class="fa-solid fa-gear <?= $isMaintenanceActive ? 'text-danger' : 'text-warning' ?>"></i>
                                 </div>
-                                Maintenance Mode
+                                Settings
 
                                 <?php if ($isMaintenanceActive): ?>
                                     <span class="badge bg-danger ms-auto text-white small" style="font-size: 0.65rem;">ON</span>
