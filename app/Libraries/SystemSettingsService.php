@@ -186,9 +186,11 @@ class SystemSettingsService
 
         $usedMysqldump = false;
         if (function_exists('proc_open')) {
-            $mysqldumpBin = DIRECTORY_SEPARATOR === '\\'
-                ? (is_file('C:\\xampp\\mysql\\bin\\mysqldump.exe') ? '"C:\\xampp\\mysql\\bin\\mysqldump.exe"' : 'mysqldump')
-                : 'mysqldump';
+            if (DIRECTORY_SEPARATOR === '\\') {
+                $mysqldumpBin = is_file('C:\\xampp\\mysql\\bin\\mysqldump.exe') ? '"C:\\xampp\\mysql\\bin\\mysqldump.exe"' : 'mysqldump';
+            } else {
+                $mysqldumpBin = is_file('/usr/bin/mysqldump') ? '/usr/bin/mysqldump' : (is_file('/usr/local/bin/mysqldump') ? '/usr/local/bin/mysqldump' : 'mysqldump');
+            }
 
             $host = $db->hostname ?: '127.0.0.1';
             $port = (int)($db->port ?: 3306);
@@ -197,7 +199,7 @@ class SystemSettingsService
             $name = $db->database;
 
             $cmd = sprintf(
-                '%s --single-transaction --quick --lock-tables=false -h %s -P %d -u %s %s > %s',
+                '%s --single-transaction --quick --lock-tables=false --connect-timeout=10 -h %s -P %d -u %s %s > %s',
                 $mysqldumpBin,
                 escapeshellarg($host),
                 $port,
@@ -206,7 +208,7 @@ class SystemSettingsService
                 escapeshellarg($sqlPath)
             );
 
-            $env = $_ENV;
+            $env = function_exists('getenv') ? (getenv() ?: []) : $_ENV;
             if ($pass !== '') {
                 $env['MYSQL_PWD'] = $pass;
             }

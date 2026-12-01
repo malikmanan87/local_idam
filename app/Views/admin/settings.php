@@ -475,11 +475,11 @@
                                 <!-- Step 1: Generate Full Backup -->
                                 <div class="p-3 bg-white rounded-3 border mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
                                     <div>
-                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-download text-primary me-1"></i>Step 1: Generate &amp; Download Full Database Backup (.sql)</div>
-                                        <div class="small text-muted">Creates a complete SQL snapshot in <code>writable/backups/</code> and unlocks Step 2 for 30 minutes.</div>
+                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-database text-primary me-1"></i>Step 1: Generate Server Backup Snapshot (.sql.gz)</div>
+                                        <div class="small text-muted">Creates a compressed backup in <code>writable/backups/</code> and unlocks Step 2 for 30 minutes. You can download it from the table below.</div>
                                     </div>
                                     <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnGenerateBackup">
-                                        <i class="fa-solid fa-file-export me-1"></i> Generate Full Backup
+                                        <i class="fa-solid fa-file-export me-1"></i> Generate Backup
                                     </button>
                                 </div>
 
@@ -566,7 +566,7 @@
                                                         <td><?= esc($bk['size_kb']) ?> KB</td>
                                                         <td>
                                                             <div class="d-flex gap-1">
-                                                                <a href="<?= base_url('admin/downloadBackup/' . urlencode($bk['filename'])) ?>" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                                                <a href="<?= base_url('admin/downloadBackup/' . urlencode($bk['filename'])) ?>" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm py-0 px-2">
                                                                     <i class="fa-solid fa-download me-1"></i>Download
                                                                 </a>
                                                                 <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-restore-backup"
@@ -789,17 +789,10 @@
                 })
                 .then(data => {
                     if (data.success) {
-                        const a = document.createElement('a');
-                        a.href = data.download_url;
-                        a.download = data.filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-
                         Swal.fire({
                             icon: 'success',
                             title: 'Backup Ready',
-                            text: `Saved ${data.filename} (${data.size_kb} KB). Data Reset is now unlocked for 30 minutes.`,
+                            html: `Saved <code>${data.filename}</code> (${data.size_kb} KB).<br><small class="text-muted">Data Reset is now unlocked for 30 minutes. Use the Download button in the table below.</small>`,
                             confirmButtonColor: '#0d6efd'
                         }).then(() => {
                             window.location.hash = '#tab-reset';

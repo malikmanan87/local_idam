@@ -318,11 +318,11 @@ class AdminController extends BaseController
         $fp = fopen($path, 'rb');
         if ($fp !== false) {
             while (!feof($fp)) {
-                echo fread($fp, 8192);
-                flush();
+                echo fread($fp, 65536);
             }
             fclose($fp);
         }
+        flush();
         exit;
     }
 
