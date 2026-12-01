@@ -292,7 +292,7 @@ class AdminController extends BaseController
         session_write_close();
 
         $safeName = basename($filename);
-        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $safeName)) {
             return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Invalid backup filename.');
         }
 
@@ -306,13 +306,23 @@ class AdminController extends BaseController
             ob_end_clean();
         }
 
+        $mime = str_ends_with($safeName, '.gz') ? 'application/gzip' : 'application/sql';
+        header('X-Accel-Buffering: no');
         header('Content-Description: File Transfer');
-        header('Content-Type: application/sql');
+        header('Content-Type: ' . $mime);
         header('Content-Disposition: attachment; filename="' . $safeName . '"');
         header('Content-Length: ' . filesize($path));
         header('Cache-Control: must-revalidate');
         header('Pragma: public');
-        readfile($path);
+
+        $fp = fopen($path, 'rb');
+        if ($fp !== false) {
+            while (!feof($fp)) {
+                echo fread($fp, 8192);
+                flush();
+            }
+            fclose($fp);
+        }
         exit;
     }
 

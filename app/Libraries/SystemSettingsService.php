@@ -181,98 +181,171 @@ class SystemSettingsService
             mkdir($backupDir, 0755, true);
         }
 
-        $filename = 'idam_backup_' . date('Ymd_His') . '.sql';
-        $filepath = $backupDir . $filename;
+        $baseName = 'idam_backup_' . date('Ymd_His');
+        $sqlPath  = $backupDir . $baseName . '.sql';
 
-        $handle = fopen($filepath, 'wb');
-        if ($handle === false) {
-            throw new \RuntimeException('Unable to write backup file to writable/backups/.');
-        }
+        $usedMysqldump = false;
+        if (function_exists('proc_open')) {
+            $mysqldumpBin = DIRECTORY_SEPARATOR === '\\'
+                ? (is_file('C:\\xampp\\mysql\\bin\\mysqldump.exe') ? '"C:\\xampp\\mysql\\bin\\mysqldump.exe"' : 'mysqldump')
+                : 'mysqldump';
 
-        fwrite($handle, "-- i-DAM Full Database Backup\n");
-        fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
+            $host = $db->hostname ?: '127.0.0.1';
+            $port = (int)($db->port ?: 3306);
+            $user = $db->username;
+            $pass = $db->password;
+            $name = $db->database;
 
-        $mysqli = ($db->connID instanceof \mysqli) ? $db->connID : null;
-        $tables = $db->listTables();
+            $cmd = sprintf(
+                '%s --single-transaction --quick --lock-tables=false -h %s -P %d -u %s %s > %s',
+                $mysqldumpBin,
+                escapeshellarg($host),
+                $port,
+                escapeshellarg($user),
+                escapeshellarg($name),
+                escapeshellarg($sqlPath)
+            );
 
-        foreach ($tables as $table) {
-            $createRow = $db->query("SHOW CREATE TABLE `{$table}`")->getRowArray();
-            $createSql = $createRow['Create Table'] ?? array_values($createRow)[1] ?? '';
+            $env = $_ENV;
+            if ($pass !== '') {
+                $env['MYSQL_PWD'] = $pass;
+            }
 
-            fwrite($handle, "-- Table: {$table}\n");
-            fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
-            fwrite($handle, $createSql . ";\n\n");
+            $descriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ];
 
-            if ($mysqli !== null) {
-                $res = $mysqli->query("SELECT * FROM `{$table}`", MYSQLI_USE_RESULT);
-                if ($res instanceof \mysqli_result) {
-                    $colList    = null;
-                    $valuesList = [];
-
-                    while ($row = $res->fetch_assoc()) {
-                        if ($colList === null) {
-                            $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($row));
-                            $colList = implode(', ', $cols);
-                        }
-
-                        $escaped = [];
-                        foreach ($row as $val) {
-                            $escaped[] = $val === null
-                                ? 'NULL'
-                                : "'" . $mysqli->real_escape_string((string)$val) . "'";
-                        }
-                        $valuesList[] = '(' . implode(', ', $escaped) . ')';
-
-                        if (count($valuesList) >= 250) {
-                            fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
-                            $valuesList = [];
-                        }
-                    }
-
-                    if (!empty($valuesList) && $colList !== null) {
-                        fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
-                    }
-                    $res->free();
-                }
-            } else {
-                $chunkSize = 1000;
-                $offset    = 0;
-
-                while (true) {
-                    $rows = $db->table($table)->limit($chunkSize, $offset)->get()->getResultArray();
-                    if (empty($rows)) {
-                        break;
-                    }
-
-                    $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
-                    $colList = implode(', ', $cols);
-
-                    foreach (array_chunk($rows, 250) as $batch) {
-                        $valuesList = [];
-                        foreach ($batch as $row) {
-                            $escaped = [];
-                            foreach ($row as $val) {
-                                $escaped[] = $val === null ? 'NULL' : $db->escape($val);
-                            }
-                            $valuesList[] = '(' . implode(', ', $escaped) . ')';
-                        }
-                        fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
-                    }
-
-                    $count = count($rows);
-                    unset($rows);
-                    if ($count < $chunkSize) {
-                        break;
-                    }
-                    $offset += $chunkSize;
+            $proc = @proc_open($cmd, $descriptors, $pipes, null, $env);
+            if (is_resource($proc)) {
+                fclose($pipes[0]);
+                stream_get_contents($pipes[1]);
+                fclose($pipes[1]);
+                stream_get_contents($pipes[2]);
+                fclose($pipes[2]);
+                $exitCode = proc_close($proc);
+                if ($exitCode === 0 && is_file($sqlPath) && filesize($sqlPath) > 0) {
+                    $usedMysqldump = true;
+                } else {
+                    @unlink($sqlPath);
                 }
             }
-            fwrite($handle, "\n");
         }
 
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
-        fclose($handle);
+        if (!$usedMysqldump) {
+            $handle = fopen($sqlPath, 'wb');
+            if ($handle === false) {
+                throw new \RuntimeException('Unable to write backup file to writable/backups/.');
+            }
+
+            fwrite($handle, "-- i-DAM Full Database Backup\n");
+            fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
+
+            $mysqli = ($db->connID instanceof \mysqli) ? $db->connID : null;
+            $tables = $db->listTables();
+
+            foreach ($tables as $table) {
+                $createRow = $db->query("SHOW CREATE TABLE `{$table}`")->getRowArray();
+                $createSql = $createRow['Create Table'] ?? array_values($createRow)[1] ?? '';
+
+                fwrite($handle, "-- Table: {$table}\n");
+                fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
+                fwrite($handle, $createSql . ";\n\n");
+
+                if ($mysqli !== null) {
+                    $res = $mysqli->query("SELECT * FROM `{$table}`", MYSQLI_USE_RESULT);
+                    if ($res instanceof \mysqli_result) {
+                        $colList    = null;
+                        $valuesList = [];
+
+                        while ($row = $res->fetch_assoc()) {
+                            if ($colList === null) {
+                                $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($row));
+                                $colList = implode(', ', $cols);
+                            }
+
+                            $escaped = [];
+                            foreach ($row as $val) {
+                                $escaped[] = $val === null
+                                    ? 'NULL'
+                                    : "'" . $mysqli->real_escape_string((string)$val) . "'";
+                            }
+                            $valuesList[] = '(' . implode(', ', $escaped) . ')';
+
+                            if (count($valuesList) >= 250) {
+                                fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                                $valuesList = [];
+                            }
+                        }
+
+                        if (!empty($valuesList) && $colList !== null) {
+                            fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                        }
+                        $res->free();
+                    }
+                } else {
+                    $chunkSize = 1000;
+                    $offset    = 0;
+
+                    while (true) {
+                        $rows = $db->table($table)->limit($chunkSize, $offset)->get()->getResultArray();
+                        if (empty($rows)) {
+                            break;
+                        }
+
+                        $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
+                        $colList = implode(', ', $cols);
+
+                        foreach (array_chunk($rows, 250) as $batch) {
+                            $valuesList = [];
+                            foreach ($batch as $row) {
+                                $escaped = [];
+                                foreach ($row as $val) {
+                                    $escaped[] = $val === null ? 'NULL' : $db->escape($val);
+                                }
+                                $valuesList[] = '(' . implode(', ', $escaped) . ')';
+                            }
+                            fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                        }
+
+                        $count = count($rows);
+                        unset($rows);
+                        if ($count < $chunkSize) {
+                            break;
+                        }
+                        $offset += $chunkSize;
+                    }
+                }
+                fwrite($handle, "\n");
+            }
+
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
+            fclose($handle);
+        }
+
+        // Compress to .sql.gz if zlib is available to make downloads ~10x smaller & faster
+        $filename = $baseName . '.sql';
+        $filepath = $sqlPath;
+        if (function_exists('gzopen')) {
+            $gzPath = $sqlPath . '.gz';
+            $inFp  = fopen($sqlPath, 'rb');
+            $gzFp  = gzopen($gzPath, 'wb6');
+            if ($inFp !== false && $gzFp !== false) {
+                while (!feof($inFp)) {
+                    gzwrite($gzFp, fread($inFp, 65536));
+                }
+                fclose($inFp);
+                gzclose($gzFp);
+                @unlink($sqlPath);
+                $filename = $baseName . '.sql.gz';
+                $filepath = $gzPath;
+            } else {
+                if (is_resource($inFp)) fclose($inFp);
+                if (is_resource($gzFp)) gzclose($gzFp);
+            }
+        }
 
         $now = date('Y-m-d H:i:s');
         self::upsertSetting($db, 'last_full_backup_at', $now);
@@ -342,13 +415,13 @@ class SystemSettingsService
             return [];
         }
 
-        $files = glob($backupDir . 'idam_backup_*.sql') ?: [];
+        $files = glob($backupDir . 'idam_backup_*.sql*') ?: [];
         usort($files, static fn ($a, $b) => filemtime($b) <=> filemtime($a));
 
         $list = [];
         foreach ($files as $path) {
             $name = basename($path);
-            if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $name)) {
+            if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $name)) {
                 continue;
             }
             $list[] = [
@@ -370,7 +443,7 @@ class SystemSettingsService
         @ini_set('memory_limit', '512M');
 
         $safeName = basename(trim($filename));
-        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $safeName)) {
             throw new \InvalidArgumentException('Invalid backup filename.');
         }
 
@@ -379,7 +452,8 @@ class SystemSettingsService
             throw new \RuntimeException('Backup file not found on server.');
         }
 
-        $handle = fopen($filepath, 'rb');
+        $isGz = str_ends_with($safeName, '.gz');
+        $handle = $isGz ? gzopen($filepath, 'rb') : fopen($filepath, 'rb');
         if ($handle === false) {
             throw new \RuntimeException('Unable to read backup file.');
         }
@@ -389,9 +463,9 @@ class SystemSettingsService
 
         $db->query('SET FOREIGN_KEY_CHECKS = 0');
         try {
-            while (($line = fgets($handle)) !== false) {
+            while (($line = ($isGz ? gzgets($handle) : fgets($handle))) !== false) {
                 $trimmed = trim($line);
-                if ($trimmed === '' || str_starts_with($trimmed, '--')) {
+                if ($trimmed === '' || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '/*')) {
                     continue;
                 }
 
@@ -411,7 +485,7 @@ class SystemSettingsService
                 $executed++;
             }
         } finally {
-            fclose($handle);
+            $isGz ? gzclose($handle) : fclose($handle);
             $db->query('SET FOREIGN_KEY_CHECKS = 1');
         }
 
