@@ -633,5 +633,5 @@ Bagi memastikan integriti kod dan dokumentasi antara persekitaran tempatan (Loca
 3. **Langkah 3: Paparan Kod Perintah Push rclone ke Live Server**
    * Sentiasa paparkan kod perintah rasmi `rclone copy` ke Live Server pada penghujung respons:
      ```powershell
-     C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "rclone.conf" --update --progress
+     C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
      ```
