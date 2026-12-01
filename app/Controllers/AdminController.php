@@ -41,6 +41,7 @@ class AdminController extends BaseController
             'announcement_text'    => $state['announcement_text'],
             'audit_logs'           => $auditLogs,
             'system_health'        => SystemSettingsService::getSystemHealth($db),
+            'reset_state'          => SystemSettingsService::getDataResetState($db),
         ];
 
         return view('admin/settings', $data);
@@ -231,5 +232,141 @@ class AdminController extends BaseController
             'recordsFiltered' => $recordsFiltered,
             'data'            => $data,
         ]);
+    }
+
+    /**
+     * Menjana Full Database Backup (.sql) ke writable/backups/
+     */
+    public function backupDatabase()
+    {
+        if ((int)session()->get('role') !== 3) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Unauthorized.']);
+        }
+
+        try {
+            $db = \Config\Database::connect();
+            $backup = SystemSettingsService::generateFullSqlBackup($db);
+
+            AuditTrailService::log(
+                'SYSTEM',
+                'FULL_BACKUP',
+                "Generated full database backup {$backup['filename']} ({$backup['size_kb']} KB)",
+                $backup['filename']
+            );
+
+            return $this->response->setJSON([
+                'success'      => true,
+                'filename'     => $backup['filename'],
+                'backup_at'    => $backup['backup_at'],
+                'size_kb'      => $backup['size_kb'],
+                'download_url' => base_url('admin/downloadBackup/' . $backup['filename']),
+                'csrf_token'   => csrf_token(),
+                'csrf_hash'    => csrf_hash(),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'backupDatabase failed: ' . $e->getMessage());
+            return $this->response->setStatusCode(500)->setJSON([
+                'success'    => false,
+                'message'    => 'Backup failed: ' . $e->getMessage(),
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Muat turun fail backup .sql secara selamat (Admin Role 3 sahaja)
+     */
+    public function downloadBackup(string $filename)
+    {
+        if ((int)session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Unauthorized.');
+        }
+
+        $safeName = basename($filename);
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Invalid backup filename.');
+        }
+
+        $path = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        if (!is_file($path)) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Backup file not found on server.');
+        }
+
+        return $this->response->download($path, null);
+    }
+
+    /**
+     * Melaksanakan Conditional Data Reset (Syarat: Role 3 + Maintenance Mode ON + Full Backup <= 30m + CONFIRM RESET)
+     */
+    public function executeDataReset()
+    {
+        if ((int)session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Unauthorized operation attempted.');
+        }
+
+        $db = \Config\Database::connect();
+        $resetState = SystemSettingsService::getDataResetState($db);
+
+        if (!$resetState['allow_reset']) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Data Reset module is disabled by server configuration (.env).');
+        }
+        if (!$resetState['maintenance_active']) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Precondition failed: Maintenance Mode must be ACTIVE before executing Data Reset.');
+        }
+        if (!$resetState['backup_valid']) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Precondition failed: A verified Full Database Backup within the last 30 minutes is required.');
+        }
+
+        $confirmPhrase = trim((string)$this->request->getPost('confirm_phrase'));
+        if ($confirmPhrase !== 'CONFIRM RESET') {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Confirmation phrase mismatch. Data Reset aborted.');
+        }
+
+        $targets = $this->request->getPost('reset_targets') ?? [];
+        if (!is_array($targets) || empty($targets)) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Please select at least one target to reset.');
+        }
+
+        $cleared = [];
+        $db->query('SET FOREIGN_KEY_CHECKS = 0');
+
+        try {
+            if (in_array('specimens', $targets, true) && $db->tableExists('specimens')) {
+                $db->query('TRUNCATE TABLE `specimens`');
+                $cleared[] = 'specimens';
+            }
+            if (in_array('system_audit_logs', $targets, true) && $db->tableExists('system_audit_logs')) {
+                $db->query('TRUNCATE TABLE `system_audit_logs`');
+                $cleared[] = 'system_audit_logs';
+            }
+            if (in_array('maintenance_audit_logs', $targets, true) && $db->tableExists('maintenance_audit_logs')) {
+                $db->query('TRUNCATE TABLE `maintenance_audit_logs`');
+                $cleared[] = 'maintenance_audit_logs';
+            }
+        } finally {
+            $db->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        if (in_array('log_files', $targets, true)) {
+            $logFiles = glob(WRITEPATH . 'logs' . DIRECTORY_SEPARATOR . 'log-*.log') ?: [];
+            $deletedLogs = 0;
+            foreach ($logFiles as $lf) {
+                if (is_file($lf) && @unlink($lf)) {
+                    $deletedLogs++;
+                }
+            }
+            $cleared[] = "writable/logs ({$deletedLogs} file(s))";
+        }
+
+        $actor = session()->get('username') ?: (session()->get('email') ?: 'Admin');
+        $userId = session()->get('user_id') ? (int)session()->get('user_id') : null;
+        $summary = 'Cleared: ' . implode(', ', $cleared) . ' | Backup Ref: ' . $resetState['backup_file'];
+
+        SystemSettingsService::logAudit($db, 'DATA_RESET_COMPLETED', $summary, $actor, $userId);
+        AuditTrailService::log('SYSTEM', 'DATA_RESET_COMPLETED', $summary, $resetState['backup_file']);
+
+        return redirect()->to(base_url('admin/settings#tab-reset'))
+            ->with('success', 'Conditional Data Reset completed safely. ' . $summary);
     }
 }

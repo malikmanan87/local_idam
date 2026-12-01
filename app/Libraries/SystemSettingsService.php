@@ -144,7 +144,7 @@ class SystemSettingsService
             $dbVersion   = $versionRow ? $versionRow->v : 'Connected';
             $totalUsers  = $db->table('users')->countAllResults();
             $pendingUsers = $db->table('users')->where('status', 0)->countAllResults();
-            $activeSpecimens = $db->table('specimen_registrations')->where('status', 1)->countAllResults();
+            $activeSpecimens = $db->table('specimens')->where('status', 1)->countAllResults();
         } catch (\Throwable $e) {
             $dbConnected = false;
         }
@@ -165,6 +165,118 @@ class SystemSettingsService
             'pending_users'    => $pendingUsers,
             'active_specimens' => $activeSpecimens,
             'server_time'      => date('d M Y, H:i:s'),
+        ];
+    }
+
+    /**
+     * Generate a full SQL backup of all tables into writable/backups/ and record timestamp.
+     */
+    public static function generateFullSqlBackup(BaseConnection $db): array
+    {
+        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
+        if (!is_dir($backupDir)) {
+            mkdir($backupDir, 0755, true);
+        }
+
+        $filename = 'idam_backup_' . date('Ymd_His') . '.sql';
+        $filepath = $backupDir . $filename;
+
+        $handle = fopen($filepath, 'wb');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to write backup file to writable/backups/.');
+        }
+
+        fwrite($handle, "-- i-DAM Full Database Backup\n");
+        fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
+        fwrite($handle, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
+
+        $tables = $db->listTables();
+        foreach ($tables as $table) {
+            $createRow = $db->query("SHOW CREATE TABLE `{$table}`")->getRowArray();
+            $createSql = $createRow['Create Table'] ?? array_values($createRow)[1] ?? '';
+
+            fwrite($handle, "-- Table: {$table}\n");
+            fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
+            fwrite($handle, $createSql . ";\n\n");
+
+            $query = $db->table($table)->get();
+            $rows  = $query->getResultArray();
+            if (!empty($rows)) {
+                $cols = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
+                $colList = implode(', ', $cols);
+
+                foreach (array_chunk($rows, 200) as $chunk) {
+                    $valuesList = [];
+                    foreach ($chunk as $row) {
+                        $escaped = [];
+                        foreach ($row as $val) {
+                            $escaped[] = $val === null ? 'NULL' : $db->escape($val);
+                        }
+                        $valuesList[] = '(' . implode(', ', $escaped) . ')';
+                    }
+                    fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                }
+                fwrite($handle, "\n");
+            }
+        }
+
+        fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
+        fclose($handle);
+
+        $now = date('Y-m-d H:i:s');
+        self::upsertSetting($db, 'last_full_backup_at', $now);
+        self::upsertSetting($db, 'last_full_backup_file', $filename);
+
+        return [
+            'filename'  => $filename,
+            'filepath'  => $filepath,
+            'backup_at' => $now,
+            'size_kb'   => round(filesize($filepath) / 1024, 1),
+        ];
+    }
+
+    /**
+     * Evaluate preconditions and current counts for Conditional Data Reset.
+     */
+    public static function getDataResetState(BaseConnection $db): array
+    {
+        $allowReset = filter_var(env('app.allowDataReset', 'true'), FILTER_VALIDATE_BOOLEAN);
+        $state      = self::getMaintenanceState($db);
+        $settings   = $state['settings'];
+
+        $backupAt   = trim($settings['last_full_backup_at'] ?? '');
+        $backupFile = basename(trim($settings['last_full_backup_file'] ?? ''));
+        $backupPath = $backupFile !== '' ? (WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $backupFile) : '';
+
+        $backupValid = false;
+        if ($backupAt !== '' && $backupFile !== '' && is_file($backupPath)) {
+            $ageSeconds = time() - strtotime($backupAt);
+            $backupValid = ($ageSeconds >= 0 && $ageSeconds <= 1800); // Valid for 30 minutes
+        }
+
+        $safeCount = static function (string $table) use ($db): int {
+            try {
+                return $db->tableExists($table) ? $db->table($table)->countAllResults() : 0;
+            } catch (\Throwable $e) {
+                return 0;
+            }
+        };
+
+        $logFiles = glob(WRITEPATH . 'logs' . DIRECTORY_SEPARATOR . 'log-*.log') ?: [];
+
+        return [
+            'allow_reset'         => $allowReset,
+            'maintenance_active'  => $state['is_active'],
+            'backup_valid'        => $backupValid,
+            'backup_at'           => $backupAt,
+            'backup_file'         => $backupFile,
+            'can_execute_reset'   => ($allowReset && $state['is_active'] && $backupValid),
+            'counts'              => [
+                'specimens'              => $safeCount('specimens'),
+                'system_audit_logs'      => $safeCount('system_audit_logs'),
+                'maintenance_audit_logs' => $safeCount('maintenance_audit_logs'),
+                'log_files'              => count($logFiles),
+            ],
         ];
     }
 }

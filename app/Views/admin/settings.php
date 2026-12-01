@@ -85,6 +85,11 @@
                                 <i class="fa-solid fa-heart-pulse text-success me-2"></i>System Health
                             </button>
                         </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-reset-btn" data-bs-toggle="tab" data-bs-target="#tab-reset" type="button" role="tab" aria-controls="tab-reset" aria-selected="false">
+                                <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Data Reset
+                            </button>
+                        </li>
                     </ul>
                 </div>
 
@@ -408,6 +413,132 @@
                             </div>
                         </div>
 
+                        <!-- ========================================== -->
+                        <!-- TAB 5: CONDITIONAL DATA RESET (PRE-PROD)   -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-reset" role="tabpanel" aria-labelledby="tab-reset-btn">
+                            <?php $rs = $reset_state ?? []; ?>
+
+                            <?php if (empty($rs['allow_reset'])): ?>
+                                <div class="alert alert-secondary border-0 shadow-sm mb-0">
+                                    <i class="fa-solid fa-lock me-2"></i>
+                                    <strong>Module Locked:</strong> Conditional Data Reset is disabled via server configuration (<code>app.allowDataReset = false</code>).
+                                </div>
+                            <?php else: ?>
+                                <div class="alert alert-danger border-0 shadow-sm py-2 px-3 mb-4 small">
+                                    <i class="fa-solid fa-shield-halved me-1"></i>
+                                    <strong>Conditional Data Reset (Go-Live Preparation):</strong> Both preconditions below must be verified by the server before transactional data can be cleared. Master tables (<code>users</code>, <code>units</code>, <code>storages</code>, <code>containers</code>, <code>system_settings</code>) are never touched.
+                                </div>
+
+                                <!-- Preconditions Checklist -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded-3 border <?= !empty($rs['maintenance_active']) ? 'bg-light border-success' : 'bg-light border-danger' ?> h-100">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="fw-bold text-dark small"><i class="fa-solid fa-power-off me-1"></i>Precondition 1: Maintenance Mode</span>
+                                                <?php if (!empty($rs['maintenance_active'])): ?>
+                                                    <span class="badge bg-success">ACTIVE</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-danger">REQUIRED</span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="small text-muted">
+                                                <?= !empty($rs['maintenance_active'])
+                                                    ? 'Maintenance Mode is currently active. Non-admin traffic is blocked.'
+                                                    : 'Enable Maintenance Mode in Tab 1 first so no users write data during reset.' ?>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded-3 border <?= !empty($rs['backup_valid']) ? 'bg-light border-success' : 'bg-light border-warning' ?> h-100">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="fw-bold text-dark small"><i class="fa-solid fa-database me-1"></i>Precondition 2: Full Database Backup (&le; 30m)</span>
+                                                <?php if (!empty($rs['backup_valid'])): ?>
+                                                    <span class="badge bg-success">VERIFIED</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-warning text-dark">REQUIRED</span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="small text-muted">
+                                                <?php if (!empty($rs['backup_valid'])): ?>
+                                                    Verified: <code><?= esc($rs['backup_file']) ?></code> (<?= esc($rs['backup_at']) ?>)
+                                                    <a href="<?= base_url('admin/downloadBackup/' . urlencode($rs['backup_file'])) ?>" class="ms-1 fw-semibold">Download</a>
+                                                <?php else: ?>
+                                                    Generate a fresh Full Database Backup (.sql) below before resetting.
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Step 1: Generate Full Backup -->
+                                <div class="p-3 bg-white rounded-3 border mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-download text-primary me-1"></i>Step 1: Generate &amp; Download Full Database Backup (.sql)</div>
+                                        <div class="small text-muted">Creates a complete SQL snapshot in <code>writable/backups/</code> and unlocks Step 2 for 30 minutes.</div>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnGenerateBackup">
+                                        <i class="fa-solid fa-file-export me-1"></i> Generate Full Backup
+                                    </button>
+                                </div>
+
+                                <!-- Step 2: Select Targets & Execute Reset -->
+                                <form action="<?= base_url('admin/executeDataReset') ?>" method="POST" id="dataResetForm">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="confirm_phrase" id="resetConfirmPhraseInput" value="">
+
+                                    <div class="p-3 bg-light rounded-3 border mb-3">
+                                        <div class="fw-bold text-dark small mb-2"><i class="fa-solid fa-list-check text-danger me-1"></i>Step 2: Select Transactional Data to Clear</div>
+                                        <?php $cnt = $rs['counts'] ?? []; ?>
+                                        <div class="row g-2 small">
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="reset_targets[]" value="specimens" id="resetSpecimens" checked>
+                                                    <label class="form-check-label fw-semibold" for="resetSpecimens">
+                                                        <code>specimens</code> <span class="badge bg-secondary ms-1"><?= number_format((int)($cnt['specimens'] ?? 0)) ?> rows</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="reset_targets[]" value="system_audit_logs" id="resetSystemAudit" checked>
+                                                    <label class="form-check-label fw-semibold" for="resetSystemAudit">
+                                                        <code>system_audit_logs</code> <span class="badge bg-secondary ms-1"><?= number_format((int)($cnt['system_audit_logs'] ?? 0)) ?> rows</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="reset_targets[]" value="maintenance_audit_logs" id="resetMaintAudit" checked>
+                                                    <label class="form-check-label fw-semibold" for="resetMaintAudit">
+                                                        <code>maintenance_audit_logs</code> <span class="badge bg-secondary ms-1"><?= number_format((int)($cnt['maintenance_audit_logs'] ?? 0)) ?> rows</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="reset_targets[]" value="log_files" id="resetLogFiles">
+                                                    <label class="form-check-label fw-semibold" for="resetLogFiles">
+                                                        <code>writable/logs/</code> <span class="badge bg-secondary ms-1"><?= (int)($cnt['log_files'] ?? 0) ?> file(s)</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <div class="small text-muted">
+                                            Tip: Set <code>app.allowDataReset = false</code> in <code>.env</code> after January 2027 go-live to lock this tab.
+                                        </div>
+                                        <button type="submit" class="btn btn-danger btn-sm px-4 fw-semibold shadow-sm" <?= empty($rs['can_execute_reset']) ? 'disabled' : '' ?>>
+                                            <i class="fa-solid fa-trash-can me-1"></i> Execute Conditional Data Reset
+                                        </button>
+                                    </div>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -430,9 +561,13 @@
                             <i class="fa-solid fa-bullhorn text-primary me-1"></i>
                             <strong class="text-dark">Global Announcement:</strong> Broadcast a dismissible banner across all pages without locking down the system.
                         </div>
-                        <div class="p-2 bg-light border rounded small text-muted">
+                        <div class="p-2 bg-light border rounded mb-2 small text-muted">
                             <i class="fa-solid fa-heart-pulse text-success me-1"></i>
                             <strong class="text-dark">Audit &amp; Health:</strong> Review past maintenance changes in <b>Audit Log</b> and server status in <b>System Health</b>.
+                        </div>
+                        <div class="p-2 bg-light border border-danger rounded small text-muted">
+                            <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
+                            <strong class="text-dark">Data Reset:</strong> Requires <b>Maintenance Mode ACTIVE</b> and a verified <b>Full Backup (&le; 30m)</b> before clearing trial data.
                         </div>
                     </div>
                 `,
@@ -566,6 +701,102 @@
                         submitWithLoading();
                     }
                 }
+            });
+        }
+
+        // Step 1: Generate Full Database Backup (.sql)
+        const btnBackup = document.getElementById('btnGenerateBackup');
+        if (btnBackup) {
+            btnBackup.addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Generating Full Backup...',
+                    text: 'Exporting all database tables into writable/backups/.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const formData = new FormData();
+                formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
+
+                fetch('<?= base_url('admin/backupDatabase') ?>', {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const a = document.createElement('a');
+                        a.href = data.download_url;
+                        a.download = data.filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Backup Ready',
+                            text: `Saved ${data.filename} (${data.size_kb} KB). Data Reset is now unlocked for 30 minutes.`,
+                            confirmButtonColor: '#0d6efd'
+                        }).then(() => {
+                            window.location.hash = '#tab-reset';
+                            window.location.reload();
+                        });
+                    } else {
+                        Swal.fire('Backup Failed', data.message || 'Unable to generate backup.', 'error');
+                    }
+                })
+                .catch(() => {
+                    Swal.fire('Error', 'Network or server error while generating backup.', 'error');
+                });
+            });
+        }
+
+        // Step 2: Typed Confirmation before Conditional Data Reset
+        const resetForm = document.getElementById('dataResetForm');
+        if (resetForm) {
+            resetForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const checkedTargets = resetForm.querySelectorAll('input[name="reset_targets[]"]:checked');
+                if (checkedTargets.length === 0) {
+                    Swal.fire('No Target Selected', 'Please select at least one table or log target to reset.', 'warning');
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'Confirm Conditional Data Reset',
+                    html: '<div class="small text-muted mb-2">This will permanently truncate the selected transactional tables. Type <b>CONFIRM RESET</b> below to proceed:</div>',
+                    input: 'text',
+                    inputPlaceholder: 'CONFIRM RESET',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Execute Reset',
+                    cancelButtonText: 'Cancel',
+                    preConfirm: (val) => {
+                        if ((val || '').trim() !== 'CONFIRM RESET') {
+                            Swal.showValidationMessage('Please type exact phrase: CONFIRM RESET');
+                            return false;
+                        }
+                        return val.trim();
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        document.getElementById('resetConfirmPhraseInput').value = result.value;
+                        Swal.fire({
+                            title: 'Resetting Selected Data...',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            showConfirmButton: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                                resetForm.submit();
+                            }
+                        });
+                    }
+                });
             });
         }
     });
