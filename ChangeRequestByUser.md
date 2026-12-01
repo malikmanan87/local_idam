@@ -166,6 +166,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-37** | Pembuangan Butang *Guide* Pendua di *All Specimens* & Penambahan *Operations Guide* di *Maintenance Mode* | `app/Views/tables/all_list.php`, `app/Views/admin/settings.php` | **SELESAI** | `510dc0a` |
 | **RBM-38** | Penambahbaikan UI *Maintenance Mode* (*Live Preview*, *Quick Presets*, Pengesahan, & *Check Availability*) | `app/Views/admin/settings.php`, `app/Views/errors/html/production_maintenance.php` | **SELESAI** | `448b2f0` |
 | **RBM-39** | Penambahan Modul Lengkap *Maintenance Mode* (*Schedule*, *Force Logout*, *Announcement*, *Audit Log*, *System Health*) — Akses Admin Sahaja | `SystemSettingsService.php`, `AdminController.php`, `RoleFilter.php`, `ReportController.php`, `Routes.php`, `settings.php`, `page_layout.php`, `production_maintenance.php` | **SELESAI** | `e5218c1` |
+| **RBM-40** | Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance* & Pengelogan Semua Operasi Sistem | `AuditTrailService.php`, `audit_trail.php`, `AdminController.php`, `SpecimenController.php`, `RoleController.php`, `UserController.php`, `SessionController.php`, `MaintenanceController.php`, `Routes.php`, `page_layout.php` | **SELESAI** | `b44edaf` |
 
 ---
 
@@ -539,6 +540,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [RoleFilter.php](file:///c:/xampp/htdocs/idam/app/Filters/RoleFilter.php) & [ReportController.php](file:///c:/xampp/htdocs/idam/app/Controllers/ReportController.php): menguatkuasakan sekatan *Admin-only* bagi mod manual dan berjadual, sokongan *Force Logout*, dan menghantar `eta` ke [production_maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/errors/html/production_maintenance.php).
   * Mengemaskini [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah *banner* amaran awal (≤60 minit sebelum jadual mula), *Global Announcement Banner*, dan 4 tab pengurusan lengkap.
 * **Commit**: `e5218c1`
+
+### RBM-40: Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance*
+* **Tujuan**: Menyediakan jejak audit berpusat untuk semua operasi sistem (pendaftaran & pembatalan sampel, pelupusan, pengurusan pengguna, penyelenggaraan peralatan, log masuk/keluar, dan tetapan sistem) sambil mengekalkan jejak audit separa sedia ada.
+* **Tindakan**:
+  * Mencipta [AuditTrailService.php](file:///c:/xampp/htdocs/idam/app/Libraries/AuditTrailService.php) (`system_audit_logs`, auto-cipta jadual jika belum wujud) dan paparan [audit_trail.php](file:///c:/xampp/htdocs/idam/app/Views/admin/audit_trail.php) dengan penapis modul/tarikh, DataTables *server-side*, dan modal *Operations Guide* piawai.
+  * Menambah pautan **Audit Trail Log** di bawah menu **Maintenance** dalam [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php) serta laluan `admin/audit-trail` & `admin/audit-trail/ajax` dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php) (Role 2 & 3).
+  * Menambah panggilan `AuditTrailService::log()` dalam [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php), [RoleController.php](file:///c:/xampp/htdocs/idam/app/Controllers/RoleController.php), [UserController.php](file:///c:/xampp/htdocs/idam/app/Controllers/UserController.php), [SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php), [MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php), dan [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php).
+* **Commit**: `b44edaf`
 
 ---
 
