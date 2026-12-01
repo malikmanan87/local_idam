@@ -163,6 +163,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-34** | Penambahan Modal *Centralized Reports Guide* & Butang Manual *Operations Guide* | `app/Views/tables/combined_report.php` | **SELESAI** | `2f14962`, `0b9dbfb` |
 | **RBM-35** | Penyeragaman *Style* Semua Modal Panduan (*Guide / Welcome Modals*) Across Semua Menu | `dashboard.php`, `bulk_registration.php`, `disposal_list.php`, `combined_report.php`, `maintenance.php`, `report_dispose.php`, `role.php` | **SELESAI** | `c3f7181` |
 | **RBM-36** | Penyeragaman Kedudukan Butang *Operations Guide* di Header Semua Menu yang Mempunyai Panduan | `dashboard.php`, `all_list.php`, `combined_report.php`, `report_dispose.php`, `role.php` | **SELESAI** | `f1777c3` |
+| **RBM-37** | Pembuangan Butang *Guide* Pendua di *All Specimens* & Penambahan *Operations Guide* di *Maintenance Mode* | `app/Views/tables/all_list.php`, `app/Views/admin/settings.php` | **SELESAI** | `510dc0a` |
 
 ---
 
@@ -513,6 +514,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php) (`#btnShowDashboardGuide`), [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) (`#btnShowStorageGuide`), [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php) (`#btnShowReportsGuide`), [report_dispose.php](file:///c:/xampp/htdocs/idam/app/Views/tables/report_dispose.php) (`#btnShowDisposalReportGuide`), dan [role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php) (`#btnShowRoleGuide`).
   * `bulk_registration.php`, `disposal_list.php`, dan `maintenance.php` sudah menggunakan susunan header yang sama.
 * **Commit**: `f1777c3`
+
+### RBM-37: Pembuangan Butang *Guide* Pendua di *All Specimens* & Penambahan *Operations Guide* di *Maintenance Mode*
+* **Tujuan**: Membuang butang *Guide* lama yang bertindih di bar penapis *All Specimens* dan menambah butang serta modal **Operations Guide** piawai pada menu **Maintenance Mode**.
+* **Tindakan**:
+  * Mengemaskini [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php): membuang butang `<button ... id="btnShowStorageGuide" title="View Storage Matrix Guide">Guide</button>` di bar kategori supaya hanya butang **`Operations Guide`** di header atas kanan kekal aktif.
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah butang **`Operations Guide`** (`#btnShowMaintenanceModeGuide`) di header atas kanan serta fungsi `showMaintenanceModeGuide()` dengan gaya modal piawai (`520px`, `Got It`, `sessionStorage` `maintenance_mode_guide_shown`).
+* **Commit**: `510dc0a`
 
 ---
 
