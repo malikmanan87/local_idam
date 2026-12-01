@@ -169,7 +169,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-40** | Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance* & Pengelogan Semua Operasi Sistem | `AuditTrailService.php`, `audit_trail.php`, `AdminController.php`, `SpecimenController.php`, `RoleController.php`, `UserController.php`, `SessionController.php`, `MaintenanceController.php`, `Routes.php`, `page_layout.php` | **SELESAI** | `b44edaf` |
 | **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
 | **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
-| **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b` |
+| **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b`, `f659eb8` |
 | **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a`, `d1532c8`, `4fac8f0` |
 
 ---
@@ -571,10 +571,10 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 ### RBM-43: Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup*
 * **Tujuan**: Membolehkan Admin memulihkan semula pangkalan data daripada senarai fail *backup* `.sql` dalam `writable/backups/` sekiranya berlaku sebarang masalah selepas *reset*.
 * **Tindakan**:
-  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `listBackups()` dan `restoreSqlBackup()` dengan pengesahan nama fail ketat serta pelaksanaan SQL baris demi baris.
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `listBackups()` dan `restoreSqlBackup()` dengan pengesahan nama fail ketat, *fast-path* `mysql` CLI *streaming* (`.sql` & `.sql.gz`), serta sandaran pelaksanaan SQL baris demi baris.
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah `admin/restoreBackup` (khusus **Role 3**, **Maintenance Mode aktif**, serta pengesahan frasa **`CONFIRM RESTORE`**) dan log audit `DATABASE_RESTORED`.
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah jadual **Available Backups & Emergency Restore** (butang **Download** & **Restore** dengan dialog pengesahan `CONFIRM RESTORE`).
-* **Commit**: `170743b`
+* **Commit**: `170743b`, `f659eb8`
 
 ### RBM-44: Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* (Atasi *504 Gateway Time-out*)
 * **Tujuan**: Mengelakkan ralat *504 Gateway Time-out* dan penggunaan memori tinggi semasa menjana atau memuat turun fail `.sql` *backup* bersaiz besar di pelayan langsung.
