@@ -109,6 +109,7 @@ $routes->post('admin/saveAnnouncement', 'AdminController::saveAnnouncement', ['f
 $routes->post('admin/backupDatabase', 'AdminController::backupDatabase', ['filter' => 'role:3']);
 $routes->get('admin/downloadBackup/(:segment)', 'AdminController::downloadBackup/$1', ['filter' => 'role:3']);
 $routes->post('admin/executeDataReset', 'AdminController::executeDataReset', ['filter' => 'role:3']);
+$routes->post('admin/restoreBackup', 'AdminController::restoreBackup', ['filter' => 'role:3']);
 
 // Laluan untuk Audit Trail Log berpusat (Role 2 & 3)
 $routes->get('admin/audit-trail', 'AdminController::auditTrail', ['filter' => 'role:2,3']);

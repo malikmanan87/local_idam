@@ -369,4 +369,47 @@ class AdminController extends BaseController
         return redirect()->to(base_url('admin/settings#tab-reset'))
             ->with('success', 'Conditional Data Reset completed safely. ' . $summary);
     }
+
+    /**
+     * Memulihkan pangkalan data daripada fail backup .sql (Syarat: Role 3 + Maintenance Mode ON + CONFIRM RESTORE)
+     */
+    public function restoreBackup()
+    {
+        if ((int)session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Unauthorized operation attempted.');
+        }
+
+        $db = \Config\Database::connect();
+        $resetState = SystemSettingsService::getDataResetState($db);
+
+        if (!$resetState['allow_reset']) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Data Reset & Restore module is disabled via .env.');
+        }
+        if (!$resetState['maintenance_active']) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Precondition failed: Maintenance Mode must be ACTIVE before restoring a backup.');
+        }
+
+        $confirmPhrase = trim((string)$this->request->getPost('confirm_phrase'));
+        if ($confirmPhrase !== 'CONFIRM RESTORE') {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Confirmation phrase mismatch. Database restore aborted.');
+        }
+
+        $filename = trim((string)$this->request->getPost('backup_file'));
+
+        try {
+            $result = SystemSettingsService::restoreSqlBackup($db, $filename);
+
+            $actor  = session()->get('username') ?: (session()->get('email') ?: 'Admin');
+            $userId = session()->get('user_id') ? (int)session()->get('user_id') : null;
+            $msg    = "Restored database from {$result['filename']} ({$result['statements']} SQL statements executed)";
+
+            SystemSettingsService::logAudit($db, 'DATABASE_RESTORED', $msg, $actor, $userId);
+            AuditTrailService::log('SYSTEM', 'DATABASE_RESTORED', $msg, $result['filename']);
+
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('success', $msg);
+        } catch (\Throwable $e) {
+            log_message('error', 'restoreBackup failed: ' . $e->getMessage());
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Restore failed: ' . $e->getMessage());
+        }
+    }
 }

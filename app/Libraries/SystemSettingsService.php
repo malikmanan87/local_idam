@@ -271,12 +271,99 @@ class SystemSettingsService
             'backup_at'           => $backupAt,
             'backup_file'         => $backupFile,
             'can_execute_reset'   => ($allowReset && $state['is_active'] && $backupValid),
+            'backups'             => self::listBackups(),
             'counts'              => [
                 'specimens'              => $safeCount('specimens'),
                 'system_audit_logs'      => $safeCount('system_audit_logs'),
                 'maintenance_audit_logs' => $safeCount('maintenance_audit_logs'),
                 'log_files'              => count($logFiles),
             ],
+        ];
+    }
+
+    /**
+     * List available .sql backup files in writable/backups/ sorted newest first.
+     */
+    public static function listBackups(): array
+    {
+        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
+        if (!is_dir($backupDir)) {
+            return [];
+        }
+
+        $files = glob($backupDir . 'idam_backup_*.sql') ?: [];
+        usort($files, static fn ($a, $b) => filemtime($b) <=> filemtime($a));
+
+        $list = [];
+        foreach ($files as $path) {
+            $name = basename($path);
+            if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $name)) {
+                continue;
+            }
+            $list[] = [
+                'filename'   => $name,
+                'size_kb'    => round(filesize($path) / 1024, 1),
+                'created_at' => date('d M Y, H:i:s', filemtime($path)),
+            ];
+        }
+
+        return $list;
+    }
+
+    /**
+     * Restore database from a validated backup file in writable/backups/.
+     */
+    public static function restoreSqlBackup(BaseConnection $db, string $filename): array
+    {
+        $safeName = basename(trim($filename));
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {
+            throw new \InvalidArgumentException('Invalid backup filename.');
+        }
+
+        $filepath = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        if (!is_file($filepath)) {
+            throw new \RuntimeException('Backup file not found on server.');
+        }
+
+        $handle = fopen($filepath, 'rb');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to read backup file.');
+        }
+
+        $executed = 0;
+        $buffer   = '';
+
+        $db->query('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            while (($line = fgets($handle)) !== false) {
+                $trimmed = trim($line);
+                if ($trimmed === '' || str_starts_with($trimmed, '--')) {
+                    continue;
+                }
+
+                $buffer .= $line;
+                if (str_ends_with(rtrim($trimmed), ';')) {
+                    $sql = trim($buffer);
+                    $buffer = '';
+                    if ($sql !== '') {
+                        $db->query($sql);
+                        $executed++;
+                    }
+                }
+            }
+
+            if (trim($buffer) !== '') {
+                $db->query(trim($buffer));
+                $executed++;
+            }
+        } finally {
+            fclose($handle);
+            $db->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        return [
+            'filename'   => $safeName,
+            'statements' => $executed,
         ];
     }
 }

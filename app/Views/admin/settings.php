@@ -536,6 +536,62 @@
                                         </button>
                                     </div>
                                 </form>
+
+                                <!-- Step 3: Available Backup Files & Emergency Restore -->
+                                <hr class="my-4">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <div>
+                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Available Backups &amp; Emergency Restore</div>
+                                        <div class="small text-muted">Restore the database from any snapshot in <code>writable/backups/</code> if anything goes wrong (requires Maintenance Mode ACTIVE).</div>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle mb-0 small">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Backup File</th>
+                                                <th style="width: 170px;">Created At</th>
+                                                <th style="width: 100px;">Size</th>
+                                                <th style="width: 190px;">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php $backups = $rs['backups'] ?? []; ?>
+                                            <?php if (!empty($backups)): ?>
+                                                <?php foreach ($backups as $bk): ?>
+                                                    <tr>
+                                                        <td class="font-monospace fw-semibold"><?= esc($bk['filename']) ?></td>
+                                                        <td><?= esc($bk['created_at']) ?></td>
+                                                        <td><?= esc($bk['size_kb']) ?> KB</td>
+                                                        <td>
+                                                            <div class="d-flex gap-1">
+                                                                <a href="<?= base_url('admin/downloadBackup/' . urlencode($bk['filename'])) ?>" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                                                    <i class="fa-solid fa-download me-1"></i>Download
+                                                                </a>
+                                                                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-restore-backup"
+                                                                    data-filename="<?= esc($bk['filename'], 'attr') ?>"
+                                                                    <?= empty($rs['maintenance_active']) ? 'disabled title="Enable Maintenance Mode first"' : '' ?>>
+                                                                    <i class="fa-solid fa-rotate-left me-1"></i>Restore
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php else: ?>
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-muted py-3">No backup snapshots found in <code>writable/backups/</code> yet.</td>
+                                                </tr>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <form action="<?= base_url('admin/restoreBackup') ?>" method="POST" id="restoreBackupForm" class="d-none">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="backup_file" id="restoreBackupFileInput" value="">
+                                    <input type="hidden" name="confirm_phrase" id="restoreConfirmPhraseInput" value="">
+                                </form>
                             <?php endif; ?>
                         </div>
 
@@ -799,6 +855,50 @@
                 });
             });
         }
+
+        // Step 3: Emergency Restore from Backup Snapshot
+        const restoreForm = document.getElementById('restoreBackupForm');
+        document.querySelectorAll('.btn-restore-backup').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const filename = this.getAttribute('data-filename');
+                if (!filename || !restoreForm) return;
+
+                Swal.fire({
+                    title: 'Restore Database Backup?',
+                    html: `<div class="small text-muted mb-2">This will overwrite current database tables with snapshot <code>${filename}</code>. Type <b>CONFIRM RESTORE</b> to proceed:</div>`,
+                    input: 'text',
+                    inputPlaceholder: 'CONFIRM RESTORE',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Restore Now',
+                    cancelButtonText: 'Cancel',
+                    preConfirm: (val) => {
+                        if ((val || '').trim() !== 'CONFIRM RESTORE') {
+                            Swal.showValidationMessage('Please type exact phrase: CONFIRM RESTORE');
+                            return false;
+                        }
+                        return val.trim();
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        document.getElementById('restoreBackupFileInput').value = filename;
+                        document.getElementById('restoreConfirmPhraseInput').value = result.value;
+                        Swal.fire({
+                            title: 'Restoring Database...',
+                            text: 'Please wait while SQL statements are executed.',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            showConfirmButton: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                                restoreForm.submit();
+                            }
+                        });
+                    }
+                });
+            });
+        });
     });
 </script>
 
