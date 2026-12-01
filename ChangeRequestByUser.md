@@ -159,6 +159,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-30** | Kemaskini Modal *Disposal Operations Guide* dengan Panduan Tab Kategori & Butang Manual | `app/Views/forms/disposal_list.php` | **SELESAI** | `0d01dec` |
 | **RBM-31** | Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual | `app/Views/tables/maintenance.php` | **SELESAI** | `d2a9c46` |
 | **RBM-32** | Penyeragaman Saiz Butang & Input *Storage Date Selection* dengan *Unit Workspace* | `app/Views/forms/bulk_registration.php` | **SELESAI** | `d229bc0` |
+| **RBM-33** | Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `fa73c9d` |
 
 ---
 
@@ -483,6 +484,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php): membuang kelas pengecil `btn-sm`, `input-group-sm`, dan `form-control-sm` pada panel *Storage Date Selection* supaya menggunakan saiz butang dan input standard Bootstrap yang sama tinggi dan jelas.
 * **Commit**: `d229bc0`
+
+### RBM-33: Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`)
+* **Tujuan**: Memaparkan 10 rekod secara lalai (*default*) pada tab *Workspace Registry History (Last 48 Hours)* di menu *New Entry*.
+* **Tindakan**:
+  * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php) (`#historyLogTable`): menukar `pageLength: 5` kepada `pageLength: 10` dan `lengthMenu: [10, 25, 50, 100]`.
+* **Commit**: `fa73c9d`
 
 ---
 
