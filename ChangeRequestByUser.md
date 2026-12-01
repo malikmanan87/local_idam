@@ -152,7 +152,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-23** | Amaran Baki Sampel Aktif di Maintenance & Pengekalan Kotak Berisi Sampel di All List | `MaintenanceController.php`, `maintenance.php`, `SpecimenController.php`, `all_list.php` | **SELESAI** | `8abc9f0` |
 | **RBM-24** | Penapisan Carta *Specimens by Storage* di Dashboard kepada Storan Aktif Sahaja | `app/Controllers/DashboardController.php` | **SELESAI** | `b16c0db` |
 | **RBM-25** | Penyelarasan & Pembersihan Kod Halaman Dashboard dengan Sistem Semasa | `DashboardController.php`, `dashboard.php` | **SELESAI** | `713ae00`, `d4877bc`, `b741e15` |
-| **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja & Kemaskini Modal Panduan | `SpecimenController.php`, `all_list.php` | **SELESAI** | `b741e15`, `4e8781d` |
+| **RBM-26** | Penapisan Jadual *List & Containers* (`all_list`) kepada Status Active & Disposed Sahaja & Kemaskini Modal Panduan | `SpecimenController.php`, `all_list.php` | **SELESAI** | `b741e15`, `4e8781d`, `da5d94f` |
 | **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
 | **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
 | **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268`, `7a3cd84` |
@@ -432,8 +432,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tujuan**: Memastikan jadual senarai spesimen di menu *List & Containers* (`/specimen/all_list`) tidak lagi memaparkan rekod berstatus `Inactive` / `Cancelled` (`status = 0`), dan hanya memaparkan spesimen berstatus **Active (`1`)** serta **Disposed (`2`)** sahaja.
 * **Tindakan**:
   * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`allSpecimensAjax()`) dengan menukar `->whereIn('s.status', [0, 1, 2])` kepada `->whereIn('s.status', [self::STATUS_ACTIVE, self::STATUS_DISPOSED])`.
-  * Mengemaskini modal *Storage Matrix & List Guide* dalam [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) (`showStorageMatrixGuide()`) supaya menerangkan skop jadual (*Active & Disposed* sahaja), petunjuk kotak *Under Maintenance*/*Inactive* yang masih menyimpan sampel aktif, penapis kategori, serta semakan kod bar & koordinat slot.
-* **Commit**: `b741e15`, `4e8781d`
+  * Mengemaskini modal *Storage Matrix & List Guide* dalam [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) (`showStorageMatrixGuide()`) kepada susun atur padat dengan petunjuk warna 5 kategori (termasuk *Custom Days*), skop jadual (*Active & Disposed* sahaja), petunjuk kotak *Under Maintenance*/*Inactive*, penapis kategori, serta semakan kod bar & koordinat slot.
+* **Commit**: `b741e15`, `4e8781d`, `da5d94f`
 
 ### RBM-27: Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* (`/maintenance`)
 * **Tujuan**: Memudahkan pentadbir memilih kesemua 7 hari (*Sunday* hingga *Saturday*) secara serentak tanpa perlu menanda kotak semak satu persatu apabila menambah kotak kontena baharu.
