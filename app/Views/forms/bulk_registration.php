@@ -552,8 +552,8 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     $(document).ready(function() {
         recentDataTableInstance = $('#historyLogTable').DataTable({
             responsive: true,
-            pageLength: 5,
-            lengthMenu: [5, 10, 25],
+            pageLength: 10,
+            lengthMenu: [10, 25, 50, 100],
             order: [
                 [0, 'asc']
             ],
