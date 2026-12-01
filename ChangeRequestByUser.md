@@ -170,7 +170,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
 | **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
 | **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b` |
-| **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php` | **SELESAI** | `7e0ee17` |
+| **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a` |
 
 ---
 
@@ -579,9 +579,9 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 ### RBM-44: Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* (Atasi *504 Gateway Time-out*)
 * **Tujuan**: Mengelakkan ralat *504 Gateway Time-out* dan penggunaan memori tinggi semasa menjana atau memuat turun fail `.sql` *backup* bersaiz besar di pelayan langsung.
 * **Tindakan**:
-  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `@set_time_limit(0)` / `memory_limit 512M`, membaca jadual secara berperingkat (*chunk* `1000` baris), dan menggunakan `mysqli::real_escape_string()` secara langsung untuk prestasi pantas.
-  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php): menukar `downloadBackup()` daripada muat naik ke memori kepada *streaming* terus menggunakan `readfile()` selepas mengosongkan *output buffer*.
-* **Commit**: `7e0ee17`
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `@set_time_limit(0)` / `memory_limit 512M`, menggunakan `MYSQLI_USE_RESULT` *unbuffered streaming* baris demi baris (tanpa `OFFSET` perlahan), dan `mysqli::real_escape_string()`.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): memanggil `session_write_close()` sebelum menjana/muat turun *backup*, menggunakan `readfile()` terus, serta memaparkan status ralat HTTP sebenar jika berlaku kegagalan.
+* **Commit**: `7e0ee17`, `846220a`
 
 ---
 
