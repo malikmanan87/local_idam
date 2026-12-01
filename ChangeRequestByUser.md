@@ -171,7 +171,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
 | **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b`, `f659eb8` |
 | **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a`, `d1532c8`, `4fac8f0` |
-| **RBM-45** | Penukaran Lokasi Fail *SQL Backup* ke `public/backups/` untuk Muat Turun Terus & Butang Padam | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php`, `.gitignore` | **SELESAI** | `55eb23f` |
+| **RBM-45** | Penukaran Lokasi Fail *SQL Backup* ke `public/backups/` untuk Muat Turun Terus & Butang Padam | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php`, `.gitignore` | **SELESAI** | `55eb23f`, `d48c543` |
 
 ---
 
@@ -590,7 +590,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menukar lokasi simpanan ke `public/backups/` (`FCPATH`), menambah `index.html` kosong serta token rawak 8 aksara (`idam_backup_YYYYMMDD_HHMMSS_<token>.sql.gz`) supaya URL tidak boleh diteka.
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php), [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php), dan [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): pautan **`Download`** kini menghala terus ke `backups/<filename>`, serta menambah fungsi & butang **Delete** (`admin/deleteBackup`) untuk memadam fail *backup* selepas dimuat turun.
   * Mengemaskini [.gitignore](file:///c:/xampp/htdocs/idam/.gitignore): mengecualikan `public/backups/*.sql` dan `public/backups/*.sql.gz` daripada Git.
-* **Commit**: `55eb23f`
+* **Commit**: `55eb23f`, `d48c543`
 
 ---
 
