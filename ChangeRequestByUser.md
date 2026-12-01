@@ -169,6 +169,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-40** | Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance* & Pengelogan Semua Operasi Sistem | `AuditTrailService.php`, `audit_trail.php`, `AdminController.php`, `SpecimenController.php`, `RoleController.php`, `UserController.php`, `SessionController.php`, `MaintenanceController.php`, `Routes.php`, `page_layout.php` | **SELESAI** | `b44edaf` |
 | **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
 | **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
+| **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b` |
 
 ---
 
@@ -565,6 +566,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah laluan `admin/backupDatabase`, `admin/downloadBackup/(:segment)`, dan `admin/executeDataReset` dengan pengesahan **Role 3**, **Maintenance Mode aktif**, **Full Backup ≤ 30 minit**, **frasa `CONFIRM RESET`**, serta suis `.env` (`app.allowDataReset`).
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah tab **Data Reset** dengan senarai semak prasyarat, butang muat turun *backup*, pilihan jadual & paparan kiraan baris, serta dialog pengesahan menaip `CONFIRM RESET`.
 * **Commit**: `8d826d7`
+
+### RBM-43: Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup*
+* **Tujuan**: Membolehkan Admin memulihkan semula pangkalan data daripada senarai fail *backup* `.sql` dalam `writable/backups/` sekiranya berlaku sebarang masalah selepas *reset*.
+* **Tindakan**:
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `listBackups()` dan `restoreSqlBackup()` dengan pengesahan nama fail ketat serta pelaksanaan SQL baris demi baris.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah `admin/restoreBackup` (khusus **Role 3**, **Maintenance Mode aktif**, serta pengesahan frasa **`CONFIRM RESTORE`**) dan log audit `DATABASE_RESTORED`.
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah jadual **Available Backups & Emergency Restore** (butang **Download** & **Restore** dengan dialog pengesahan `CONFIRM RESTORE`).
+* **Commit**: `170743b`
 
 ---
 
