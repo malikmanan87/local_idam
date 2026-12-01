@@ -160,6 +160,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-31** | Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual | `app/Views/tables/maintenance.php` | **SELESAI** | `d2a9c46` |
 | **RBM-32** | Penyeragaman Saiz Butang & Input *Storage Date Selection* dengan *Unit Workspace* | `app/Views/forms/bulk_registration.php` | **SELESAI** | `d229bc0` |
 | **RBM-33** | Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `fa73c9d` |
+| **RBM-34** | Penambahan Modal *Centralized Reports Guide* & Butang Manual *Operations Guide* | `app/Views/tables/combined_report.php` | **SELESAI** | `2f14962` |
 
 ---
 
@@ -490,6 +491,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php) (`#historyLogTable`): menukar `pageLength: 5` kepada `pageLength: 10` dan `lengthMenu: [10, 25, 50, 100]`.
 * **Commit**: `fa73c9d`
+
+### RBM-34: Penambahan Modal *Centralized Reports Guide* & Butang Manual *Operations Guide*
+* **Tujuan**: Menyediakan panduan operasi interaktif bagi menu *Centralized Reports* supaya pengguna memahami fungsi 3 tab laporan, penapisan skop unit/tarikh, serta eksport Excel & cetakan.
+* **Tindakan**:
+  * Mengemaskini [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php): menambah butang **`Operations Guide`** (`#btnShowReportsGuide`) di bahagian header, fungsi `showReportsOperationsGuide()` menggunakan SweetAlert2, serta paparan automatik sekali setiap sesi melalui `sessionStorage` (`reports_guide_shown`).
+* **Commit**: `2f14962`
 
 ---
 
