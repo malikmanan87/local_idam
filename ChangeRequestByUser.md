@@ -161,6 +161,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-32** | Penyeragaman Saiz Butang & Input *Storage Date Selection* dengan *Unit Workspace* | `app/Views/forms/bulk_registration.php` | **SELESAI** | `d229bc0` |
 | **RBM-33** | Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `fa73c9d` |
 | **RBM-34** | Penambahan Modal *Centralized Reports Guide* & Butang Manual *Operations Guide* | `app/Views/tables/combined_report.php` | **SELESAI** | `2f14962`, `0b9dbfb` |
+| **RBM-35** | Penyeragaman *Style* Semua Modal Panduan (*Guide / Welcome Modals*) Across Semua Menu | `dashboard.php`, `bulk_registration.php`, `disposal_list.php`, `combined_report.php`, `maintenance.php`, `report_dispose.php`, `role.php` | **SELESAI** | `c3f7181` |
 
 ---
 
@@ -497,6 +498,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php): menambah butang **`Operations Guide`** (`#btnShowReportsGuide`) di bahagian header, fungsi `showReportsOperationsGuide()` menggunakan SweetAlert2, serta paparan automatik sekali setiap sesi melalui `sessionStorage` (`reports_guide_shown`).
 * **Commit**: `2f14962`, `0b9dbfb`
+
+### RBM-35: Penyeragaman *Style* Semua Modal Panduan (*Guide / Welcome Modals*)
+* **Tujuan**: Menyeragamkan rupa bentuk, saiz, tipografi, dan butang pengesahan bagi kesemua 8 modal panduan di seluruh sistem supaya konsisten.
+* **Tindakan**:
+  * Menyeragamkan semua modal kepada piawai: tajuk kiri dengan garis bawah (`text-start fs-5 fw-bold text-dark border-bottom pb-2`), lebar `520px`, isi `text-start p-2 text-secondary` (`font-size: 0.9rem; line-height: 1.45;`), `customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }`, dan butang `Got It` (`#0d6efd`).
+  * Fail dikemaskini: [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php), [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php), [disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php), [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php), [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php), [report_dispose.php](file:///c:/xampp/htdocs/idam/app/Views/tables/report_dispose.php), dan [role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php) (`all_list.php` sudah mematuhi piawai ini).
+* **Commit**: `c3f7181`
 
 ---
 
