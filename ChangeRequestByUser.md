@@ -164,6 +164,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-35** | Penyeragaman *Style* Semua Modal Panduan (*Guide / Welcome Modals*) Across Semua Menu | `dashboard.php`, `bulk_registration.php`, `disposal_list.php`, `combined_report.php`, `maintenance.php`, `report_dispose.php`, `role.php` | **SELESAI** | `c3f7181` |
 | **RBM-36** | Penyeragaman Kedudukan Butang *Operations Guide* di Header Semua Menu yang Mempunyai Panduan | `dashboard.php`, `all_list.php`, `combined_report.php`, `report_dispose.php`, `role.php` | **SELESAI** | `f1777c3` |
 | **RBM-37** | Pembuangan Butang *Guide* Pendua di *All Specimens* & Penambahan *Operations Guide* di *Maintenance Mode* | `app/Views/tables/all_list.php`, `app/Views/admin/settings.php` | **SELESAI** | `510dc0a` |
+| **RBM-38** | Penambahbaikan UI *Maintenance Mode* (*Live Preview*, *Quick Presets*, Pengesahan, & *Check Availability*) | `app/Views/admin/settings.php`, `app/Views/errors/html/production_maintenance.php` | **SELESAI** | `448b2f0` |
 
 ---
 
@@ -521,6 +522,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php): membuang butang `<button ... id="btnShowStorageGuide" title="View Storage Matrix Guide">Guide</button>` di bar kategori supaya hanya butang **`Operations Guide`** di header atas kanan kekal aktif.
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah butang **`Operations Guide`** (`#btnShowMaintenanceModeGuide`) di header atas kanan serta fungsi `showMaintenanceModeGuide()` dengan gaya modal piawai (`520px`, `Got It`, `sessionStorage` `maintenance_mode_guide_shown`).
 * **Commit**: `510dc0a`
+
+### RBM-38: Penambahbaikan UI *Maintenance Mode* (*Live Preview*, *Quick Presets*, Pengesahan, & *Check Availability*)
+* **Tujuan**: Memudahkan pentadbir mengurus *Maintenance Mode* dengan pratonton langsung, templat mesej pantas, pengesahan keselamatan sebelum pengaktifan, serta butang semakan semula untuk pengguna.
+* **Tindakan**:
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah panel **Live Lockout Page Preview** di sebelah kanan borang, butang *preset* (**Server Update**, **DB Maintenance**, **Emergency Fix**), dan dialog pengesahan SweetAlert2 sebelum mengaktifkan *Maintenance Mode*.
+  * Mengemaskini [production_maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/errors/html/production_maintenance.php): menambah butang **`Check Availability`** (`window.location.reload()`) bagi memudahkan pengguna menyemak semula status sistem.
+* **Commit**: `448b2f0`
 
 ---
 
