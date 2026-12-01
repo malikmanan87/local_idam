@@ -33,6 +33,11 @@
     </div>
     
     <p>Access for <b>User</b> and <b>Super User</b> roles is temporarily disabled until the operation is complete. Thank you for your cooperation.</p>
+    <div style="text-align: center; margin-top: 20px;">
+        <button type="button" onclick="window.location.reload()" style="background: #ffc107; color: #1a1a1a; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px;">
+            <i class="fa-solid fa-rotate-right" style="margin-right: 6px;"></i>Check Availability
+        </button>
+    </div>
     <hr>
     <p style="font-size: 13px; color: #888; text-align: center;">&copy; <?= date('Y') ?> Hospital Sultan Zainal Abidin (HoSZA)</p>
 </article>

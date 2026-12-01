@@ -72,8 +72,8 @@
                     <div class="tab-content" id="settingsTabsContent">
                         <div class="tab-pane fade show active" id="tab-maintenance" role="tabpanel" aria-labelledby="tab-maintenance-btn">
                             
-                            <div class="row">
-                                <div class="col-lg-8 col-xl-7">
+                            <div class="row g-4">
+                                <div class="col-lg-7 col-xl-7">
                                     <form action="<?= base_url('admin/saveSettings') ?>" method="POST" id="maintenanceForm">
                                         <?= csrf_field() ?>
 
@@ -94,10 +94,26 @@
                                         </div>
 
                                         <div class="mb-4">
-                                            <label class="form-label small fw-bold text-secondary mb-2">
-                                                <i class="fa-solid fa-pen-to-square me-1"></i>Custom Maintenance Reason Statement
-                                            </label>
-                                            <textarea name="maintenance_reason" class="form-control rounded-3 p-3 text-dark font-monospace" rows="3"
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                                <label class="form-label small fw-bold text-secondary mb-0">
+                                                    <i class="fa-solid fa-pen-to-square me-1"></i>Custom Maintenance Reason Statement
+                                                </label>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-reason-preset" style="font-size: 0.75rem;"
+                                                        data-preset="Scheduled system upgrade and performance optimization is currently underway. Normal operations will resume shortly.">
+                                                        Server Update
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-reason-preset" style="font-size: 0.75rem;"
+                                                        data-preset="Routine database backup and indexing maintenance is in progress. Thank you for your patience.">
+                                                        DB Maintenance
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-reason-preset" style="font-size: 0.75rem;"
+                                                        data-preset="Emergency system hotfix deployment is currently in progress. Please check back in a few minutes.">
+                                                        Emergency Fix
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <textarea name="maintenance_reason" id="maintenanceReasonInput" class="form-control rounded-3 p-3 text-dark font-monospace" rows="3"
                                                 placeholder="Enter planned maintenance statement message for staff visibility..."
                                                 style="font-size: 0.9rem; border-color: #ced4da;"><?= esc($current_reason ?? '') ?></textarea>
                                             <div class="form-text text-muted small mt-1">This text will be dynamically injected into the dark template viewed by standard users during runtime lockouts.</div>
@@ -109,6 +125,33 @@
                                             </button>
                                         </div>
                                     </form>
+                                </div>
+
+                                <div class="col-lg-5 col-xl-5">
+                                    <div class="small fw-bold text-secondary mb-2">
+                                        <i class="fa-solid fa-eye me-1 text-primary"></i>Live Lockout Page Preview
+                                    </div>
+                                    <div class="rounded-3 p-4 text-white shadow-sm" style="background: #2d2d2d; border-top: 4px solid #ffc107;">
+                                        <div class="text-center mb-2">
+                                            <i class="fa-solid fa-screwdriver-wrench text-warning fa-2x"></i>
+                                        </div>
+                                        <div class="text-center mb-2">
+                                            <span class="badge" id="previewStatusBadge" style="background: <?= (isset($maintenance_active) && (int)$maintenance_active === 1) ? '#dc3545' : '#6c757d' ?>; letter-spacing: 1px;">
+                                                <?= (isset($maintenance_active) && (int)$maintenance_active === 1) ? 'SYSTEM LOCKDOWN' : 'PREVIEW (INACTIVE)' ?>
+                                            </span>
+                                        </div>
+                                        <h5 class="fw-bold text-warning text-center mb-2">Maintenance Mode Active</h5>
+                                        <p class="small mb-2" style="color: #ccc; font-size: 0.8rem;">
+                                            The i-DAM system is currently being updated by the Hospital Administrator for matrix optimization purposes.
+                                        </p>
+                                        <div class="p-3 rounded-end mb-2 fst-italic" style="background: #1e1e1e; border-left: 4px solid #00bcd4; color: #e0e0e0; font-size: 0.82rem;">
+                                            <i class="fa-solid fa-quote-left me-1" style="color: #00bcd4;"></i>
+                                            <span id="previewReasonText"><?= esc(!empty($current_reason) ? $current_reason : 'Enter a maintenance reason statement to preview it here...') ?></span>
+                                        </div>
+                                        <div class="text-center pt-2 border-top border-secondary" style="font-size: 0.75rem; color: #999;">
+                                            &copy; <?= date('Y') ?> Hospital Sultan Zainal Abidin (HoSZA)
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -165,6 +208,39 @@
             });
         }
 
+        const reasonInput = document.getElementById('maintenanceReasonInput');
+        const previewReasonText = document.getElementById('previewReasonText');
+        const modeSwitch = document.getElementById('maintenanceModeSwitch');
+        const previewStatusBadge = document.getElementById('previewStatusBadge');
+
+        if (reasonInput && previewReasonText) {
+            reasonInput.addEventListener('input', function() {
+                const val = this.value.trim();
+                previewReasonText.textContent = val || 'Enter a maintenance reason statement to preview it here...';
+            });
+        }
+
+        if (modeSwitch && previewStatusBadge) {
+            modeSwitch.addEventListener('change', function() {
+                if (this.checked) {
+                    previewStatusBadge.textContent = 'SYSTEM LOCKDOWN';
+                    previewStatusBadge.style.background = '#dc3545';
+                } else {
+                    previewStatusBadge.textContent = 'PREVIEW (INACTIVE)';
+                    previewStatusBadge.style.background = '#6c757d';
+                }
+            });
+        }
+
+        document.querySelectorAll('.btn-reason-preset').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (reasonInput) {
+                    reasonInput.value = this.getAttribute('data-preset') || '';
+                    reasonInput.dispatchEvent(new Event('input'));
+                }
+            });
+        });
+
         const form = document.getElementById('maintenanceForm');
 
         if (form) {
@@ -175,21 +251,40 @@
 
                     const isSwitchChecked = document.getElementById('maintenanceModeSwitch').checked;
 
-                    let popupTitle = isSwitchChecked ? 'Enabling Maintenance Mode...' : 'Updating Configuration...';
-                    let popupText = isSwitchChecked ? 'System traffic routes are being safely rerouted now.' : 'Synchronizing environment parameters.';
+                    const submitWithLoading = () => {
+                        let popupTitle = isSwitchChecked ? 'Enabling Maintenance Mode...' : 'Updating Configuration...';
+                        let popupText = isSwitchChecked ? 'System traffic routes are being safely rerouted now.' : 'Synchronizing environment parameters.';
 
-                    Swal.fire({
-                        title: popupTitle,
-                        text: popupText,
-                        allowOutsideClick: false,
-                        allowEscapeKey: false,
-                        showConfirmButton: false,
-                        didOpen: () => {
-                            Swal.showLoading();
-                            // Hantar data borang ke pelayan backend secara rasmi selepas visual loading dimuatkan
-                            form.submit();
-                        }
-                    });
+                        Swal.fire({
+                            title: popupTitle,
+                            text: popupText,
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            showConfirmButton: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                                form.submit();
+                            }
+                        });
+                    };
+
+                    if (isSwitchChecked) {
+                        Swal.fire({
+                            title: 'Activate Maintenance Mode?',
+                            text: 'All non-admin users will be locked out immediately until Maintenance Mode is turned off.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc3545',
+                            confirmButtonText: 'Yes, Activate',
+                            cancelButtonText: 'Cancel'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                submitWithLoading();
+                            }
+                        });
+                    } else {
+                        submitWithLoading();
+                    }
                 }
             });
         }
