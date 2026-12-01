@@ -293,7 +293,19 @@ class AdminController extends BaseController
             return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Backup file not found on server.');
         }
 
-        return $this->response->download($path, null);
+        @set_time_limit(0);
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        header('Content-Description: File Transfer');
+        header('Content-Type: application/sql');
+        header('Content-Disposition: attachment; filename="' . $safeName . '"');
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: must-revalidate');
+        header('Pragma: public');
+        readfile($path);
+        exit;
     }
 
     /**

@@ -173,6 +173,9 @@ class SystemSettingsService
      */
     public static function generateFullSqlBackup(BaseConnection $db): array
     {
+        @set_time_limit(0);
+        @ini_set('memory_limit', '512M');
+
         $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
         if (!is_dir($backupDir)) {
             mkdir($backupDir, 0755, true);
@@ -190,7 +193,9 @@ class SystemSettingsService
         fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
         fwrite($handle, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
 
+        $mysqli = ($db->connID instanceof \mysqli) ? $db->connID : null;
         $tables = $db->listTables();
+
         foreach ($tables as $table) {
             $createRow = $db->query("SHOW CREATE TABLE `{$table}`")->getRowArray();
             $createSql = $createRow['Create Table'] ?? array_values($createRow)[1] ?? '';
@@ -199,25 +204,44 @@ class SystemSettingsService
             fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
             fwrite($handle, $createSql . ";\n\n");
 
-            $query = $db->table($table)->get();
-            $rows  = $query->getResultArray();
-            if (!empty($rows)) {
-                $cols = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
+            $chunkSize = 1000;
+            $offset    = 0;
+
+            while (true) {
+                $rows = $db->table($table)->limit($chunkSize, $offset)->get()->getResultArray();
+                if (empty($rows)) {
+                    break;
+                }
+
+                $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
                 $colList = implode(', ', $cols);
 
-                foreach (array_chunk($rows, 200) as $chunk) {
+                foreach (array_chunk($rows, 250) as $batch) {
                     $valuesList = [];
-                    foreach ($chunk as $row) {
+                    foreach ($batch as $row) {
                         $escaped = [];
                         foreach ($row as $val) {
-                            $escaped[] = $val === null ? 'NULL' : $db->escape($val);
+                            if ($val === null) {
+                                $escaped[] = 'NULL';
+                            } elseif ($mysqli !== null) {
+                                $escaped[] = "'" . $mysqli->real_escape_string((string)$val) . "'";
+                            } else {
+                                $escaped[] = $db->escape($val);
+                            }
                         }
                         $valuesList[] = '(' . implode(', ', $escaped) . ')';
                     }
                     fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
                 }
-                fwrite($handle, "\n");
+
+                $count = count($rows);
+                unset($rows);
+                if ($count < $chunkSize) {
+                    break;
+                }
+                $offset += $chunkSize;
             }
+            fwrite($handle, "\n");
         }
 
         fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
@@ -315,6 +339,9 @@ class SystemSettingsService
      */
     public static function restoreSqlBackup(BaseConnection $db, string $filename): array
     {
+        @set_time_limit(0);
+        @ini_set('memory_limit', '512M');
+
         $safeName = basename(trim($filename));
         if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {
             throw new \InvalidArgumentException('Invalid backup filename.');
