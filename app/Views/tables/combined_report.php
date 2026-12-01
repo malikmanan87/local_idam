@@ -1151,39 +1151,15 @@
         Swal.fire({
             title: '<span class="fw-bold text-primary"><i class="fa-solid fa-chart-line me-2"></i>Centralized Reports Guide</span>',
             html: `
-                <div class="text-start small" style="line-height: 1.5;">
-                    <div class="alert alert-primary py-2 px-3 mb-3 border-0 shadow-sm">
-                        <i class="fa-solid fa-circle-info me-1"></i>
-                        <strong>Overview:</strong> View unit-scoped analytics, disposal audit history, and cancellation logs across 3 dedicated tabs.
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-folder-tree text-info me-1"></i> 1. Report Tabs</div>
-                        <ul class="mb-0 ps-3 text-secondary">
-                            <li><strong>Registration Statistics:</strong> Sample intake counts by duration (<em>Past 7 Days</em>, <em>Past 30 Days</em>, <em>Past Year</em>).</li>
-                            <li><strong>Disposal Audit Logs:</strong> Completed sample disposals with PIC, method, and verification timestamp.</li>
-                            <li><strong>Cancelled Logs:</strong> Voided or cancelled registrations with recorded reasons and operator details.</li>
-                        </ul>
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-filter text-success me-1"></i> 2. Filtering & Access Scope</div>
-                        <ul class="mb-0 ps-3 text-secondary">
-                            <li>Use the <strong>Date Range</strong> or <strong>Duration</strong> filters inside each tab to narrow down records.</li>
-                            <li>Records are automatically scoped to your assigned unit/workspace (Superusers and Admins may view broader unit data).</li>
-                        </ul>
-                    </div>
-
-                    <div class="mb-0">
-                        <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-file-export text-warning me-1"></i> 3. Export & Print</div>
-                        <ul class="mb-0 ps-3 text-secondary">
-                            <li>Use <strong>Excel Export</strong> to download filtered audit or cancellation logs for external reporting.</li>
-                            <li>Use <strong>Print</strong> for a formatted hardcopy or PDF summary directly from your browser.</li>
-                        </ul>
-                    </div>
+                <div class="text-start small" style="line-height: 1.55;">
+                    <ul class="mb-0 ps-3 text-secondary">
+                        <li class="mb-2"><strong>3 Report Tabs:</strong> View intake counts in <em>Registration Statistics</em>, completed disposals in <em>Disposal Audit Logs</em>, and voided entries in <em>Cancelled Logs</em>.</li>
+                        <li class="mb-2"><strong>Filters &amp; Scope:</strong> Filter by date range or duration; records follow your assigned unit access.</li>
+                        <li><strong>Export &amp; Print:</strong> Use <em>Excel</em> or <em>Print</em> inside audit and cancelled logs for reporting.</li>
+                    </ul>
                 </div>
             `,
-            width: 600,
+            width: 520,
             confirmButtonText: '<i class="fa-solid fa-check me-1"></i> Got It',
             confirmButtonColor: '#0d6efd',
             customClass: {
