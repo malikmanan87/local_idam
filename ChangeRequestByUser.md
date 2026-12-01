@@ -168,6 +168,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-39** | Penambahan Modul Lengkap *Maintenance Mode* (*Schedule*, *Force Logout*, *Announcement*, *Audit Log*, *System Health*) — Akses Admin Sahaja | `SystemSettingsService.php`, `AdminController.php`, `RoleFilter.php`, `ReportController.php`, `Routes.php`, `settings.php`, `page_layout.php`, `production_maintenance.php` | **SELESAI** | `e5218c1` |
 | **RBM-40** | Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance* & Pengelogan Semua Operasi Sistem | `AuditTrailService.php`, `audit_trail.php`, `AdminController.php`, `SpecimenController.php`, `RoleController.php`, `UserController.php`, `SessionController.php`, `MaintenanceController.php`, `Routes.php`, `page_layout.php` | **SELESAI** | `b44edaf` |
 | **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
+| **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
 
 ---
 
@@ -556,6 +557,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php): menukar label menu sidebar daripada *Maintenance Mode* kepada **Settings** (dengan ikon `fa-gear` dan lencana `ON` apabila mod penyelenggaraan aktif).
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menukar tajuk halaman kepada **Settings** dan tajuk modal panduan kepada **Settings Operations Guide**.
 * **Commit**: `f830708`
+
+### RBM-42: Penambahan Modul *Conditional Data Reset* Bersyarat (*Pre-Production Go-Live*)
+* **Tujuan**: Membolehkan Admin membersihkan data ujian (`specimens`, `system_audit_logs`, `maintenance_audit_logs`, `writable/logs/`) sebelum *full production* Januari 2027 dengan kawalan keselamatan ketat di peringkat pelayan.
+* **Tindakan**:
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): membetulkan kiraan jadual `specimens` dalam `getSystemHealth()`, serta menambah `generateFullSqlBackup()` (menjana fail `.sql` ke `writable/backups/`) dan `getDataResetState()`.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah laluan `admin/backupDatabase`, `admin/downloadBackup/(:segment)`, dan `admin/executeDataReset` dengan pengesahan **Role 3**, **Maintenance Mode aktif**, **Full Backup ≤ 30 minit**, **frasa `CONFIRM RESET`**, serta suis `.env` (`app.allowDataReset`).
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah tab **Data Reset** dengan senarai semak prasyarat, butang muat turun *backup*, pilihan jadual & paparan kiraan baris, serta dialog pengesahan menaip `CONFIRM RESET`.
+* **Commit**: `8d826d7`
 
 ---
 
