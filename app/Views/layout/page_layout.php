@@ -2,10 +2,10 @@
 <html lang="en">
 
 <?php
-// Semakan status penyelenggaraan secara live untuk pemicu menu sidebar
+// Semakan status penyelenggaraan & pengumuman global secara live
 $dbConnection = \Config\Database::connect();
-$maintenanceRow = $dbConnection->table('system_settings')->where('setting_key', 'maintenance_mode')->get()->getRow();
-$isMaintenanceActive = $maintenanceRow ? (int)$maintenanceRow->setting_value === 1 : false;
+$systemState = \App\Libraries\SystemSettingsService::getMaintenanceState($dbConnection);
+$isMaintenanceActive = $systemState['is_active'];
 $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAllResults();
 ?>
 
@@ -286,6 +286,35 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                 dateFormat: "d-m-Y",
                 allowInput: true
             });
+
+            <?php if (!empty($systemState['pre_lockdown_minutes'])): ?>
+            const preLockHtml = `<div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between gap-2 mt-3 mb-0" role="alert">
+                <div>
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    <strong>Scheduled Maintenance Notice:</strong> System lockdown begins in approximately <strong><?= (int)$systemState['pre_lockdown_minutes'] ?> minute(s)</strong> (<?= esc(date('d M Y, H:i', strtotime($systemState['start_at']))) ?>). Please save your work.
+                </div>
+            </div>`;
+            $('#layoutSidenav_content main .container-fluid').first().prepend(preLockHtml);
+            <?php endif; ?>
+
+            <?php if (!empty($systemState['announcement_active']) && !empty($systemState['announcement_text'])): ?>
+            const annKey = 'dismissed_ann_' + <?= json_encode(md5($systemState['announcement_type'] . '|' . $systemState['announcement_text'])) ?>;
+            if (!sessionStorage.getItem(annKey)) {
+                const annType = <?= json_encode($systemState['announcement_type']) ?>;
+                const annText = <?= json_encode($systemState['announcement_text']) ?>;
+                const annHtml = `<div class="alert alert-${annType} alert-dismissible fade show border-0 shadow-sm mt-3 mb-0" role="alert" id="globalSystemAnnouncement">
+                    <i class="fa-solid fa-bullhorn me-2"></i>
+                    <strong>System Announcement:</strong> <span class="announcement-msg"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>`;
+                const $container = $('#layoutSidenav_content main .container-fluid').first();
+                $container.prepend(annHtml);
+                $container.find('#globalSystemAnnouncement .announcement-msg').text(annText);
+                $container.find('#globalSystemAnnouncement').on('closed.bs.alert', function() {
+                    sessionStorage.setItem(annKey, '1');
+                });
+            }
+            <?php endif; ?>
         });
 
         $(document).ready(function() {

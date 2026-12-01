@@ -59,40 +59,126 @@
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-bold" id="tab-maintenance-btn" data-bs-toggle="tab" data-bs-target="#tab-maintenance" type="button" role="tab" aria-controls="tab-maintenance" aria-selected="true">
                                 <i class="fa-solid fa-screwdriver-wrench text-warning me-2"></i>Maintenance Mode
-                                <?php if (isset($maintenance_active) && (int)$maintenance_active === 1): ?>
+                                <?php if (!empty($is_effective_active)): ?>
                                     <span class="badge bg-danger rounded-pill ms-1">ACTIVE</span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary rounded-pill ms-1">INACTIVE</span>
                                 <?php endif; ?>
                             </button>
                         </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-announcement-btn" data-bs-toggle="tab" data-bs-target="#tab-announcement" type="button" role="tab" aria-controls="tab-announcement" aria-selected="false">
+                                <i class="fa-solid fa-bullhorn text-info me-2"></i>Global Announcement
+                                <?php if (!empty($announcement_active)): ?>
+                                    <span class="badge bg-info text-dark rounded-pill ms-1">ON</span>
+                                <?php endif; ?>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-audit-btn" data-bs-toggle="tab" data-bs-target="#tab-audit" type="button" role="tab" aria-controls="tab-audit" aria-selected="false">
+                                <i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Audit Log
+                                <span class="badge bg-secondary rounded-pill ms-1"><?= count($audit_logs ?? []) ?></span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-health-btn" data-bs-toggle="tab" data-bs-target="#tab-health" type="button" role="tab" aria-controls="tab-health" aria-selected="false">
+                                <i class="fa-solid fa-heart-pulse text-success me-2"></i>System Health
+                            </button>
+                        </li>
                     </ul>
                 </div>
+
                 <div class="card-body p-4">
                     <div class="tab-content" id="settingsTabsContent">
+
+                        <!-- ========================================== -->
+                        <!-- TAB 1: MAINTENANCE MODE & SCHEDULE         -->
+                        <!-- ========================================== -->
                         <div class="tab-pane fade show active" id="tab-maintenance" role="tabpanel" aria-labelledby="tab-maintenance-btn">
-                            
+                            <div class="alert alert-info border-0 shadow-sm py-2 px-3 mb-4 small">
+                                <i class="fa-solid fa-user-shield me-1"></i>
+                                <strong>Strict Admin-Only Policy:</strong> When Maintenance Mode is active (manual or scheduled), <strong>only Administrators (Role 3)</strong> can access the system. All other roles are blocked.
+                            </div>
+
                             <div class="row g-4">
                                 <div class="col-lg-7 col-xl-7">
                                     <form action="<?= base_url('admin/saveSettings') ?>" method="POST" id="maintenanceForm">
                                         <?= csrf_field() ?>
 
-                                        <div class="p-3 bg-white rounded-3 border mb-4 d-flex align-items-start justify-content-between gap-3 shadow-xs">
+                                        <!-- Global Switch -->
+                                        <div class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3 shadow-xs">
                                             <div style="max-width: 80%;">
                                                 <label class="form-check-label fw-bold text-dark d-block mb-1" for="maintenanceModeSwitch" style="cursor: pointer;">
                                                     Activate Global Maintenance Mode
                                                 </label>
                                                 <div class="form-text text-muted small" style="line-height: 1.4;">
-                                                    Enabling this parameter will lock down the specimen workspace terminal and safely block all non-admin operational data traffic instantly.
+                                                    Immediately locks down the workspace for all non-admin users.
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch pt-1">
                                                 <input class="form-check-input" type="checkbox" name="maintenance_mode" id="maintenanceModeSwitch" value="1"
                                                     style="width: 2.8em; height: 1.5em; cursor: pointer;"
-                                                    <?= (isset($maintenance_active) && (int)$maintenance_active === 1) ? 'checked' : '' ?>>
+                                                    <?= ((int)($maintenance_active ?? 0) === 1) ? 'checked' : '' ?>>
                                             </div>
                                         </div>
 
+                                        <!-- Force Logout Switch -->
+                                        <div class="p-3 bg-light rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3">
+                                            <div style="max-width: 80%;">
+                                                <label class="form-check-label fw-bold text-dark d-block mb-1" for="forceLogoutSwitch" style="cursor: pointer;">
+                                                    Force Logout Non-Admin Sessions
+                                                </label>
+                                                <div class="form-text text-muted small" style="line-height: 1.4;">
+                                                    Automatically destroys active User &amp; SuperUser sessions when Maintenance Mode is active.
+                                                </div>
+                                            </div>
+                                            <div class="form-check form-switch pt-1">
+                                                <input class="form-check-input" type="checkbox" name="maintenance_force_logout" id="forceLogoutSwitch" value="1"
+                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
+                                                    <?= ((int)($force_logout ?? 0) === 1) ? 'checked' : '' ?>>
+                                            </div>
+                                        </div>
+
+                                        <!-- Scheduled Maintenance Window -->
+                                        <div class="p-3 bg-light rounded-3 border mb-3">
+                                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                                <label class="form-check-label fw-bold text-dark mb-0" for="scheduleEnabledSwitch" style="cursor: pointer;">
+                                                    <i class="fa-regular fa-calendar-clock text-primary me-1"></i>Scheduled Maintenance Window
+                                                </label>
+                                                <div class="form-check form-switch mb-0">
+                                                    <input class="form-check-input" type="checkbox" name="maintenance_schedule_enabled" id="scheduleEnabledSwitch" value="1"
+                                                        style="width: 2.4em; height: 1.3em; cursor: pointer;"
+                                                        <?= ((int)($schedule_enabled ?? 0) === 1) ? 'checked' : '' ?>>
+                                                </div>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small text-muted mb-1">Start Date &amp; Time</label>
+                                                    <input type="datetime-local" name="maintenance_start_at" class="form-control form-control-sm"
+                                                        value="<?= esc($maintenance_start_at ?? '') ?>">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small text-muted mb-1">End Date &amp; Time</label>
+                                                    <input type="datetime-local" name="maintenance_end_at" class="form-control form-control-sm"
+                                                        value="<?= esc($maintenance_end_at ?? '') ?>">
+                                                </div>
+                                            </div>
+                                            <div class="form-text text-muted small mt-1">
+                                                A warning banner appears automatically up to 60 minutes before the scheduled start time.
+                                            </div>
+                                        </div>
+
+                                        <!-- Estimated Completion -->
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold text-secondary mb-1">
+                                                <i class="fa-regular fa-clock me-1"></i>Estimated Completion (Optional)
+                                            </label>
+                                            <input type="text" name="maintenance_eta" id="maintenanceEtaInput" class="form-control form-control-sm rounded-3"
+                                                placeholder="e.g. Today at 11:30 AM (approx. 30 mins)"
+                                                value="<?= esc($maintenance_eta ?? '') ?>">
+                                        </div>
+
+                                        <!-- Reason Statement + Presets -->
                                         <div class="mb-4">
                                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                                 <label class="form-label small fw-bold text-secondary mb-0">
@@ -116,7 +202,6 @@
                                             <textarea name="maintenance_reason" id="maintenanceReasonInput" class="form-control rounded-3 p-3 text-dark font-monospace" rows="3"
                                                 placeholder="Enter planned maintenance statement message for staff visibility..."
                                                 style="font-size: 0.9rem; border-color: #ced4da;"><?= esc($current_reason ?? '') ?></textarea>
-                                            <div class="form-text text-muted small mt-1">This text will be dynamically injected into the dark template viewed by standard users during runtime lockouts.</div>
                                         </div>
 
                                         <div class="border-top pt-3">
@@ -127,6 +212,7 @@
                                     </form>
                                 </div>
 
+                                <!-- Live Preview -->
                                 <div class="col-lg-5 col-xl-5">
                                     <div class="small fw-bold text-secondary mb-2">
                                         <i class="fa-solid fa-eye me-1 text-primary"></i>Live Lockout Page Preview
@@ -136,8 +222,8 @@
                                             <i class="fa-solid fa-screwdriver-wrench text-warning fa-2x"></i>
                                         </div>
                                         <div class="text-center mb-2">
-                                            <span class="badge" id="previewStatusBadge" style="background: <?= (isset($maintenance_active) && (int)$maintenance_active === 1) ? '#dc3545' : '#6c757d' ?>; letter-spacing: 1px;">
-                                                <?= (isset($maintenance_active) && (int)$maintenance_active === 1) ? 'SYSTEM LOCKDOWN' : 'PREVIEW (INACTIVE)' ?>
+                                            <span class="badge" id="previewStatusBadge" style="background: <?= !empty($is_effective_active) ? '#dc3545' : '#6c757d' ?>; letter-spacing: 1px;">
+                                                <?= !empty($is_effective_active) ? 'SYSTEM LOCKDOWN' : 'PREVIEW (INACTIVE)' ?>
                                             </span>
                                         </div>
                                         <h5 class="fw-bold text-warning text-center mb-2">Maintenance Mode Active</h5>
@@ -148,14 +234,180 @@
                                             <i class="fa-solid fa-quote-left me-1" style="color: #00bcd4;"></i>
                                             <span id="previewReasonText"><?= esc(!empty($current_reason) ? $current_reason : 'Enter a maintenance reason statement to preview it here...') ?></span>
                                         </div>
+                                        <div id="previewEtaRow" class="text-center small mb-2 <?= empty($maintenance_eta) ? 'd-none' : '' ?>" style="color: #ffc107; font-size: 0.78rem;">
+                                            <i class="fa-regular fa-clock me-1"></i><strong>Estimated Completion:</strong> <span id="previewEtaText"><?= esc($maintenance_eta ?? '') ?></span>
+                                        </div>
                                         <div class="text-center pt-2 border-top border-secondary" style="font-size: 0.75rem; color: #999;">
                                             &copy; <?= date('Y') ?> Hospital Sultan Zainal Abidin (HoSZA)
                                         </div>
                                     </div>
                                 </div>
                             </div>
-
                         </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 2: GLOBAL ANNOUNCEMENT                 -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-announcement" role="tabpanel" aria-labelledby="tab-announcement-btn">
+                            <div class="row g-4">
+                                <div class="col-lg-7">
+                                    <form action="<?= base_url('admin/saveAnnouncement') ?>" method="POST">
+                                        <?= csrf_field() ?>
+
+                                        <div class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3">
+                                            <div>
+                                                <label class="form-check-label fw-bold text-dark d-block mb-1" for="announcementActiveSwitch" style="cursor: pointer;">
+                                                    Enable Global System Announcement Banner
+                                                </label>
+                                                <div class="form-text text-muted small">
+                                                    Displays a dismissible notification banner across all workspace pages without locking down the system.
+                                                </div>
+                                            </div>
+                                            <div class="form-check form-switch pt-1">
+                                                <input class="form-check-input" type="checkbox" name="system_announcement_active" id="announcementActiveSwitch" value="1"
+                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
+                                                    <?= ((int)($announcement_active ?? 0) === 1) ? 'checked' : '' ?>>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold text-secondary">Banner Style / Severity</label>
+                                            <select name="system_announcement_type" id="announcementTypeSelect" class="form-select form-select-sm">
+                                                <option value="info" <?= ($announcement_type ?? 'info') === 'info' ? 'selected' : '' ?>>Info (Blue)</option>
+                                                <option value="warning" <?= ($announcement_type ?? '') === 'warning' ? 'selected' : '' ?>>Warning (Yellow)</option>
+                                                <option value="danger" <?= ($announcement_type ?? '') === 'danger' ? 'selected' : '' ?>>Critical (Red)</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-4">
+                                            <label class="form-label small fw-bold text-secondary">Announcement Message</label>
+                                            <textarea name="system_announcement_text" id="announcementTextInput" class="form-control rounded-3 p-3" rows="3"
+                                                placeholder="e.g. Scheduled server maintenance tonight at 10:00 PM. Please complete all registrations before 9:45 PM."><?= esc($announcement_text ?? '') ?></textarea>
+                                        </div>
+
+                                        <button type="submit" class="btn btn-primary px-4 rounded-3 shadow-sm btn-sm fw-semibold">
+                                            <i class="fa-solid fa-bullhorn me-1"></i> Save Announcement
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div class="col-lg-5">
+                                    <div class="small fw-bold text-secondary mb-2">
+                                        <i class="fa-solid fa-eye me-1 text-primary"></i>Live Banner Preview
+                                    </div>
+                                    <div id="announcementPreviewBox" class="alert alert-<?= esc($announcement_type ?? 'info') ?> border-0 shadow-sm mb-0" role="alert">
+                                        <i class="fa-solid fa-bullhorn me-2"></i>
+                                        <strong>System Announcement:</strong>
+                                        <span id="announcementPreviewText"><?= esc(!empty($announcement_text) ? $announcement_text : 'Your global announcement message will appear here...') ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 3: MAINTENANCE AUDIT LOG               -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-audit" role="tabpanel" aria-labelledby="tab-audit-btn">
+                            <div class="table-responsive">
+                                <table id="maintenanceAuditTable" class="table table-striped table-bordered align-middle w-100 small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 160px;">Timestamp</th>
+                                            <th style="width: 150px;">Action</th>
+                                            <th style="width: 150px;">Admin</th>
+                                            <th>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php if (!empty($audit_logs)): ?>
+                                            <?php foreach ($audit_logs as $log): ?>
+                                                <?php
+                                                $badgeCls = 'bg-secondary';
+                                                if (str_contains($log['action_type'], 'ON')) {
+                                                    $badgeCls = 'bg-danger';
+                                                } elseif (str_contains($log['action_type'], 'OFF')) {
+                                                    $badgeCls = 'bg-success';
+                                                } elseif (str_contains($log['action_type'], 'ANNOUNCEMENT')) {
+                                                    $badgeCls = 'bg-info text-dark';
+                                                }
+                                                ?>
+                                                <tr>
+                                                    <td><?= esc(date('d M Y, H:i:s', strtotime($log['created_at']))) ?></td>
+                                                    <td><span class="badge <?= $badgeCls ?>"><?= esc($log['action_type']) ?></span></td>
+                                                    <td class="fw-semibold"><?= esc($log['performed_by']) ?></td>
+                                                    <td><?= esc($log['details']) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php else: ?>
+                                            <tr>
+                                                <td colspan="4" class="text-center text-muted py-4">No maintenance audit records yet.</td>
+                                            </tr>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 4: SYSTEM HEALTH & DIAGNOSTICS         -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-health" role="tabpanel" aria-labelledby="tab-health-btn">
+                            <?php $h = $system_health ?? []; ?>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-database text-primary me-1"></i>Database Connection</div>
+                                        <div class="fs-5 fw-bold <?= !empty($h['db_connected']) ? 'text-success' : 'text-danger' ?>">
+                                            <?= !empty($h['db_connected']) ? 'Connected' : 'Disconnected' ?>
+                                        </div>
+                                        <div class="small text-secondary mt-1">MySQL: <?= esc($h['db_version'] ?? 'N/A') ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-brands fa-php text-indigo me-1"></i>Runtime Environment</div>
+                                        <div class="fs-5 fw-bold text-dark">PHP <?= esc($h['php_version'] ?? PHP_VERSION) ?></div>
+                                        <div class="small text-secondary mt-1">CI4 Env: <span class="badge bg-dark"><?= esc($h['ci_environment'] ?? 'production') ?></span></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-hard-drive text-warning me-1"></i>Storage &amp; Writable</div>
+                                        <div class="fs-5 fw-bold text-dark">
+                                            <?= isset($h['disk_free_gb']) ? esc($h['disk_free_gb']) . ' GB Free' : 'N/A' ?>
+                                        </div>
+                                        <div class="small text-secondary mt-1">
+                                            <code>writable/</code>:
+                                            <span class="badge <?= !empty($h['writable_ok']) ? 'bg-success' : 'bg-danger' ?>">
+                                                <?= !empty($h['writable_ok']) ? 'Writable' : 'Read-Only' ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-users text-info me-1"></i>Registered Users</div>
+                                        <div class="fs-5 fw-bold text-dark"><?= (int)($h['total_users'] ?? 0) ?></div>
+                                        <div class="small text-secondary mt-1">Pending Approval: <strong><?= (int)($h['pending_users'] ?? 0) ?></strong></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-vials text-success me-1"></i>Active Specimens</div>
+                                        <div class="fs-5 fw-bold text-dark"><?= number_format((int)($h['active_specimens'] ?? 0)) ?></div>
+                                        <div class="small text-secondary mt-1">Currently stored in racks</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-regular fa-clock text-secondary me-1"></i>Server Time</div>
+                                        <div class="fs-6 fw-bold text-dark"><?= esc($h['server_time'] ?? date('d M Y, H:i:s')) ?></div>
+                                        <div class="small text-secondary mt-1">Timezone: <?= esc(date_default_timezone_get()) ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -171,16 +423,16 @@
                 html: `
                     <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                         <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
-                            <i class="fa-solid fa-power-off text-warning me-1"></i>
-                            <strong class="text-dark">System Lockout:</strong> Enabling <b>Maintenance Mode</b> blocks standard Users &amp; Superusers from accessing the workspace and displays the maintenance notice.
+                            <i class="fa-solid fa-user-shield text-warning me-1"></i>
+                            <strong class="text-dark">Admin-Only Lockdown:</strong> When active (manual or scheduled), <b>only Administrators (Role 3)</b> can access the system. Enable <b>Force Logout</b> to end non-admin sessions immediately.
                         </div>
                         <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
-                            <i class="fa-solid fa-user-shield text-primary me-1"></i>
-                            <strong class="text-dark">Admin Access:</strong> Administrators (<b>Role 3</b>) remain able to sign in and toggle the system back to active status.
+                            <i class="fa-solid fa-bullhorn text-primary me-1"></i>
+                            <strong class="text-dark">Global Announcement:</strong> Broadcast a dismissible banner across all pages without locking down the system.
                         </div>
                         <div class="p-2 bg-light border rounded small text-muted">
-                            <i class="fa-solid fa-floppy-disk text-success me-1"></i>
-                            <strong class="text-dark">Save Changes:</strong> Toggle the switch and click <b>Save Configuration</b> to apply immediately across all routes.
+                            <i class="fa-solid fa-heart-pulse text-success me-1"></i>
+                            <strong class="text-dark">Audit &amp; Health:</strong> Review past maintenance changes in <b>Audit Log</b> and server status in <b>System Health</b>.
                         </div>
                     </div>
                 `,
@@ -203,20 +455,37 @@
 
         const guideBtn = document.getElementById('btnShowMaintenanceModeGuide');
         if (guideBtn) {
-            guideBtn.addEventListener('click', function() {
-                showMaintenanceModeGuide();
-            });
+            guideBtn.addEventListener('click', showMaintenanceModeGuide);
         }
 
+        // Restore active tab from hash if present
+        if (window.location.hash) {
+            const tabTrigger = document.querySelector(`#settingsTabs button[data-bs-target="${window.location.hash}"]`);
+            if (tabTrigger && typeof bootstrap !== 'undefined') {
+                new bootstrap.Tab(tabTrigger).show();
+            }
+        }
+
+        // Live Lockout Preview
         const reasonInput = document.getElementById('maintenanceReasonInput');
         const previewReasonText = document.getElementById('previewReasonText');
+        const etaInput = document.getElementById('maintenanceEtaInput');
+        const previewEtaRow = document.getElementById('previewEtaRow');
+        const previewEtaText = document.getElementById('previewEtaText');
         const modeSwitch = document.getElementById('maintenanceModeSwitch');
         const previewStatusBadge = document.getElementById('previewStatusBadge');
 
         if (reasonInput && previewReasonText) {
             reasonInput.addEventListener('input', function() {
+                previewReasonText.textContent = this.value.trim() || 'Enter a maintenance reason statement to preview it here...';
+            });
+        }
+
+        if (etaInput && previewEtaRow && previewEtaText) {
+            etaInput.addEventListener('input', function() {
                 const val = this.value.trim();
-                previewReasonText.textContent = val || 'Enter a maintenance reason statement to preview it here...';
+                previewEtaText.textContent = val;
+                previewEtaRow.classList.toggle('d-none', val === '');
             });
         }
 
@@ -241,23 +510,34 @@
             });
         });
 
-        const form = document.getElementById('maintenanceForm');
+        // Live Announcement Preview
+        const annType = document.getElementById('announcementTypeSelect');
+        const annText = document.getElementById('announcementTextInput');
+        const annBox = document.getElementById('announcementPreviewBox');
+        const annPreviewText = document.getElementById('announcementPreviewText');
 
+        if (annType && annBox) {
+            annType.addEventListener('change', function() {
+                annBox.className = `alert alert-${this.value} border-0 shadow-sm mb-0`;
+            });
+        }
+        if (annText && annPreviewText) {
+            annText.addEventListener('input', function() {
+                annPreviewText.textContent = this.value.trim() || 'Your global announcement message will appear here...';
+            });
+        }
+
+        const form = document.getElementById('maintenanceForm');
         if (form) {
             form.addEventListener('submit', function(e) {
-                // Semak sama ada pustaka SweetAlert2 (Swal) sedia wujud pada peranti global layout
                 if (typeof Swal !== 'undefined') {
                     e.preventDefault();
-
                     const isSwitchChecked = document.getElementById('maintenanceModeSwitch').checked;
 
                     const submitWithLoading = () => {
-                        let popupTitle = isSwitchChecked ? 'Enabling Maintenance Mode...' : 'Updating Configuration...';
-                        let popupText = isSwitchChecked ? 'System traffic routes are being safely rerouted now.' : 'Synchronizing environment parameters.';
-
                         Swal.fire({
-                            title: popupTitle,
-                            text: popupText,
+                            title: isSwitchChecked ? 'Enabling Maintenance Mode...' : 'Updating Configuration...',
+                            text: isSwitchChecked ? 'Only Administrators will retain access.' : 'Synchronizing environment parameters.',
                             allowOutsideClick: false,
                             allowEscapeKey: false,
                             showConfirmButton: false,
@@ -271,7 +551,7 @@
                     if (isSwitchChecked) {
                         Swal.fire({
                             title: 'Activate Maintenance Mode?',
-                            text: 'All non-admin users will be locked out immediately until Maintenance Mode is turned off.',
+                            text: 'Only Administrators (Role 3) will be allowed to access the system until Maintenance Mode is turned off.',
                             icon: 'warning',
                             showCancelButton: true,
                             confirmButtonColor: '#dc3545',

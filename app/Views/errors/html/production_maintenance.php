@@ -31,6 +31,12 @@
         <i class="fa-solid fa-quote-left me-2" style="color: #00bcd4;"></i>
         <?= esc($reason) ?>
     </div>
+    <?php if (!empty($eta)): ?>
+        <p style="color: #ffc107; font-size: 14px; margin-bottom: 16px;">
+            <i class="fa-regular fa-clock" style="margin-right: 6px;"></i>
+            <b>Estimated Completion:</b> <?= esc($eta) ?>
+        </p>
+    <?php endif; ?>
     
     <p>Access for <b>User</b> and <b>Super User</b> roles is temporarily disabled until the operation is complete. Thank you for your cooperation.</p>
     <div style="text-align: center; margin-top: 20px;">

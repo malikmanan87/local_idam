@@ -14,11 +14,13 @@ class ReportController extends BaseController
     protected function enforceSecurityClearance()
     {
         $db = \Config\Database::connect();
-        $maintenance = $db->table('system_settings')->where('setting_key', 'maintenance_mode')->get()->getRow();
+        $maintenanceState = \App\Libraries\SystemSettingsService::getMaintenanceState($db);
 
-        if ($maintenance && (int)$maintenance->setting_value === 1 && (int)session()->get('role') !== 3) {
-            $reason = $db->table('system_settings')->where('setting_key', 'maintenance_reason')->get()->getRow()->setting_value ?? 'Under maintenance.';
-            echo view('errors/html/production_maintenance', ['reason' => $reason]);
+        if ($maintenanceState['is_active'] && (int)session()->get('role') !== 3) {
+            echo view('errors/html/production_maintenance', [
+                'reason' => $maintenanceState['reason'],
+                'eta'    => $maintenanceState['eta'],
+            ]);
             exit;
         }
 

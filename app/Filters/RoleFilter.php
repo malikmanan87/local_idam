@@ -24,21 +24,25 @@ class RoleFilter implements FilterInterface
             url_is('forms/session/*');
 
         // =========================================================================
-        // 🛠️ SEMAKAN MOD PENYELENGGARAAN GLOBAL (FORCE TO LOGOUT PAGE)
+        // 🛠️ SEMAKAN MOD PENYELENGGARAAN GLOBAL (HANYA ADMIN ROLE 3 DIBENARKAN)
         // =========================================================================
         $db = \Config\Database::connect();
-        $maintenance = $db->table('system_settings')->where('setting_key', 'maintenance_mode')->get()->getRow();
+        $maintenanceState = \App\Libraries\SystemSettingsService::getMaintenanceState($db);
 
-        if ($maintenance && (int)$maintenance->setting_value === 1) {
+        if ($maintenanceState['is_active']) {
             $userRole = (int)($session->get('role') ?? 0);
 
-            // Sekiranya dia BUKAN Admin (Role 3)
+            // Hanya Admin (Role 3) dibenarkan akses sistem semasa Maintenance Mode aktif
             if ($userRole !== 3) {
-                
-                // 🌟 JIKA TIADA SESI AKTIF (role = 0 / baru lepas click logout)
-                if (!$session->has('user_id') || $userRole === 0) {
-                    
-                    // Kecualikan laluan 'forms/logout' supaya tidak berlaku loop melencong
+                $hasSession = $session->has('user_id') && $userRole !== 0;
+
+                // Jika Force Logout diaktifkan dan bukan admin masih mempunyai sesi aktif, tamatkan sesi
+                if ($hasSession && $maintenanceState['force_logout']) {
+                    $session->destroy();
+                    $hasSession = false;
+                }
+
+                if (!$hasSession) {
                     if (!url_is('forms/logout')) {
                         if ($request->isAJAX()) {
                             return service('response')->setStatusCode(401)->setJSON([
@@ -48,17 +52,20 @@ class RoleFilter implements FilterInterface
                         }
                         return redirect()->to(base_url('forms/logout'));
                     }
-                    
-                    // Jika dia memang sudah berada di 'forms/logout', lepaskan filter di sini!
-                    return; 
+
+                    return;
                 }
-                
-                // 🌟 JIKA DIA MASIH ADA SESI (User/Superuser yang tengah aktif guna sistem)
-                // Kita sekat dan paparkan skrin amaran maintenance
+
                 $maintenanceAllowed = ['forms/logout', 'forms/session', 'forms/session/set'];
                 if (!in_array($uri, $maintenanceAllowed, true)) {
-                    $reasonRow = $db->table('system_settings')->where('setting_key', 'maintenance_reason')->get()->getRow();
-                    $data['reason'] = $reasonRow ? $reasonRow->setting_value : 'The system is currently undergoing scheduled maintenance optimization.';
+                    if ($request->isAJAX()) {
+                        return service('response')->setStatusCode(503)->setJSON([
+                            'error' => 'System is currently in Maintenance Mode. Only Administrators have access.'
+                        ]);
+                    }
+
+                    $data['reason'] = $maintenanceState['reason'];
+                    $data['eta']    = $maintenanceState['eta'];
 
                     $response = service('response');
                     $response->setStatusCode(503);
