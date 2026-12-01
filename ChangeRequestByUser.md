@@ -156,7 +156,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-27** | Penambahan Butang *Tick All / Untick All* pada Modal *Add New Slot Box Container* | `app/Views/tables/maintenance.php` | **SELESAI** | `229b119` |
 | **RBM-28** | Pembaikan Ralat `responsive.recalc()` Semasa Tukar Tab & Pengendalian Idle/401/403 di Maintenance | `maintenance.php`, `bulk_registration.php`, `disposal_list.php`, `all_list.php`, `role.php` | **SELESAI** | `076f545` |
 | **RBM-29** | Kemaskini Gambar Profil Tanpa Ubah DB, Modal Akaun & Refresh Session di Navbar Dropdown | `Routes.php`, `SessionController.php`, `page_layout.php` | **SELESAI** | `b4d2268`, `7a3cd84` |
-| **RBM-30** | Kemaskini Modal *Disposal Operations Guide* dengan Panduan Tab Kategori & Butang Manual | `app/Views/forms/disposal_list.php` | **SELESAI** | `0d01dec` |
+| **RBM-30** | Kemaskini Modal *Disposal Operations Guide* dengan Panduan 4 Tab (Termasuk *Custom Queue*) & Ringkas | `app/Views/forms/disposal_list.php` | **SELESAI** | `0d01dec`, `91f5d9a` |
 | **RBM-31** | Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual | `app/Views/tables/maintenance.php` | **SELESAI** | `d2a9c46` |
 | **RBM-32** | Penyeragaman Saiz Butang & Input *Storage Date Selection* dengan *Unit Workspace* | `app/Views/forms/bulk_registration.php` | **SELESAI** | `d229bc0` |
 | **RBM-33** | Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `fa73c9d` |
@@ -468,8 +468,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
     * Menambah butang manual `#btnShowDisposalGuide` (*Operations Guide*) bersebelahan tajuk halaman.
-    * Mengemaskini fungsi `showDisposalOperationsGuide()` dengan kotak sorotan **Category Queue Tabs** (menerangkan *7-day Queue*, *14-day Queue*, dan *21-day Queue* berserta butang tindakan berasingan pada setiap tab).
-* **Commit**: `0d01dec`
+    * Mengemaskini fungsi `showDisposalOperationsGuide()` kepada susun atur yang lebih ringkas & padat dengan mengekalkan poin penting: 4 tab giliran (*7-day*, *14-day*, *21-day*, dan *Custom Queue*), peraturan akses unit, 3 langkah pemprosesan, dan notis pengesahan fizikal.
+* **Commit**: `0d01dec`, `91f5d9a`
 
 ### RBM-31: Kemaskini Modal Panduan *Equipment Maintenance Panel* Berkenaan *Custom Days* & Butang Manual (`/maintenance`)
 * **Tujuan**: Memastikan modal panduan di `/maintenance` menerangkan cara mengkonfigurasi profil **Custom Days (CR-05)**, fungsi *Tick All / Untick All*, serta amaran baki sampel aktif (*Active Sample Visibility*).
