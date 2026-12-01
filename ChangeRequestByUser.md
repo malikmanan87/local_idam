@@ -167,6 +167,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-38** | Penambahbaikan UI *Maintenance Mode* (*Live Preview*, *Quick Presets*, Pengesahan, & *Check Availability*) | `app/Views/admin/settings.php`, `app/Views/errors/html/production_maintenance.php` | **SELESAI** | `448b2f0` |
 | **RBM-39** | Penambahan Modul Lengkap *Maintenance Mode* (*Schedule*, *Force Logout*, *Announcement*, *Audit Log*, *System Health*) — Akses Admin Sahaja | `SystemSettingsService.php`, `AdminController.php`, `RoleFilter.php`, `ReportController.php`, `Routes.php`, `settings.php`, `page_layout.php`, `production_maintenance.php` | **SELESAI** | `e5218c1` |
 | **RBM-40** | Penambahan Menu *Audit Trail Log* Berpusat di Bawah Menu *Maintenance* & Pengelogan Semua Operasi Sistem | `AuditTrailService.php`, `audit_trail.php`, `AdminController.php`, `SpecimenController.php`, `RoleController.php`, `UserController.php`, `SessionController.php`, `MaintenanceController.php`, `Routes.php`, `page_layout.php` | **SELESAI** | `b44edaf` |
+| **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
 
 ---
 
@@ -548,6 +549,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Menambah pautan **Audit Trail Log** di bawah menu **Maintenance** dalam [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php) serta laluan `admin/audit-trail` & `admin/audit-trail/ajax` dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php) (Role 2 & 3).
   * Menambah panggilan `AuditTrailService::log()` dalam [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php), [RoleController.php](file:///c:/xampp/htdocs/idam/app/Controllers/RoleController.php), [UserController.php](file:///c:/xampp/htdocs/idam/app/Controllers/UserController.php), [SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php), [MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php), dan [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php).
 * **Commit**: `b44edaf`
+
+### RBM-41: Penamaan Semula Menu *Maintenance Mode* kepada *Settings*
+* **Tujuan**: Mengelakkan kekeliruan antara menu **Maintenance** (pengurusan Unit/Storage/Container) dan menu pentadbir sistem.
+* **Tindakan**:
+  * Mengemaskini [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php): menukar label menu sidebar daripada *Maintenance Mode* kepada **Settings** (dengan ikon `fa-gear` dan lencana `ON` apabila mod penyelenggaraan aktif).
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menukar tajuk halaman kepada **Settings** dan tajuk modal panduan kepada **Settings Operations Guide**.
+* **Commit**: `f830708`
 
 ---
 
