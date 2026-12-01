@@ -243,6 +243,11 @@ class AdminController extends BaseController
             return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Unauthorized.']);
         }
 
+        $actor  = session()->get('username') ?: (session()->get('email') ?: 'Admin');
+        $userId = session()->get('user_id') ? (int)session()->get('user_id') : null;
+        $role   = (int)session()->get('role');
+        session_write_close();
+
         try {
             $db = \Config\Database::connect();
             $backup = SystemSettingsService::generateFullSqlBackup($db);
@@ -251,7 +256,8 @@ class AdminController extends BaseController
                 'SYSTEM',
                 'FULL_BACKUP',
                 "Generated full database backup {$backup['filename']} ({$backup['size_kb']} KB)",
-                $backup['filename']
+                $backup['filename'],
+                ['performed_by' => $actor, 'user_id' => $userId, 'user_role' => $role]
             );
 
             return $this->response->setJSON([
@@ -282,6 +288,8 @@ class AdminController extends BaseController
         if ((int)session()->get('role') !== 3) {
             return redirect()->to(base_url('/'))->with('error', 'Unauthorized.');
         }
+
+        session_write_close();
 
         $safeName = basename($filename);
         if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql$/', $safeName)) {

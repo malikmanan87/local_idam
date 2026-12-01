@@ -781,7 +781,12 @@
                     body: formData,
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 })
-                .then(res => res.json())
+                .then(async res => {
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status} (${res.statusText})`);
+                    }
+                    return res.json();
+                })
                 .then(data => {
                     if (data.success) {
                         const a = document.createElement('a');

@@ -204,42 +204,69 @@ class SystemSettingsService
             fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
             fwrite($handle, $createSql . ";\n\n");
 
-            $chunkSize = 1000;
-            $offset    = 0;
-
-            while (true) {
-                $rows = $db->table($table)->limit($chunkSize, $offset)->get()->getResultArray();
-                if (empty($rows)) {
-                    break;
-                }
-
-                $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
-                $colList = implode(', ', $cols);
-
-                foreach (array_chunk($rows, 250) as $batch) {
+            if ($mysqli !== null) {
+                $res = $mysqli->query("SELECT * FROM `{$table}`", MYSQLI_USE_RESULT);
+                if ($res instanceof \mysqli_result) {
+                    $colList    = null;
                     $valuesList = [];
-                    foreach ($batch as $row) {
+
+                    while ($row = $res->fetch_assoc()) {
+                        if ($colList === null) {
+                            $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($row));
+                            $colList = implode(', ', $cols);
+                        }
+
                         $escaped = [];
                         foreach ($row as $val) {
-                            if ($val === null) {
-                                $escaped[] = 'NULL';
-                            } elseif ($mysqli !== null) {
-                                $escaped[] = "'" . $mysqli->real_escape_string((string)$val) . "'";
-                            } else {
-                                $escaped[] = $db->escape($val);
-                            }
+                            $escaped[] = $val === null
+                                ? 'NULL'
+                                : "'" . $mysqli->real_escape_string((string)$val) . "'";
                         }
                         $valuesList[] = '(' . implode(', ', $escaped) . ')';
-                    }
-                    fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
-                }
 
-                $count = count($rows);
-                unset($rows);
-                if ($count < $chunkSize) {
-                    break;
+                        if (count($valuesList) >= 250) {
+                            fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                            $valuesList = [];
+                        }
+                    }
+
+                    if (!empty($valuesList) && $colList !== null) {
+                        fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                    }
+                    $res->free();
                 }
-                $offset += $chunkSize;
+            } else {
+                $chunkSize = 1000;
+                $offset    = 0;
+
+                while (true) {
+                    $rows = $db->table($table)->limit($chunkSize, $offset)->get()->getResultArray();
+                    if (empty($rows)) {
+                        break;
+                    }
+
+                    $cols    = array_map(static fn ($c) => "`{$c}`", array_keys($rows[0]));
+                    $colList = implode(', ', $cols);
+
+                    foreach (array_chunk($rows, 250) as $batch) {
+                        $valuesList = [];
+                        foreach ($batch as $row) {
+                            $escaped = [];
+                            foreach ($row as $val) {
+                                $escaped[] = $val === null ? 'NULL' : $db->escape($val);
+                            }
+                            $valuesList[] = '(' . implode(', ', $escaped) . ')';
+                        }
+                        fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES\n" . implode(",\n", $valuesList) . ";\n");
+                    }
+
+                    $count = count($rows);
+                    unset($rows);
+                    if ($count < $chunkSize) {
+                        break;
+                    }
+                    $offset += $chunkSize;
+                }
             }
             fwrite($handle, "\n");
         }
