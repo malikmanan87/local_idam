@@ -4,11 +4,20 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h1 class="mt-4 text-white">Maintenance Mode</h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
-                <li class="breadcrumb-item active">Settings</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">Maintenance Mode</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Settings</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowMaintenanceModeGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <?php if (session()->getFlashdata('success')): ?>
                 <div class="alert alert-success border-0 shadow-sm mb-3">
@@ -112,7 +121,50 @@
 </div>
 
 <script>
+    function showMaintenanceModeGuide() {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Maintenance Mode Guide</div>',
+                html: `
+                    <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                        <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-power-off text-warning me-1"></i>
+                            <strong class="text-dark">System Lockout:</strong> Enabling <b>Maintenance Mode</b> blocks standard Users &amp; Superusers from accessing the workspace and displays the maintenance notice.
+                        </div>
+                        <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-user-shield text-primary me-1"></i>
+                            <strong class="text-dark">Admin Access:</strong> Administrators (<b>Role 3</b>) remain able to sign in and toggle the system back to active status.
+                        </div>
+                        <div class="p-2 bg-light border rounded small text-muted">
+                            <i class="fa-solid fa-floppy-disk text-success me-1"></i>
+                            <strong class="text-dark">Save Changes:</strong> Toggle the switch and click <b>Save Configuration</b> to apply immediately across all routes.
+                        </div>
+                    </div>
+                `,
+                width: '520px',
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
+                customClass: {
+                    popup: 'shadow-lg border-0 rounded-3',
+                    actions: 'mt-1'
+                }
+            });
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
+        if (!sessionStorage.getItem('maintenance_mode_guide_shown')) {
+            sessionStorage.setItem('maintenance_mode_guide_shown', 'true');
+            showMaintenanceModeGuide();
+        }
+
+        const guideBtn = document.getElementById('btnShowMaintenanceModeGuide');
+        if (guideBtn) {
+            guideBtn.addEventListener('click', function() {
+                showMaintenanceModeGuide();
+            });
+        }
+
         const form = document.getElementById('maintenanceForm');
 
         if (form) {

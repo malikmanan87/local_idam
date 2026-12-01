@@ -171,9 +171,6 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                             Custom Days
                         </button>
                         <span class="badge bg-secondary ms-md-auto py-2 px-3">Empty Slot</span>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-3 shadow-sm" id="btnShowStorageGuide" title="View Storage Matrix Guide">
-                            <i class="fa-solid fa-circle-question me-1"></i>Guide
-                        </button>
                     </div>
 
                     <div class="tab-content" id="specimenTabsContent">
