@@ -425,7 +425,7 @@
             Swal.fire({
                 title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-user-shield text-primary me-2"></i>Access Control Matrix Terminal</div>',
                 html: `
-                <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+                <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                     <p class="mb-3">Welcome to the core Security & Authentication configuration terminal. Use this dashboard panel to audit and scale user authorization structures:</p>
                     
                     <p class="mb-2 text-dark fw-semibold small">Default Hierarchy Clearances:</p>
@@ -450,9 +450,9 @@
                     </div>
                 </div>
             `,
-                width: '550px',
+                width: '520px',
                 confirmButtonColor: '#0d6efd',
-                confirmButtonText: 'Initialize Terminal <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
+                confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
                 customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
             });
         }

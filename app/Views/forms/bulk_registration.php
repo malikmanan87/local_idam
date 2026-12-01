@@ -1111,7 +1111,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             `,
             width: '520px',
             confirmButtonColor: '#0d6efd',
-            confirmButtonText: 'Open Workspace <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
+            confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: {
                 popup: 'shadow-lg border-0 rounded-3',
                 actions: 'mt-1'

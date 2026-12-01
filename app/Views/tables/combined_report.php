@@ -1149,21 +1149,29 @@
 
     function showReportsOperationsGuide() {
         Swal.fire({
-            title: '<span class="fw-bold text-primary"><i class="fa-solid fa-chart-line me-2"></i>Centralized Reports Guide</span>',
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-chart-line text-primary me-2"></i>Centralized Reports Guide</div>',
             html: `
-                <div class="text-start small" style="line-height: 1.55;">
-                    <ul class="mb-0 ps-3 text-secondary">
-                        <li class="mb-2"><strong>3 Report Tabs:</strong> View intake counts in <em>Registration Statistics</em>, completed disposals in <em>Disposal Audit Logs</em>, and voided entries in <em>Cancelled Logs</em>.</li>
-                        <li class="mb-2"><strong>Filters &amp; Scope:</strong> Filter by date range or duration; records follow your assigned unit access.</li>
-                        <li><strong>Export &amp; Print:</strong> Use <em>Excel</em> or <em>Print</em> inside audit and cancelled logs for reporting.</li>
-                    </ul>
+                <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                    <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
+                        <i class="fa-solid fa-folder-tree text-primary me-1"></i>
+                        <strong class="text-dark">3 Report Tabs:</strong> View intake counts in <b>Registration Statistics</b>, completed disposals in <b>Disposal Audit Logs</b>, and voided entries in <b>Cancelled Logs</b>.
+                    </div>
+                    <div class="p-2 bg-light border rounded mb-2 small text-muted">
+                        <i class="fa-solid fa-filter text-success me-1"></i>
+                        <strong class="text-dark">Filters &amp; Scope:</strong> Filter by date range or duration; records follow your assigned unit access.
+                    </div>
+                    <div class="p-2 bg-light border rounded small text-muted">
+                        <i class="fa-solid fa-file-export text-warning me-1"></i>
+                        <strong class="text-dark">Export &amp; Print:</strong> Use <b>Excel</b> or <b>Print</b> inside audit and cancelled logs for reporting.
+                    </div>
                 </div>
             `,
-            width: 520,
-            confirmButtonText: '<i class="fa-solid fa-check me-1"></i> Got It',
+            width: '520px',
             confirmButtonColor: '#0d6efd',
+            confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: {
-                popup: 'rounded-4 shadow-lg border-0'
+                popup: 'shadow-lg border-0 rounded-3',
+                actions: 'mt-1'
             }
         });
     }

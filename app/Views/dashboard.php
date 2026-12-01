@@ -319,9 +319,9 @@
                 Swal.fire({
                     title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-handshake text-primary me-2"></i>Welcome to iDam HoSZA System</div>',
                     html: welcomeHtml,
-                    width: '500px',
+                    width: '520px',
                     confirmButtonColor: '#0d6efd',
-                    confirmButtonText: '<i class="fa-solid fa-rocket me-1"></i> Enter Workspace',
+                    confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
                     customClass: {
                         popup: 'shadow-lg border-0 rounded-3',
                         actions: 'mt-1'

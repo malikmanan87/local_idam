@@ -327,7 +327,7 @@
                 Swal.fire({
                     title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-file-invoice text-primary me-2"></i>Disposal Reports Terminal</div>',
                     html: `
-                        <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+                        <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                             <p class="mb-3">Welcome to the finalized audit trail dashboard. Use this terminal area to track closed specimen lifecycle datasets:</p>
                             <p class="mb-2 text-dark fw-semibold small">Available Actions & Monitoring Info:</p>
                             <div class="d-flex flex-column gap-2 mb-3 small text-muted">
@@ -338,9 +338,9 @@
                             </div>
                         </div>
                     `,
-                    width: '540px',
+                    width: '520px',
                     confirmButtonColor: '#0d6efd',
-                    confirmButtonText: 'Access Records',
+                    confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
                     customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
                 });
             }

@@ -1012,7 +1012,7 @@
         Swal.fire({
             title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Equipment Maintenance Panel</div>',
             html: `
-            <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+            <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                 <p class="mb-3">Welcome to the asset reliability terminal workspace. Use this panel to configure Units, Storages, and Container Boxes:</p>
 
                 <div class="p-3 bg-light border border-primary rounded mb-3">
@@ -1048,9 +1048,9 @@
                 </div>
             </div>
         `,
-            width: '560px',
+            width: '520px',
             confirmButtonColor: '#0d6efd',
-            confirmButtonText: 'Open Panel <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
+            confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
         });
     }
