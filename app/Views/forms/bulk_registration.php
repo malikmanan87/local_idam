@@ -1076,64 +1076,40 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
         Swal.fire({
             title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-vials text-primary me-2"></i>New Entry Operations Guide</div>',
             html: `
-                <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
-                    <p class="mb-3">Welcome to the specimen bulk registration workspace. Please note the active procedures and storage parameters below:</p>
-                    
-                    <div class="p-3 bg-light border border-primary rounded mb-3">
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-primary mt-1"></i>
-                            <div>
-                                <strong class="text-dark">Storage Date & Backdated Entry (CR-06):</strong>
-                                <div class="small text-muted">
-                                    Default is <b>Today</b>. You can select <b>Yesterday</b> or pick a backdated date up to <b>7 days prior</b>. The system dynamically matches container boxes configured for that day, stamps the backdated date in <code>created_at</code>, and creates a transparent audit trail in remarks.
-                                </div>
-                            </div>
+                <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                    <div class="p-2 bg-light border border-primary rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i> Backdated Entry (CR-06):</div>
+                        <div class="small text-muted">
+                            Default is <b>Today</b>. Select <b>Yesterday</b> or a calendar date up to <b>7 days prior</b> — containers auto-match that weekday with an audit trail logged.
                         </div>
                     </div>
 
-                    <div class="p-3 bg-light border border-warning rounded mb-3">
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fa-solid fa-building-shield text-warning mt-1"></i>
-                            <div>
-                                <strong class="text-dark">Workspace Clearance Rule:</strong>
-                                <div class="small text-muted">
-                                    <b>Users and Superusers</b> can only register specimens into their explicitly assigned laboratory units. <b>Admins</b> possess cross-unit clearance across all laboratory units.
-                                </div>
-                            </div>
+                    <div class="p-2 bg-light border border-info rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-calendar-plus text-info me-1"></i> Custom Days Retention (CR-05):</div>
+                        <div class="small text-muted">
+                            Selecting a container with the <span class="badge bg-info text-dark">Custom</span> badge opens the <b>Target Disposal Date</b> picker (or quick presets <b>+7D to +90D</b>).
                         </div>
                     </div>
 
-                    <p class="mb-2 text-dark fw-semibold small">Standard Registration Steps:</p>
-                    <div class="d-flex flex-column gap-2 mb-3 small text-muted">
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="badge bg-secondary p-1">Step 1</span>
-                            <div><b>Set Storage Date:</b> Keep as Today or select Yesterday / backdated date (up to 7 days back).</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="badge bg-secondary p-1">Step 2</span>
-                            <div><b>Select Unit & Storage:</b> Click your assigned unit and active storage asset.</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="badge bg-secondary p-1">Step 3</span>
-                            <div><b>Choose Box & Container:</b> Select box number and valid batch container label.</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="badge bg-secondary p-1">Step 4</span>
-                            <div><b>Scan / Paste Codes:</b> Enter barcode codes into the textarea (one per line). Sequential slot boxes will highlight in green.</div>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="badge bg-secondary p-1">Step 5</span>
-                            <div><b>Register Batch:</b> Click <b>Register Specimen Batch Units</b> to confirm and commit coordinates.</div>
-                        </div>
+                    <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
+                        <i class="fa-solid fa-building-shield text-warning me-1"></i>
+                        <strong class="text-dark">Access Rule:</strong> <b>Users &amp; Superusers</b> register into assigned units only; <b>Admins</b> have cross-unit access.
+                    </div>
+
+                    <div class="d-flex flex-column gap-1 mb-2 small text-muted">
+                        <div><span class="badge bg-secondary me-1">Step 1</span> Set <b>Storage Date</b> (Today, Yesterday, or up to -7 days).</div>
+                        <div><span class="badge bg-secondary me-1">Step 2</span> Pick <b>Unit ➔ Storage ➔ Box ➔ Container</b> <i>(+ Target Disposal Date if Custom)</i>.</div>
+                        <div><span class="badge bg-secondary me-1">Step 3</span> Scan/paste barcodes (1 per line) &amp; click <b>Register Specimen Batch Units</b>.</div>
+                        <div><span class="badge bg-secondary me-1">Step 4</span> Review or revoke recent entries (48h) in the <b>Workspace Registry History</b> tab.</div>
                     </div>
 
                     <div class="p-2 bg-light border rounded text-muted small">
-                        <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> 
-                        <strong>Notice:</strong> Repeated barcode scans are strictly blocked. Please ensure tubes are placed in sequential slot order.
+                        <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
+                        <strong>Notice:</strong> Duplicate active barcodes are blocked. Verify physical rack placement order.
                     </div>
                 </div>
             `,
-            width: '540px',
+            width: '520px',
             confirmButtonColor: '#0d6efd',
             confirmButtonText: 'Open Workspace <i class="fa-solid fa-chevron-right ms-1" style="font-size: 10px;"></i>',
             customClass: {
