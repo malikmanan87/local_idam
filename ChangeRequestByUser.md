@@ -162,6 +162,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-33** | Penetapan Paparan Lalai 10 Baris pada Jadual *Workspace Registry History* (`/specimen`) | `app/Views/forms/bulk_registration.php` | **SELESAI** | `fa73c9d` |
 | **RBM-34** | Penambahan Modal *Centralized Reports Guide* & Butang Manual *Operations Guide* | `app/Views/tables/combined_report.php` | **SELESAI** | `2f14962`, `0b9dbfb` |
 | **RBM-35** | Penyeragaman *Style* Semua Modal Panduan (*Guide / Welcome Modals*) Across Semua Menu | `dashboard.php`, `bulk_registration.php`, `disposal_list.php`, `combined_report.php`, `maintenance.php`, `report_dispose.php`, `role.php` | **SELESAI** | `c3f7181` |
+| **RBM-36** | Penyeragaman Kedudukan Butang *Operations Guide* di Header Semua Menu yang Mempunyai Panduan | `dashboard.php`, `all_list.php`, `combined_report.php`, `report_dispose.php`, `role.php` | **SELESAI** | `f1777c3` |
 
 ---
 
@@ -505,6 +506,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Menyeragamkan semua modal kepada piawai: tajuk kiri dengan garis bawah (`text-start fs-5 fw-bold text-dark border-bottom pb-2`), lebar `520px`, isi `text-start p-2 text-secondary` (`font-size: 0.9rem; line-height: 1.45;`), `customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }`, dan butang `Got It` (`#0d6efd`).
   * Fail dikemaskini: [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php), [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php), [disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php), [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php), [maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php), [report_dispose.php](file:///c:/xampp/htdocs/idam/app/Views/tables/report_dispose.php), dan [role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php) (`all_list.php` sudah mematuhi piawai ini).
 * **Commit**: `c3f7181`
+
+### RBM-36: Penyeragaman Kedudukan Butang *Operations Guide* di Header Semua Menu
+* **Tujuan**: Memastikan semua menu yang mempunyai modal panduan menempatkan butang **`Operations Guide`** (`btn btn-outline-light btn-sm fw-semibold shadow-sm`) pada kedudukan yang seragam di sebelah kanan tajuk/breadcrumb (`d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2`).
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php) (`#btnShowDashboardGuide`), [all_list.php](file:///c:/xampp/htdocs/idam/app/Views/tables/all_list.php) (`#btnShowStorageGuide`), [combined_report.php](file:///c:/xampp/htdocs/idam/app/Views/tables/combined_report.php) (`#btnShowReportsGuide`), [report_dispose.php](file:///c:/xampp/htdocs/idam/app/Views/tables/report_dispose.php) (`#btnShowDisposalReportGuide`), dan [role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php) (`#btnShowRoleGuide`).
+  * `bulk_registration.php`, `disposal_list.php`, dan `maintenance.php` sudah menggunakan susunan header yang sama.
+* **Commit**: `f1777c3`
 
 ---
 
