@@ -165,6 +165,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-36** | Penyeragaman Kedudukan Butang *Operations Guide* di Header Semua Menu yang Mempunyai Panduan | `dashboard.php`, `all_list.php`, `combined_report.php`, `report_dispose.php`, `role.php` | **SELESAI** | `f1777c3` |
 | **RBM-37** | Pembuangan Butang *Guide* Pendua di *All Specimens* & Penambahan *Operations Guide* di *Maintenance Mode* | `app/Views/tables/all_list.php`, `app/Views/admin/settings.php` | **SELESAI** | `510dc0a` |
 | **RBM-38** | Penambahbaikan UI *Maintenance Mode* (*Live Preview*, *Quick Presets*, Pengesahan, & *Check Availability*) | `app/Views/admin/settings.php`, `app/Views/errors/html/production_maintenance.php` | **SELESAI** | `448b2f0` |
+| **RBM-39** | Penambahan Modul Lengkap *Maintenance Mode* (*Schedule*, *Force Logout*, *Announcement*, *Audit Log*, *System Health*) — Akses Admin Sahaja | `SystemSettingsService.php`, `AdminController.php`, `RoleFilter.php`, `ReportController.php`, `Routes.php`, `settings.php`, `page_layout.php`, `production_maintenance.php` | **SELESAI** | `e5218c1` |
 
 ---
 
@@ -529,6 +530,15 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah panel **Live Lockout Page Preview** di sebelah kanan borang, butang *preset* (**Server Update**, **DB Maintenance**, **Emergency Fix**), dan dialog pengesahan SweetAlert2 sebelum mengaktifkan *Maintenance Mode*.
   * Mengemaskini [production_maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/errors/html/production_maintenance.php): menambah butang **`Check Availability`** (`window.location.reload()`) bagi memudahkan pengguna menyemak semula status sistem.
 * **Commit**: `448b2f0`
+
+### RBM-39: Penambahan Modul Lengkap *Maintenance Mode* (Akses Admin Sahaja)
+* **Tujuan**: Menambah semua modul pengurusan penyelenggaraan (*Scheduled Maintenance*, *Force Logout*, *Global Announcement*, *Maintenance Audit Log*, dan *System Health*) sambil mengekalkan dasar ketat bahawa **hanya Admin (Role 3)** dibenarkan mengakses sistem semasa *Maintenance Mode* aktif.
+* **Tindakan**:
+  * Mencipta [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php) untuk penilaian status penyelenggaraan manual & berjadual, `upsertSetting()`, `logAudit()` (jadual `maintenance_audit_logs` dicipta automatik jika belum wujud), serta metrik kesihatan sistem.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah sokongan jadual, *Force Logout*, *ETA*, `saveAnnouncement()`, serta paparan log audit & kesihatan sistem.
+  * Mengemaskini [RoleFilter.php](file:///c:/xampp/htdocs/idam/app/Filters/RoleFilter.php) & [ReportController.php](file:///c:/xampp/htdocs/idam/app/Controllers/ReportController.php): menguatkuasakan sekatan *Admin-only* bagi mod manual dan berjadual, sokongan *Force Logout*, dan menghantar `eta` ke [production_maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/errors/html/production_maintenance.php).
+  * Mengemaskini [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah *banner* amaran awal (≤60 minit sebelum jadual mula), *Global Announcement Banner*, dan 4 tab pengurusan lengkap.
+* **Commit**: `e5218c1`
 
 ---
 
