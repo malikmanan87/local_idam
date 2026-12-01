@@ -128,3 +128,7 @@ _modules/*
 rclone.conf
 
 backups/
+
+# SQL Backups in public/backups/
+public/backups/*.sql
+public/backups/*.sql.gz

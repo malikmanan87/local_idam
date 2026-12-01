@@ -463,7 +463,7 @@
                                             <div class="small text-muted">
                                                 <?php if (!empty($rs['backup_valid'])): ?>
                                                     Verified: <code><?= esc($rs['backup_file']) ?></code> (<?= esc($rs['backup_at']) ?>)
-                                                    <a href="<?= base_url('admin/downloadBackup/' . urlencode($rs['backup_file'])) ?>" class="ms-1 fw-semibold">Download</a>
+                                                    <a href="<?= base_url('backups/' . urlencode($rs['backup_file'])) ?>" target="_blank" rel="noopener" download class="ms-1 fw-semibold">Download</a>
                                                 <?php else: ?>
                                                     Generate a fresh Full Database Backup (.sql) below before resetting.
                                                 <?php endif; ?>
@@ -476,7 +476,7 @@
                                 <div class="p-3 bg-white rounded-3 border mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
                                     <div>
                                         <div class="fw-bold text-dark small"><i class="fa-solid fa-database text-primary me-1"></i>Step 1: Generate Server Backup Snapshot (.sql.gz)</div>
-                                        <div class="small text-muted">Creates a compressed backup in <code>writable/backups/</code> and unlocks Step 2 for 30 minutes. You can download it from the table below.</div>
+                                        <div class="small text-muted">Creates a compressed backup in <code>public/backups/</code> for direct browser download and unlocks Step 2 for 30 minutes.</div>
                                     </div>
                                     <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnGenerateBackup">
                                         <i class="fa-solid fa-file-export me-1"></i> Generate Backup
@@ -542,7 +542,7 @@
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <div>
                                         <div class="fw-bold text-dark small"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Available Backups &amp; Emergency Restore</div>
-                                        <div class="small text-muted">Restore the database from any snapshot in <code>writable/backups/</code> if anything goes wrong (requires Maintenance Mode ACTIVE).</div>
+                                        <div class="small text-muted">Download directly from <code>public/backups/</code> or restore if anything goes wrong. <em>Tip: Delete backup files from <code>public/backups/</code> after downloading.</em></div>
                                     </div>
                                 </div>
 
@@ -553,7 +553,7 @@
                                                 <th>Backup File</th>
                                                 <th style="width: 170px;">Created At</th>
                                                 <th style="width: 100px;">Size</th>
-                                                <th style="width: 190px;">Action</th>
+                                                <th style="width: 250px;">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -566,7 +566,7 @@
                                                         <td><?= esc($bk['size_kb']) ?> KB</td>
                                                         <td>
                                                             <div class="d-flex gap-1">
-                                                                <a href="<?= base_url('admin/downloadBackup/' . urlencode($bk['filename'])) ?>" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                                                <a href="<?= base_url('backups/' . urlencode($bk['filename'])) ?>" target="_blank" rel="noopener" download class="btn btn-outline-primary btn-sm py-0 px-2">
                                                                     <i class="fa-solid fa-download me-1"></i>Download
                                                                 </a>
                                                                 <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-restore-backup"
@@ -574,13 +574,20 @@
                                                                     <?= empty($rs['maintenance_active']) ? 'disabled title="Enable Maintenance Mode first"' : '' ?>>
                                                                     <i class="fa-solid fa-rotate-left me-1"></i>Restore
                                                                 </button>
+                                                                <form action="<?= base_url('admin/deleteBackup') ?>" method="POST" class="d-inline" onsubmit="return confirm('Delete this backup file from public/backups/?');">
+                                                                    <?= csrf_field() ?>
+                                                                    <input type="hidden" name="backup_file" value="<?= esc($bk['filename'], 'attr') ?>">
+                                                                    <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Delete backup file">
+                                                                        <i class="fa-solid fa-trash"></i>
+                                                                    </button>
+                                                                </form>
                                                             </div>
                                                         </td>
                                                     </tr>
                                                 <?php endforeach; ?>
                                             <?php else: ?>
                                                 <tr>
-                                                    <td colspan="4" class="text-center text-muted py-3">No backup snapshots found in <code>writable/backups/</code> yet.</td>
+                                                    <td colspan="4" class="text-center text-muted py-3">No backup snapshots found in <code>public/backups/</code> yet.</td>
                                                 </tr>
                                             <?php endif; ?>
                                         </tbody>

@@ -176,12 +176,17 @@ class SystemSettingsService
         @set_time_limit(0);
         @ini_set('memory_limit', '512M');
 
-        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
+        $backupDir = FCPATH . 'backups' . DIRECTORY_SEPARATOR;
         if (!is_dir($backupDir)) {
             mkdir($backupDir, 0755, true);
         }
+        $indexFile = $backupDir . 'index.html';
+        if (!is_file($indexFile)) {
+            @file_put_contents($indexFile, '');
+        }
 
-        $baseName = 'idam_backup_' . date('Ymd_His');
+        $token    = bin2hex(random_bytes(4));
+        $baseName = 'idam_backup_' . date('Ymd_His') . '_' . $token;
         $sqlPath  = $backupDir . $baseName . '.sql';
 
         $usedMysqldump = false;
@@ -372,7 +377,7 @@ class SystemSettingsService
 
         $backupAt   = trim($settings['last_full_backup_at'] ?? '');
         $backupFile = basename(trim($settings['last_full_backup_file'] ?? ''));
-        $backupPath = $backupFile !== '' ? (WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $backupFile) : '';
+        $backupPath = $backupFile !== '' ? (FCPATH . 'backups' . DIRECTORY_SEPARATOR . $backupFile) : '';
 
         $backupValid = false;
         if ($backupAt !== '' && $backupFile !== '' && is_file($backupPath)) {
@@ -408,11 +413,11 @@ class SystemSettingsService
     }
 
     /**
-     * List available .sql backup files in writable/backups/ sorted newest first.
+     * List available .sql/.sql.gz backup files in public/backups/ sorted newest first.
      */
     public static function listBackups(): array
     {
-        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
+        $backupDir = FCPATH . 'backups' . DIRECTORY_SEPARATOR;
         if (!is_dir($backupDir)) {
             return [];
         }
@@ -423,7 +428,7 @@ class SystemSettingsService
         $list = [];
         foreach ($files as $path) {
             $name = basename($path);
-            if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $name)) {
+            if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $name)) {
                 continue;
             }
             $list[] = [
@@ -437,7 +442,7 @@ class SystemSettingsService
     }
 
     /**
-     * Restore database from a validated backup file in writable/backups/.
+     * Restore database from a validated backup file in public/backups/.
      */
     public static function restoreSqlBackup(BaseConnection $db, string $filename): array
     {
@@ -445,11 +450,11 @@ class SystemSettingsService
         @ini_set('memory_limit', '512M');
 
         $safeName = basename(trim($filename));
-        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $safeName)) {
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $safeName)) {
             throw new \InvalidArgumentException('Invalid backup filename.');
         }
 
-        $filepath = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        $filepath = FCPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
         if (!is_file($filepath)) {
             throw new \RuntimeException('Backup file not found on server.');
         }

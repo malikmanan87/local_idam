@@ -265,7 +265,7 @@ class AdminController extends BaseController
                 'filename'     => $backup['filename'],
                 'backup_at'    => $backup['backup_at'],
                 'size_kb'      => $backup['size_kb'],
-                'download_url' => base_url('admin/downloadBackup/' . $backup['filename']),
+                'download_url' => base_url('backups/' . $backup['filename']),
                 'csrf_token'   => csrf_token(),
                 'csrf_hash'    => csrf_hash(),
             ]);
@@ -292,11 +292,11 @@ class AdminController extends BaseController
         session_write_close();
 
         $safeName = basename($filename);
-        if (!preg_match('/^idam_backup_\d{8}_\d{6}\.sql(\.gz)?$/', $safeName)) {
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $safeName)) {
             return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Invalid backup filename.');
         }
 
-        $path = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        $path = FCPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
         if (!is_file($path)) {
             return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Backup file not found on server.');
         }
@@ -441,5 +441,28 @@ class AdminController extends BaseController
             log_message('error', 'restoreBackup failed: ' . $e->getMessage());
             return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Restore failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Padam fail backup dari public/backups/ selepas dimuat turun
+     */
+    public function deleteBackup()
+    {
+        if ((int)session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Unauthorized.');
+        }
+
+        $safeName = basename(trim((string)$this->request->getPost('backup_file')));
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $safeName)) {
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Invalid backup filename.');
+        }
+
+        $path = FCPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        if (is_file($path) && @unlink($path)) {
+            AuditTrailService::log('SYSTEM', 'BACKUP_DELETED', "Deleted backup file {$safeName} from public/backups/", $safeName);
+            return redirect()->to(base_url('admin/settings#tab-reset'))->with('success', "Backup file {$safeName} deleted.");
+        }
+
+        return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Backup file not found.');
     }
 }
