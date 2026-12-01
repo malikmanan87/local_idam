@@ -29,12 +29,20 @@
     <main>
         <div class="container-fluid px-4">
 
-            <h1 class="mt-4 text-white">Disposal Reports</h1>
-
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-                <li class="breadcrumb-item active">Disposal Report</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">Disposal Reports</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Disposal Report</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowDisposalReportGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <form method="get" id="filterForm">
                 <div class="row mb-3">
@@ -319,32 +327,40 @@
         window.location.href = "<?= site_url('reports/disposal_report') ?>";
     });
 
+    function showDisposalReportGuide() {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-file-invoice text-primary me-2"></i>Disposal Reports Terminal</div>',
+                html: `
+                    <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                        <p class="mb-3">Welcome to the finalized audit trail dashboard. Use this terminal area to track closed specimen lifecycle datasets:</p>
+                        <p class="mb-2 text-dark fw-semibold small">Available Actions & Monitoring Info:</p>
+                        <div class="d-flex flex-column gap-2 mb-3 small text-muted">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-primary mt-1" style="width: 16px;"></i>
+                                <div><strong>Full Audit History:</strong> Review chronological tracking logs showing precisely who requested disposal and which Superuser approved it.</div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                width: '520px',
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
+                customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
+            });
+        }
+    }
+
     // Pop-up Notifikasi Sesi Intro Panduan Pengguna
     $(document).ready(function() {
         if (!sessionStorage.getItem('disposal_report_guide_shown')) {
             sessionStorage.setItem('disposal_report_guide_shown', 'true');
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-file-invoice text-primary me-2"></i>Disposal Reports Terminal</div>',
-                    html: `
-                        <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
-                            <p class="mb-3">Welcome to the finalized audit trail dashboard. Use this terminal area to track closed specimen lifecycle datasets:</p>
-                            <p class="mb-2 text-dark fw-semibold small">Available Actions & Monitoring Info:</p>
-                            <div class="d-flex flex-column gap-2 mb-3 small text-muted">
-                                <div class="d-flex align-items-start gap-2">
-                                    <i class="fa-solid fa-clock-rotate-left text-primary mt-1" style="width: 16px;"></i>
-                                    <div><strong>Full Audit History:</strong> Review chronological tracking logs showing precisely who requested disposal and which Superuser approved it.</div>
-                                </div>
-                            </div>
-                        </div>
-                    `,
-                    width: '520px',
-                    confirmButtonColor: '#0d6efd',
-                    confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
-                    customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
-                });
-            }
+            showDisposalReportGuide();
         }
+    });
+
+    $(document).on('click', '#btnShowDisposalReportGuide', function() {
+        showDisposalReportGuide();
     });
 </script>
 

@@ -24,10 +24,17 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h3 class="mt-4 text-white">
-                Integrated Specimen Storage &amp; Disposal Manager (i-Dam)
-                <span class="text-warning fw-normal fs-5 ms-2">— <?= esc($unitLabel) ?></span>
-            </h3>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <h3 class="text-white mb-0">
+                    Integrated Specimen Storage &amp; Disposal Manager (i-Dam)
+                    <span class="text-warning fw-normal fs-5 ms-2">— <?= esc($unitLabel) ?></span>
+                </h3>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowDashboardGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <div class="row">
                 <div class="col-md-6 mb-4">
@@ -295,7 +302,7 @@
 
         // Define shared English Welcome Alert HTML Layout
         const welcomeHtml = `
-            <div class="text-start p-2 text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+            <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
                 <p class="mb-3">
                     Welcome! You have securely connected to your <strong>Specimen Management Dashboard Workspace</strong>.
                 </p>
@@ -313,26 +320,34 @@
             </div>
         `;
 
+        function showWelcomeGuideModal() {
+            Swal.fire({
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-handshake text-primary me-2"></i>Welcome to iDam HoSZA System</div>',
+                html: welcomeHtml,
+                width: '520px',
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
+                customClass: {
+                    popup: 'shadow-lg border-0 rounded-3',
+                    actions: 'mt-1'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    sessionStorage.setItem('dashboard_welcome_shown', 'true');
+                }
+            });
+        }
+
         // Helper function to render welcome alert once per window session tab footprint
         function triggerWelcomeAlert() {
             if (!sessionStorage.getItem('dashboard_welcome_shown')) {
-                Swal.fire({
-                    title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-handshake text-primary me-2"></i>Welcome to iDam HoSZA System</div>',
-                    html: welcomeHtml,
-                    width: '520px',
-                    confirmButtonColor: '#0d6efd',
-                    confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
-                    customClass: {
-                        popup: 'shadow-lg border-0 rounded-3',
-                        actions: 'mt-1'
-                    }
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        sessionStorage.setItem('dashboard_welcome_shown', 'true');
-                    }
-                });
+                showWelcomeGuideModal();
             }
         }
+
+        $(document).on('click', '#btnShowDashboardGuide', function() {
+            showWelcomeGuideModal();
+        });
 
         // ==========================================
         // BRANCH A: Role 2 (SuperUser) & Role 3 (Admin)

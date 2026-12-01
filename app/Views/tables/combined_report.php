@@ -141,17 +141,19 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <div class="d-flex justify-content-between align-items-center mt-4 mb-4 flex-wrap gap-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
                 <div>
-                    <h1 class="mb-1 text-white">Centralized Reports Terminal</h1>
+                    <h1 class="text-white mb-0">Centralized Reports Terminal</h1>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
                         <li class="breadcrumb-item active">Reports</li>
                     </ol>
                 </div>
-                <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowReportsGuide">
-                    <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
-                </button>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowReportsGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
             </div>
 
             <style>

@@ -109,11 +109,20 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
     <main>
         <div class="container-fluid px-4">
 
-            <h1 class="mt-4 text-white">All Specimens</h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
-                <li class="breadcrumb-item active">List & Containers</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">All Specimens</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
+                        <li class="breadcrumb-item active">List & Containers</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowStorageGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <?php if ($msg = session()->getFlashdata('success')): ?>
                 <div class="alert alert-success"><?= esc($msg) ?></div>

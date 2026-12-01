@@ -4,11 +4,20 @@
 <div id="layoutSidenav_content">
     <main>
         <div class="container-fluid px-4">
-            <h1 class="mt-4 text-white">Users</h1>
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
-                <li class="breadcrumb-item active">Users</li>
-            </ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-4 mb-3 gap-2">
+                <div>
+                    <h1 class="text-white mb-0">Users</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Users</li>
+                    </ol>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowRoleGuide">
+                        <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
+                    </button>
+                </div>
+            </div>
 
             <style>
                 .card-header-tabs .nav-link {
@@ -418,44 +427,51 @@
         });
     });
 
+    function showRoleOperationsGuide() {
+        Swal.fire({
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-user-shield text-primary me-2"></i>Access Control Matrix Terminal</div>',
+            html: `
+            <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                <p class="mb-3">Welcome to the core Security & Authentication configuration terminal. Use this dashboard panel to audit and scale user authorization structures:</p>
+                
+                <p class="mb-2 text-dark fw-semibold small">Default Hierarchy Clearances:</p>
+                <div class="d-flex flex-column gap-2 mb-3 small text-muted">
+                    <div class="d-flex align-items-center p-2 rounded bg-light border-start border-danger border-3">
+                        <span class="badge bg-danger me-2 text-center" style="width: 85px;">Role 3: Admin</span>
+                        <span class="small">Full root clearance. Full read/write over system settings, equipment assets, and cross-unit profiles.</span>
+                    </div>
+                    <div class="d-flex align-items-center p-2 rounded bg-light border-start border-warning border-3">
+                        <span class="badge bg-warning text-dark me-2 text-center" style="width: 85px;">Role 2: SuperUser</span>
+                        <span class="small">Superuser status. Evaluates historical logging registries and approves/denies pending specimen disposal requests.</span>
+                    </div>
+                    <div class="d-flex align-items-center p-2 rounded bg-light border-start border-primary border-3">
+                        <span class="badge bg-primary me-2 text-center" style="width: 85px;">Role 1: User</span>
+                        <span class="small">Standard laboratory technician tier. Handles direct storage matrix registration within explicitly bound unit scopes.</span>
+                    </div>
+                </div>
+
+                <div class="p-2 bg-light border rounded text-danger small">
+                    <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> 
+                    <strong>Critical Notice:</strong> Any adjustments applied to privilege tags or account parameters directly force session invalidations. Affected profiles must log out and reconnect to fetch updated tokens.
+                </div>
+            </div>
+        `,
+            width: '520px',
+            confirmButtonColor: '#0d6efd',
+            confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
+            customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
+        });
+    }
+
     $(document).ready(function() {
         if (!sessionStorage.getItem('role_management_guide_shown')) {
             sessionStorage.setItem('role_management_guide_shown', 'true');
-
-            Swal.fire({
-                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-user-shield text-primary me-2"></i>Access Control Matrix Terminal</div>',
-                html: `
-                <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
-                    <p class="mb-3">Welcome to the core Security & Authentication configuration terminal. Use this dashboard panel to audit and scale user authorization structures:</p>
-                    
-                    <p class="mb-2 text-dark fw-semibold small">Default Hierarchy Clearances:</p>
-                    <div class="d-flex flex-column gap-2 mb-3 small text-muted">
-                        <div class="d-flex align-items-center p-2 rounded bg-light border-start border-danger border-3">
-                            <span class="badge bg-danger me-2 text-center" style="width: 85px;">Role 3: Admin</span>
-                            <span class="small">Full root clearance. Full read/write over system settings, equipment assets, and cross-unit profiles.</span>
-                        </div>
-                        <div class="d-flex align-items-center p-2 rounded bg-light border-start border-warning border-3">
-                            <span class="badge bg-warning text-dark me-2 text-center" style="width: 85px;">Role 2: SuperUser</span>
-                            <span class="small">Superuser status. Evaluates historical logging registries and approves/denies pending specimen disposal requests.</span>
-                        </div>
-                        <div class="d-flex align-items-center p-2 rounded bg-light border-start border-primary border-3">
-                            <span class="badge bg-primary me-2 text-center" style="width: 85px;">Role 1: User</span>
-                            <span class="small">Standard laboratory technician tier. Handles direct storage matrix registration within explicitly bound unit scopes.</span>
-                        </div>
-                    </div>
-
-                    <div class="p-2 bg-light border rounded text-danger small">
-                        <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> 
-                        <strong>Critical Notice:</strong> Any adjustments applied to privilege tags or account parameters directly force session invalidations. Affected profiles must log out and reconnect to fetch updated tokens.
-                    </div>
-                </div>
-            `,
-                width: '520px',
-                confirmButtonColor: '#0d6efd',
-                confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
-                customClass: { popup: 'shadow-lg border-0 rounded-3', actions: 'mt-1' }
-            });
+            showRoleOperationsGuide();
         }
+    });
+
+    $(document).on('click', '#btnShowRoleGuide', function() {
+        showRoleOperationsGuide();
     });
 </script>
 
