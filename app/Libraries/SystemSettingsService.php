@@ -563,4 +563,47 @@ class SystemSettingsService
             'statements' => $executed,
         ];
     }
+
+    /**
+     * Ensure composite indexes exist on `specimens` table for 200k+ row scalability.
+     * Guarded by a flag in `system_settings` so it runs once with zero ongoing overhead.
+     */
+    public static function ensureSpecimenIndexes(BaseConnection $db): void
+    {
+        try {
+            $flag = $db->table('system_settings')
+                ->where('setting_key', 'specimens_indexes_v1')
+                ->get()
+                ->getRow();
+
+            if ($flag && $flag->setting_value === '1') {
+                return;
+            }
+
+            if (!$db->tableExists('specimens')) {
+                return;
+            }
+
+            $existingRows = $db->query('SHOW INDEX FROM `specimens`')->getResultArray();
+            $existingNames = array_unique(array_column($existingRows, 'Key_name'));
+
+            $desiredIndexes = [
+                'idx_specimens_status_created'      => '(`status`, `created_at`)',
+                'idx_specimens_unit_status_created' => '(`units_id`, `status`, `created_at`)',
+                'idx_specimens_container_status'    => '(`container_id`, `status`, `slot_no`)',
+                'idx_specimens_code'                => '(`specimens_code`)',
+                'idx_specimens_expiry_status'       => '(`status`, `expiry_date`)',
+            ];
+
+            foreach ($desiredIndexes as $idxName => $cols) {
+                if (!in_array($idxName, $existingNames, true)) {
+                    $db->query("ALTER TABLE `specimens` ADD INDEX `{$idxName}` {$cols}");
+                }
+            }
+
+            self::upsertSetting($db, 'specimens_indexes_v1', '1');
+        } catch (\Throwable $e) {
+            log_message('error', 'ensureSpecimenIndexes failed: ' . $e->getMessage());
+        }
+    }
 }

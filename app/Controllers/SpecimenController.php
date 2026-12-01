@@ -510,6 +510,7 @@ class SpecimenController extends BaseController
     public function all_list()
     {
         $db = \Config\Database::connect();
+        \App\Libraries\SystemSettingsService::ensureSpecimenIndexes($db);
 
         // 1. Ambil data sekuriti peranan dan unit daripada sesi aktif pelayar
         $userRole = (int)(session()->get('role') ?? 0);
@@ -525,42 +526,18 @@ class SpecimenController extends BaseController
         }
         $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
 
-        $statusMap = [
-            0 => ['label' => 'Inactive', 'class' => 'bg-danger'],
-            1 => ['label' => 'Active', 'class' => 'bg-success'],
-            2 => ['label' => 'Disposed', 'class' => 'bg-secondary'],
-        ];
-
-        $tubeColors = [
-            1 => '#1E90FF', // Chiller 7-day
-            4 => '#00bcd4', // Chiller 14-day
-            2 => '#FFD700', // Freezer 14-day
-            3 => '#FF4500', // Freezer 21-day
-            5 => '#6f42c1', // Custom Days
-        ];
-
-        $defaultColor = '#e9ecef';
-
-        // 2. Query Builder untuk Spesimen Aktif dalam Kotak Kontena (Grid Matrix Visualizer)
+        // 2. Query Builder ringan untuk Grid Matrix Visualizer (hanya 6 lajur diperlukan)
         $specimensQuery = $db->table('specimens s')
             ->select([
-                's.specimens_id',
-                's.specimens_code',
+                's.specimens_code AS specimenCode',
                 's.slot_no',
                 's.container_id',
-                's.units_id',
-                's.created_at',
-                's.created_by',
-                's.status',
-                's.remark',
                 'c.container_label',
                 'st.storage_name',
-                'u.units_name',
-                'c.duration_id'
+                'c.duration_id',
             ])
             ->join('containers c', 's.container_id = c.container_id', 'left')
             ->join('storages st', 'c.storage_id = st.storage_id', 'left')
-            ->join('units u', 's.units_id = u.units_id', 'left')
             ->where('s.status', self::STATUS_ACTIVE)
             ->where('s.container_id IS NOT NULL')
             ->where('s.slot_no IS NOT NULL')
@@ -575,7 +552,7 @@ class SpecimenController extends BaseController
             }
         }
 
-        $specimens = $specimensQuery->orderBy('s.created_at', 'DESC')->get()->getResultArray();
+        $specimens = $specimensQuery->get()->getResultArray();
 
         // 3. Query Builder untuk Senarai Kotak Kontena (Containers Grid)
         // Kekalkan kontena AKTIF, serta kontena Inactive/Maintenance yang masih mempunyai baki spesimen aktif
@@ -601,7 +578,7 @@ class SpecimenController extends BaseController
         // 4. Pemetaan Kedudukan Slot Aktif & Pengumpulan Kontena Mengikut Unit
         $occupiedMap = [];
         foreach ($specimens as $s) {
-            if (!empty($s['container_id']) && !empty($s['slot_no']) && $s['status'] == self::STATUS_ACTIVE) {
+            if (!empty($s['container_id']) && !empty($s['slot_no'])) {
                 $occupiedMap[$s['container_id']][$s['slot_no']] = $s['duration_id'];
             }
         }
@@ -634,16 +611,7 @@ class SpecimenController extends BaseController
             return (int)$u['status'] === 1 || !empty($containersByUnit[$u['units_code']]);
         }));
 
-        // 6. Suntikan Label Status, Gaya Bootstrap & Warna Tiub Makmal
-        foreach ($specimens as &$s) {
-            $s['specimenCode'] = $s['specimens_code'] ?? '-';
-            $statusValue = $s['status'] ?? 0;
-            $s['status_label'] = $statusMap[$statusValue]['label'] ?? 'Unknown';
-            $s['status_class'] = $statusMap[$statusValue]['class'] ?? 'bg-dark';
-            $s['tube_color'] = $tubeColors[$s['duration_id'] ?? null] ?? $defaultColor;
-        }
-
-        // 7. Pulangkan Data ke Fail Paparan View
+        // 6. Pulangkan Data ke Fail Paparan View
         return view('tables/all_list', [
             'allSpecimens'     => $specimens,
             'containersByUnit' => $containersByUnit,
@@ -659,6 +627,7 @@ class SpecimenController extends BaseController
     {
         $request = service('request');
         $db = \Config\Database::connect();
+        \App\Libraries\SystemSettingsService::ensureSpecimenIndexes($db);
 
         // 1. Ambil data sekuriti peranan dan unit daripada sesi aktif pelayar
         $userRole = (int)(session()->get('role') ?? 0);
@@ -924,6 +893,7 @@ class SpecimenController extends BaseController
         $order       = $this->request->getPost('order') ?? [];
 
         $db = \Config\Database::connect();
+        \App\Libraries\SystemSettingsService::ensureSpecimenIndexes($db);
 
         // Base query — mirrors original disposal() join pattern
         $baseBuilder = $db->table('specimens s')
