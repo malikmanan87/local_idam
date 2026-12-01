@@ -172,6 +172,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b`, `f659eb8` |
 | **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a`, `d1532c8`, `4fac8f0` |
 | **RBM-45** | Penukaran Lokasi Fail *SQL Backup* ke `public/backups/` untuk Muat Turun Terus & Butang Padam | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php`, `.gitignore` | **SELESAI** | `55eb23f`, `d48c543` |
+| **RBM-46** | Pengoptimuman *List & Containers* (`all_list`) & Penambahan *Composite Index* Automatik pada `specimens` (200k+ Rekod) | `SystemSettingsService.php`, `SpecimenController.php` | **SELESAI** | `83d051f` |
 
 ---
 
@@ -591,6 +592,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php), [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php), dan [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): pautan **`Download`** kini menghala terus ke `backups/<filename>`, serta menambah fungsi & butang **Delete** (`admin/deleteBackup`) untuk memadam fail *backup* selepas dimuat turun.
   * Mengemaskini [.gitignore](file:///c:/xampp/htdocs/idam/.gitignore): mengecualikan `public/backups/*.sql` dan `public/backups/*.sql.gz` daripada Git.
 * **Commit**: `55eb23f`, `d48c543`
+
+### RBM-46: Pengoptimuman *List & Containers* & Penambahan *Composite Index* pada `specimens` (Skala 200k+ Rekod)
+* **Tujuan**: Memastikan menu *List & Containers* dan *Disposal Management* kekal pantas serta menjimatkan memori apabila jadual `specimens` mencecah 200,000+ rekod.
+* **Tindakan**:
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah `ensureSpecimenIndexes()` (berpengawal bendera `specimens_indexes_v1` dalam `system_settings`) untuk mencipta 5 *composite index* secara automatik jika belum wujud (`idx_specimens_status_created`, `idx_specimens_unit_status_created`, `idx_specimens_container_status`, `idx_specimens_code`, `idx_specimens_expiry_status`).
+  * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php): meringankan kueri grid `all_list()` (hanya 6 lajur minimum, buang `remark`/`created_by`, buang `ORDER BY s.created_at DESC` & gelung kedua) serta memanggil `ensureSpecimenIndexes()` dalam `all_list()`, `allSpecimensAjax()`, dan `disposalAjax()`.
+* **Commit**: `83d051f`
 
 ---
 
