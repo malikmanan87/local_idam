@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Models\UsersModel;
 
 class SessionController extends BaseController
@@ -64,6 +65,8 @@ class SessionController extends BaseController
             'logged_in' => true
         ]);
 
+        AuditTrailService::log('AUTH', 'LOGIN', "User {$user['email']} logged in (Role {$user['role']})", "user:{$user['user_id']}");
+
         return redirect()->to(base_url('/'))
             ->with('success', 'Welcome back! Session synchronized successfully.');
     }
@@ -80,6 +83,9 @@ class SessionController extends BaseController
     public function logoutPage()
     {
         $session = session();
+        if ($session->has('user_id')) {
+            AuditTrailService::log('AUTH', 'LOGOUT', 'User logged out: ' . ($session->get('email') ?? 'unknown'), 'user:' . $session->get('user_id'));
+        }
         $infoMessage = $session->getFlashdata('info') ?? $session->getFlashdata('error');
         $session->destroy(); // 🌟 Memusnahkan semua data sesi (role, user_id dll)
 

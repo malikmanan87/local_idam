@@ -230,6 +230,10 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                                 <div class="sb-nav-link-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
                                 Maintenance
                             </a>
+                            <a class="nav-link <?= url_is('admin/audit-trail*') ? 'active' : '' ?>" href="<?= base_url('admin/audit-trail') ?>">
+                                <div class="sb-nav-link-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                                Audit Trail Log
+                            </a>
                         <?php endif; ?>
 
                         <?php if ((int)session()->get('role') === 3): ?>

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Libraries\SystemSettingsService;
 
 class AdminController extends BaseController
@@ -93,6 +94,7 @@ class AdminController extends BaseController
         $detailParts[] = 'Reason: ' . $reasonValue;
 
         SystemSettingsService::logAudit($db, $actionLabel, implode(' | ', $detailParts), $actor, $userId);
+        AuditTrailService::log('SYSTEM', $actionLabel, implode(' | ', $detailParts), 'maintenance_mode');
 
         return redirect()->back()->with('success', 'Maintenance Mode configuration synchronized successfully.');
     }
@@ -129,7 +131,105 @@ class AdminController extends BaseController
             $actor,
             $userId
         );
+        AuditTrailService::log(
+            'SYSTEM',
+            $action,
+            'Type: ' . strtoupper($type) . ' | Message: ' . ($text !== '' ? $text : '(empty)'),
+            'system_announcement'
+        );
 
         return redirect()->to(base_url('admin/settings#tab-announcement'))->with('success', 'Global announcement settings updated.');
+    }
+
+    /**
+     * Memaparkan halaman Audit Trail Log berpusat (Role 2 & 3)
+     */
+    public function auditTrail()
+    {
+        if (!in_array((int)session()->get('role'), [2, 3], true)) {
+            return redirect()->to(base_url('/'))->with('error', 'Access Denied.');
+        }
+
+        $db = \Config\Database::connect();
+        AuditTrailService::ensureTable($db);
+
+        return view('admin/audit_trail');
+    }
+
+    /**
+     * Endpoint AJAX DataTables untuk Audit Trail Log berpusat
+     */
+    public function auditTrailAjax()
+    {
+        if (!in_array((int)session()->get('role'), [2, 3], true)) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Access Denied.']);
+        }
+
+        $db = \Config\Database::connect();
+        AuditTrailService::ensureTable($db);
+
+        $draw        = (int)($this->request->getPost('draw') ?? 1);
+        $start       = max(0, (int)($this->request->getPost('start') ?? 0));
+        $length      = (int)($this->request->getPost('length') ?? 25);
+        $searchValue = trim((string)($this->request->getPost('search')['value'] ?? ''));
+        $module      = trim((string)($this->request->getPost('module') ?? 'ALL'));
+        $startDate   = trim((string)($this->request->getPost('start_date') ?? ''));
+        $endDate     = trim((string)($this->request->getPost('end_date') ?? ''));
+
+        $builder = $db->table('system_audit_logs');
+        $recordsTotal = $db->table('system_audit_logs')->countAllResults();
+
+        if ($module !== '' && $module !== 'ALL') {
+            $builder->where('module', strtoupper($module));
+        }
+        if ($startDate !== '') {
+            $builder->where('created_at >=', $startDate . ' 00:00:00');
+        }
+        if ($endDate !== '') {
+            $builder->where('created_at <=', $endDate . ' 23:59:59');
+        }
+        if ($searchValue !== '') {
+            $builder->groupStart()
+                ->like('module', $searchValue)
+                ->orLike('action', $searchValue)
+                ->orLike('target_id', $searchValue)
+                ->orLike('description', $searchValue)
+                ->orLike('performed_by', $searchValue)
+                ->orLike('ip_address', $searchValue)
+                ->groupEnd();
+        }
+
+        $recordsFiltered = $builder->countAllResults(false);
+
+        $builder->orderBy('created_at', 'DESC');
+        if ($length > 0) {
+            $builder->limit($length, $start);
+        }
+
+        $rows = $builder->get()->getResultArray();
+        $roleNames = [1 => 'User', 2 => 'SuperUser', 3 => 'Admin'];
+
+        $data = [];
+        foreach ($rows as $r) {
+            $rInt = $r['user_role'] !== null ? (int)$r['user_role'] : 0;
+            $data[] = [
+                'id'           => (int)$r['id'],
+                'created_at'   => date('d-m-Y H:i:s', strtotime($r['created_at'])),
+                'module'       => $r['module'],
+                'action'       => $r['action'],
+                'target_id'    => $r['target_id'] ?: '-',
+                'description'  => $r['description'],
+                'performed_by' => $r['performed_by'],
+                'user_role'    => $roleNames[$rInt] ?? 'Guest/System',
+                'ip_address'   => $r['ip_address'] ?: '-',
+            ];
+        }
+
+        return $this->response->setJSON([
+            'draw'            => $draw,
+            'recordsTotal'    => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data'            => $data,
+        ]);
     }
 }

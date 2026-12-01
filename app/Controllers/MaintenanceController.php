@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Models\StoragesModel;
 use App\Models\ContainersModel;
 use App\Models\UnitsModel;
@@ -86,6 +87,14 @@ class MaintenanceController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'Unknown category type']);
         }
 
+        $statusLabels = [1 => 'Active', 2 => 'Inactive', 3 => 'Maintenance'];
+        AuditTrailService::log(
+            'MAINTENANCE',
+            'STATUS_CHANGE',
+            "Changed {$type} #{$id} status to " . ($statusLabels[$status] ?? $status) . ($remark !== '' ? " (Remark: {$remark})" : ''),
+            "{$type}:{$id}"
+        );
+
         return $this->response->setJSON(['success' => true, 'message' => 'Status modified successfully']);
     }
 
@@ -121,6 +130,7 @@ class MaintenanceController extends BaseController
         ];
 
         if ($this->unitsModel->insert($data)) {
+            AuditTrailService::log('MAINTENANCE', 'CREATE_UNIT', "Created unit {$units_code} ({$units_name})", $units_code);
             return $this->response->setJSON(['success' => true, 'message' => 'Unit created successfully']);
         } else {
             return $this->response->setJSON(['success' => false, 'message' => 'Failed to create unit workspace']);
@@ -179,6 +189,8 @@ class MaintenanceController extends BaseController
                     ->where('units_code', $oldUnitsCode)
                     ->update(['units_code' => $units_code]);
             }
+
+            AuditTrailService::log('MAINTENANCE', 'UPDATE_UNIT', "Updated unit #{$id} ({$units_code} - {$units_name})", "unit:{$id}");
 
             return $this->response->setJSON(['success' => true, 'message' => 'Unit updated successfully']);
         } else {
@@ -248,6 +260,7 @@ class MaintenanceController extends BaseController
         ];
 
         $this->storagesModel->insert($data);
+        AuditTrailService::log('MAINTENANCE', 'CREATE_STORAGE', "Created storage {$storage_name} ({$storage_type}) in unit {$units_code}", $storage_name);
 
         return $this->response->setJSON([
             'success' => true,
@@ -328,6 +341,7 @@ class MaintenanceController extends BaseController
         ];
 
         if ($this->storagesModel->update($id, $data)) {
+            AuditTrailService::log('MAINTENANCE', 'UPDATE_STORAGE', "Updated storage #{$id} ({$storage_name}, duration_id={$duration_id}, status={$status})", "storage:{$id}");
             return $this->response->setJSON([
                 'success' => true,
                 'message' => 'Storage configuration updated successfully'
@@ -399,6 +413,7 @@ class MaintenanceController extends BaseController
         ]);
 
         if ($updated) {
+            AuditTrailService::log('MAINTENANCE', 'UPDATE_CONTAINER', "Updated container #{$id} ({$label}, duration_id={$durationId}, status={$status})", "container:{$id}");
             return $this->response->setJSON(['success' => true, 'message' => 'Container updated successfully.']);
         }
 
@@ -474,6 +489,7 @@ class MaintenanceController extends BaseController
             }
 
             $db->transCommit();
+            AuditTrailService::log('MAINTENANCE', 'CREATE_CONTAINER', "Created container No. {$container_number} in storage #{$storage_id} for " . count($days) . ' day(s)', "storage:{$storage_id}");
             return $this->response->setJSON(['success' => true, 'message' => 'Containers successfully initialized across all target active workspace loop schedules.']);
         } catch (\Throwable $e) {
             $db->transRollback();

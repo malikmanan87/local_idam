@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Models\UnitsModel;
 
 class UserController extends BaseController
@@ -71,6 +72,14 @@ class UserController extends BaseController
             'status'           => 0,
             'reason_to_access' => $this->request->getPost('reason_to_access'),
         ]);
+
+        AuditTrailService::log(
+            'USER',
+            'NEW_USER_REQUEST',
+            "New access request submitted by {$email} for unit_id=" . (int)$this->request->getPost('unit_id'),
+            $email,
+            ['performed_by' => $email, 'user_id' => null, 'user_role' => 0]
+        );
 
         return redirect()->back()->with('success', 'Your access request has been submitted.');
     }

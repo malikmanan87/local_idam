@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Models\UnitsModel;
 use App\Models\StoragesModel;
 use App\Models\ContainersModel;
@@ -248,6 +249,13 @@ class SpecimenController extends BaseController
             'created_by'     => session()->get('email') ?? 'system'
         ]);
 
+        AuditTrailService::log(
+            'SPECIMEN',
+            'REGISTER',
+            "Registered specimen {$data['specimens_code']} in container #{$data['container_id']} slot {$data['slot_no']}",
+            $data['specimens_code']
+        );
+
         return redirect()->back()->with('success', 'Specimen registered successfully.');
     }
 
@@ -402,6 +410,14 @@ class SpecimenController extends BaseController
             if ($isBackdated) {
                 $successMsg = 'Successfully registered ' . $successCount . ' specimen assets (Backdated: ' . date('d-m-Y', strtotime($storageDate)) . ').';
             }
+
+            AuditTrailService::log(
+                'SPECIMEN',
+                'REGISTER_BULK',
+                "Bulk registered {$successCount} specimen(s) in container #{$containerId}" . ($isBackdated ? " (Backdated: {$storageDate})" : ''),
+                "container:{$containerId}"
+            );
+
             return redirect()->to(base_url('specimen'))->with('success', $successMsg);
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -469,6 +485,15 @@ class SpecimenController extends BaseController
         ];
 
         $updated = $model->update($specimen['specimens_id'], $updateData);
+
+        if ($updated) {
+            AuditTrailService::log(
+                'SPECIMEN',
+                'CANCEL',
+                "Cancelled specimen {$specimenCode} (Reason: {$reason})",
+                $specimenCode
+            );
+        }
 
         // Sentiasa pulangkan hash CSRF baharu dalam respons JSON selepas data diproses
         return $this->response->setJSON([
@@ -1113,6 +1138,13 @@ class SpecimenController extends BaseController
             ])
             ->update();
 
+        AuditTrailService::log(
+            'DISPOSAL',
+            'REQUEST_DISPOSE',
+            "Submitted disposal request for {$days}-day queue (Reason: {$reason})",
+            "queue:{$days}d"
+        );
+
         return redirect()->back()->with('success', "Disposal request batch processed for {$days}-day profile elements.");
     }
 
@@ -1169,6 +1201,13 @@ class SpecimenController extends BaseController
             }
 
             $db->transCommit();
+
+            AuditTrailService::log(
+                'DISPOSAL',
+                'DISPOSE_SELECTED',
+                'Disposed ' . count($specimenCodes) . ' selected specimen(s)',
+                implode(',', array_slice($specimenCodes, 0, 5))
+            );
 
             return $this->response->setJSON([
                 'success'    => true,
@@ -1334,6 +1373,13 @@ class SpecimenController extends BaseController
             }
 
             $db->transCommit();
+
+            AuditTrailService::log(
+                'DISPOSAL',
+                'DISPOSE_QUEUE',
+                "Disposed all {$totalEligible} eligible specimen(s) in {$days}-day queue",
+                "queue:{$days}d"
+            );
 
             return $this->response->setJSON([
                 'success'    => true,

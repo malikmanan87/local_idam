@@ -106,3 +106,7 @@ $routes->get('admin/settings', 'AdminController::settings', ['filter' => 'role:3
 // Laluan untuk memproses borang simpanan (POST)
 $routes->post('admin/saveSettings', 'AdminController::saveSettings', ['filter' => 'role:3']);
 $routes->post('admin/saveAnnouncement', 'AdminController::saveAnnouncement', ['filter' => 'role:3']);
+
+// Laluan untuk Audit Trail Log berpusat (Role 2 & 3)
+$routes->get('admin/audit-trail', 'AdminController::auditTrail', ['filter' => 'role:2,3']);
+$routes->post('admin/audit-trail/ajax', 'AdminController::auditTrailAjax', ['filter' => 'role:2,3']);

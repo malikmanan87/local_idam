@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditTrailService;
 use App\Models\UsersModel;
 use App\Models\UnitsModel; // Loaded to fetch the master units list
 
@@ -55,6 +56,10 @@ class RoleController extends BaseController
             'role'   => 1 // default User
         ]);
 
+        if ($updated) {
+            AuditTrailService::log('USER', 'APPROVE', "Approved user {$user['email']} as Role 1 (User)", "user:{$userId}");
+        }
+
         return $this->response->setJSON([
             'success' => (bool)$updated,
             'message' => $updated ? 'User approved successfully' : 'Approve failed'
@@ -81,6 +86,10 @@ class RoleController extends BaseController
             'status' => 9,       // rejected
             'remark' => $remark  // store reason
         ]);
+
+        if ($updated) {
+            AuditTrailService::log('USER', 'REJECT', "Rejected user {$user['email']} (Reason: {$remark})", "user:{$userId}");
+        }
 
         return $this->response->setJSON([
             'success' => (bool)$updated,
@@ -111,6 +120,7 @@ class RoleController extends BaseController
         }
 
         $usersModel->update($userId, $updateData);
+        AuditTrailService::log('USER', 'CHANGE_ROLE', "Changed role for {$user['email']} from Role {$user['role']} to Role {$newRole}", "user:{$userId}");
 
         return $this->response->setJSON([
             'success' => true,
@@ -134,6 +144,7 @@ class RoleController extends BaseController
         }
 
         $usersModel->update($userId, ['status' => $newStatus]);
+        AuditTrailService::log('USER', 'CHANGE_STATUS', "Changed status for {$user['email']} to " . ((int)$newStatus === 1 ? 'Active' : 'Inactive'), "user:{$userId}");
 
         return $this->response->setJSON([
             'success' => true,
@@ -154,6 +165,7 @@ class RoleController extends BaseController
         $usersModel->update($userId, [
             'status' => 0 // back to New Users
         ]);
+        AuditTrailService::log('USER', 'RESTORE', "Restored rejected user {$user['email']} to New Users", "user:{$userId}");
 
         return $this->response->setJSON([
             'success' => true,
@@ -174,6 +186,7 @@ class RoleController extends BaseController
         }
 
         $usersModel->update($userId, ['unit_id' => (int)$unitId]);
+        AuditTrailService::log('USER', 'CHANGE_UNIT', "Assigned unit_id={$unitId} to {$user['email']}", "user:{$userId}");
 
         return $this->response->setJSON([
             'success' => true,
@@ -213,6 +226,8 @@ class RoleController extends BaseController
         ]);
 
         if ($updated) {
+            AuditTrailService::log('USER', 'CHANGE_UNIT', "Updated unit assignment for {$user['email']} to [" . ($unitIdString ?? 'ALL/NONE') . "]", "user:{$userId}");
+
             // ============================================================
             // PEMBAIKAN: Jika Admin sedang menukar unit akaun dirinya sendiri,
             // kemaskini sesi token pelayar secara live serta-merta!
