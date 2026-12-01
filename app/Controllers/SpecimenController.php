@@ -836,7 +836,7 @@ class SpecimenController extends BaseController
                 !empty($s['created_by']) ? esc(explode('@', $s['created_by'])[0]) : '-',
                 '<span class="badge bg-secondary">' . esc($s['age_days'] ?? '-') . '</span>',
                 '<span class="badge ' . $currentMeta['class'] . '">' . $currentMeta['label'] . '</span>',
-                !empty($s['remark']) ? '<span style="max-width: 180px; word-wrap: break-word; display: inline-block;">' . esc($s['remark']) . '</span>' : '<span class="text-center d-block">-</span>',
+                !empty($s['remark']) ? '<span style="max-width: 180px; word-wrap: break-word; display: inline-block;">' . esc(preg_replace('/@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', '', $s['remark'])) . '</span>' : '<span class="text-center d-block">-</span>',
             ];
         }
 
