@@ -159,25 +159,25 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                     <div class="row g-2 align-items-center">
                                         <div class="col-auto">
                                             <div class="btn-group" role="group" aria-label="Quick Date Selection">
-                                                <button type="button" class="btn btn-primary btn-sm date-quick-btn active fw-semibold" id="btnDateToday" data-date="<?= date('Y-m-d') ?>">
+                                                <button type="button" class="btn btn-primary date-quick-btn active" id="btnDateToday" data-date="<?= date('Y-m-d') ?>">
                                                     <i class="fa-solid fa-clock me-1"></i> Today
                                                 </button>
-                                                <button type="button" class="btn btn-outline-primary btn-sm date-quick-btn fw-semibold" id="btnDateYesterday" data-date="<?= date('Y-m-d', strtotime('-1 day')) ?>">
+                                                <button type="button" class="btn btn-outline-primary date-quick-btn" id="btnDateYesterday" data-date="<?= date('Y-m-d', strtotime('-1 day')) ?>">
                                                     <i class="fa-solid fa-backward-step me-1"></i> Yesterday
                                                 </button>
                                             </div>
                                         </div>
                                         <div class="col-auto">
-                                            <div class="input-group input-group-sm">
+                                            <div class="input-group">
                                                 <span class="input-group-text bg-white"><i class="fa-regular fa-calendar text-muted"></i></span>
                                                 <input type="date" 
-                                                       class="form-control form-control-sm fw-medium" 
+                                                       class="form-control fw-medium" 
                                                        id="storage_date" 
                                                        name="storage_date" 
                                                        value="<?= date('Y-m-d') ?>" 
                                                        min="<?= date('Y-m-d', strtotime('-7 days')) ?>" 
                                                        max="<?= date('Y-m-d') ?>"
-                                                       style="max-width: 170px;">
+                                                       style="max-width: 190px;">
                                             </div>
                                         </div>
                                         <div class="col-12 col-md-auto">
