@@ -455,6 +455,68 @@ class SystemSettingsService
         }
 
         $isGz = str_ends_with($safeName, '.gz');
+
+        // Fast-path: stream SQL directly into native mysql CLI if available
+        if (function_exists('proc_open')) {
+            if (DIRECTORY_SEPARATOR === '\\') {
+                $mysqlBin = is_file('C:\\xampp\\mysql\\bin\\mysql.exe') ? '"C:\\xampp\\mysql\\bin\\mysql.exe"' : 'mysql';
+            } else {
+                $mysqlBin = is_file('/usr/bin/mysql') ? '/usr/bin/mysql' : (is_file('/usr/local/bin/mysql') ? '/usr/local/bin/mysql' : 'mysql');
+            }
+
+            $host = $db->hostname ?: '127.0.0.1';
+            $port = (int)($db->port ?: 3306);
+            $user = $db->username;
+            $pass = $db->password;
+            $name = $db->database;
+
+            $cmd = sprintf(
+                '%s --connect-timeout=10 -h %s -P %d -u %s %s',
+                $mysqlBin,
+                escapeshellarg($host),
+                $port,
+                escapeshellarg($user),
+                escapeshellarg($name)
+            );
+
+            $env = function_exists('getenv') ? (getenv() ?: []) : $_ENV;
+            if ($pass !== '') {
+                $env['MYSQL_PWD'] = $pass;
+            }
+
+            $descriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ];
+
+            $proc = @proc_open($cmd, $descriptors, $pipes, null, $env);
+            if (is_resource($proc)) {
+                $inHandle = $isGz ? @gzopen($filepath, 'rb') : @fopen($filepath, 'rb');
+                if ($inHandle !== false) {
+                    while (!($isGz ? gzeof($inHandle) : feof($inHandle))) {
+                        $chunk = $isGz ? gzread($inHandle, 65536) : fread($inHandle, 65536);
+                        if ($chunk !== false && $chunk !== '') {
+                            fwrite($pipes[0], $chunk);
+                        }
+                    }
+                    $isGz ? gzclose($inHandle) : fclose($inHandle);
+                }
+                fclose($pipes[0]);
+                stream_get_contents($pipes[1]);
+                fclose($pipes[1]);
+                stream_get_contents($pipes[2]);
+                fclose($pipes[2]);
+
+                if (proc_close($proc) === 0) {
+                    return [
+                        'filename'   => $safeName,
+                        'statements' => 'all via mysql CLI',
+                    ];
+                }
+            }
+        }
+
         $handle = $isGz ? gzopen($filepath, 'rb') : fopen($filepath, 'rb');
         if ($handle === false) {
             throw new \RuntimeException('Unable to read backup file.');
