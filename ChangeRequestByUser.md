@@ -170,7 +170,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-41** | Penamaan Semula Menu *Maintenance Mode* kepada *Settings* | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f830708` |
 | **RBM-42** | Penambahan Modul *Conditional Data Reset* Bersyarat (*Maintenance Mode ON* + *Full Backup* Disahkan Pelayan) | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `8d826d7` |
 | **RBM-43** | Penambahan Fungsi *Emergency Database Restore* daripada Senarai Fail *Backup* | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php` | **SELESAI** | `170743b` |
-| **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a`, `d1532c8` |
+| **RBM-44** | Pengoptimuman Penjanaan & Muat Turun Fail *SQL Backup* Secara *Streaming* (Atasi *504 Gateway Time-out*) | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `7e0ee17`, `846220a`, `d1532c8`, `4fac8f0` |
 
 ---
 
@@ -581,7 +581,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menambah *fast-path* `mysqldump` (dengan sandaran `MYSQLI_USE_RESULT`), mampatan automatik `.sql.gz` (~10x lebih kecil), serta sokongan *restore* untuk `.sql` dan `.sql.gz`.
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): memanggil `session_write_close()`, menambah `X-Accel-Buffering: no` & *chunked* `fread()` dalam `downloadBackup()`, serta paparan kod status HTTP sebenar jika gagal.
-* **Commit**: `7e0ee17`, `846220a`, `d1532c8`
+* **Commit**: `7e0ee17`, `846220a`, `d1532c8`, `4fac8f0`
 
 ---
 
