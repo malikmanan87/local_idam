@@ -118,7 +118,7 @@ class SystemSettingsService
             'end_at'               => $endAt,
             'eta'                  => trim($settings['maintenance_eta'] ?? ''),
             'reason'               => trim($settings['maintenance_reason'] ?? '') ?: 'The system is currently undergoing scheduled maintenance optimization.',
-            'force_logout'         => (((int)($settings['maintenance_force_logout'] ?? 0)) === 1) || $isActive,
+            'force_logout'         => $isActive,
             'pre_lockdown_minutes' => $preLockdownMinutes,
             'announcement_active'  => ((int)($settings['system_announcement_active'] ?? 0)) === 1,
             'announcement_type'    => trim($settings['system_announcement_type'] ?? 'info') ?: 'info',

@@ -117,30 +117,13 @@
                                                     Activate Global Maintenance Mode
                                                 </label>
                                                 <div class="form-text text-muted small" style="line-height: 1.4;">
-                                                    Immediately locks down the workspace for all non-admin users.
+                                                    Immediately locks down the workspace and automatically logs out all active non-admin (User &amp; SuperUser) sessions.
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch pt-1">
                                                 <input class="form-check-input" type="checkbox" name="maintenance_mode" id="maintenanceModeSwitch" value="1"
                                                     style="width: 2.8em; height: 1.5em; cursor: pointer;"
                                                     <?= ((int)($maintenance_active ?? 0) === 1) ? 'checked' : '' ?>>
-                                            </div>
-                                        </div>
-
-                                        <!-- Force Logout Switch -->
-                                        <div class="p-3 bg-light rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3">
-                                            <div style="max-width: 80%;">
-                                                <label class="form-check-label fw-bold text-dark d-block mb-1" for="forceLogoutSwitch" style="cursor: pointer;">
-                                                    Force Logout Non-Admin Sessions
-                                                </label>
-                                                <div class="form-text text-muted small" style="line-height: 1.4;">
-                                                    Automatically destroys active User &amp; SuperUser sessions when Maintenance Mode is active.
-                                                </div>
-                                            </div>
-                                            <div class="form-check form-switch pt-1">
-                                                <input class="form-check-input" type="checkbox" name="maintenance_force_logout" id="forceLogoutSwitch" value="1"
-                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
-                                                    <?= ((int)($force_logout ?? 0) === 1) ? 'checked' : '' ?>>
                                             </div>
                                         </div>
 
@@ -169,7 +152,7 @@
                                                 </div>
                                             </div>
                                             <div class="form-text text-muted small mt-1">
-                                                A warning banner appears automatically up to 60 minutes before the scheduled start time.
+                                                A warning banner appears up to 60 minutes before start, and all non-admin sessions are automatically logged out once the window begins.
                                             </div>
                                         </div>
 
@@ -671,8 +654,6 @@
         const previewEtaRow = document.getElementById('previewEtaRow');
         const previewEtaText = document.getElementById('previewEtaText');
         const modeSwitch = document.getElementById('maintenanceModeSwitch');
-        const forceLogoutSwitch = document.getElementById('forceLogoutSwitch');
-        const scheduleSwitch = document.getElementById('scheduleEnabledSwitch');
         const previewStatusBadge = document.getElementById('previewStatusBadge');
 
         if (reasonInput && previewReasonText) {
@@ -692,20 +673,11 @@
         if (modeSwitch && previewStatusBadge) {
             modeSwitch.addEventListener('change', function() {
                 if (this.checked) {
-                    if (forceLogoutSwitch) forceLogoutSwitch.checked = true;
                     previewStatusBadge.textContent = 'SYSTEM LOCKDOWN';
                     previewStatusBadge.style.background = '#dc3545';
                 } else {
                     previewStatusBadge.textContent = 'PREVIEW (INACTIVE)';
                     previewStatusBadge.style.background = '#6c757d';
-                }
-            });
-        }
-
-        if (scheduleSwitch) {
-            scheduleSwitch.addEventListener('change', function() {
-                if (this.checked && forceLogoutSwitch) {
-                    forceLogoutSwitch.checked = true;
                 }
             });
         }

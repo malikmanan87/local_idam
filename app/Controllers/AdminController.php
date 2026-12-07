@@ -65,7 +65,7 @@ class AdminController extends BaseController
         $scheduleEnabled = $this->request->getPost('maintenance_schedule_enabled') ? '1' : '0';
         $startAt         = trim((string)$this->request->getPost('maintenance_start_at'));
         $endAt           = trim((string)$this->request->getPost('maintenance_end_at'));
-        $forceLogout     = ($modeValue === '1' || $scheduleEnabled === '1' || $this->request->getPost('maintenance_force_logout')) ? '1' : '0';
+        $forceLogout     = ($modeValue === '1' || $scheduleEnabled === '1') ? '1' : '0';
 
         SystemSettingsService::upsertSetting($db, 'maintenance_mode', $modeValue);
         SystemSettingsService::upsertSetting($db, 'maintenance_reason', $reasonValue);
