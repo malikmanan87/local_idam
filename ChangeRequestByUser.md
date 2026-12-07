@@ -177,7 +177,6 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 | **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
-| **RBM-51** | Tambah Butang *Floating* Dashboard ECharts & Halaman Ujian Apache ECharts | `app/Views/dashboard.php`, `app/Controllers/DashboardController.php`, `app/Views/dashboard/echarts_test.php`, `app/Config/Routes.php` | **DITANGGU** (Menunggu Review & Kebenaran Sebelum Pelaksanaan) | - |
 
 ---
 
@@ -632,17 +631,6 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah `#liveLockoutPreviewCol`, `#previewScheduleRow`, dan fungsi `updateLockoutPreview()` untuk menyembunyikan pratonton apabila kedua-dua suis OFF, serta memaparkan lencana `SYSTEM LOCKDOWN` atau `SCHEDULED LOCKDOWN` (bersama julat tarikh/masa).
 * **Commit**: `fd40365`
-
-### RBM-51: Tambah Butang *Floating* Dashboard ECharts & Halaman Ujian Apache ECharts
-* **Tujuan**: Menambah butang melayang (floating button) di kanan bawah halaman Dashboard yang, apabila diklik, membuka halaman baru dengan dashboard Apache ECharts untuk ujian visualisasi alternatif (donut status, bar harian, gauge kapasiti storan).
-* **Tindakan**:
-  * Cipta fail baru [echarts_test.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard/echarts_test.php): halaman mandiri menggunakan Apache ECharts (CDN) dengan 3 carta contoh — Donut Specimens by Status, Bar Daily Registrations, dan Gauge Storage Capacity Utilization.
-  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah butang melayang (`fixed`, bottom-right) dengan ikon chart, klik untuk membuka halaman ECharts ujian dalam tab baru.
-  * Tambah kaedah `echartsTest()` dalam [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php) untuk render view baru.
-  * Tambah route baru dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): `/dashboard/echarts-test` (filter role:1,2,3).
-* **Commit**: - (menunggu kebenaran)
-* **Nota**: CDN ECharts awal (cdnjs `echarts.min.at.min.js`) gagal muat, menyebabkan `echarts is not defined`. Digantikan dengan jsDelivr `https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js`.
-* **Tambahan**: Carta ke-5 (Specimens by Storage) ditambah kepada halaman ujian ECharts supaya jumlah carta sepadan dengan dashboard asal (5 carta).
 
 ---
 

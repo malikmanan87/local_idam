@@ -460,22 +460,6 @@
             triggerWelcomeAlert();
         }
     });
-
-    // ============================================================
-    // FLOATING BUTTON: Buka Halaman Ujian Apache ECharts
-    // ============================================================
-    const btnECharts = document.createElement('button');
-    btnECharts.id = 'btnFloatingECharts';
-    btnECharts.innerHTML = '<i class="fa-solid fa-chart-simple"></i>';
-    btnECharts.title = 'Buka Ujian Apache ECharts';
-    btnECharts.className = 'btn btn-primary position-fixed';
-    btnECharts.style.cssText = 'bottom: 25px; right: 25px; z-index: 1060; width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 4px 12px rgba(13,110,253,0.4); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: #fff; border: none;';
-    btnECharts.onmouseover = function() { this.style.backgroundColor = '#0b5ed7'; };
-    btnECharts.onmouseout = function() { this.style.backgroundColor = '#0d6efd'; };
-    btnECharts.onclick = function() {
-        window.open('<?= base_url('dashboard/echarts-test') ?>', '_blank');
-    };
-    document.body.appendChild(btnECharts);
 </script>
 
 <?= $this->endSection() ?>
