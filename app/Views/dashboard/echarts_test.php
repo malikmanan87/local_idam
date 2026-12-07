@@ -126,7 +126,7 @@
     </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.at.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
 

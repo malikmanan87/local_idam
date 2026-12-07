@@ -641,6 +641,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Tambah kaedah `echartsTest()` dalam [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php) untuk render view baru.
   * Tambah route baru dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): `/dashboard/echarts-test` (filter role:1,2,3).
 * **Commit**: - (menunggu kebenaran)
+* **Nota**: CDN ECharts awal (cdnjs `echarts.min.at.min.js`) gagal muat, menyebabkan `echarts is not defined`. Digantikan dengan jsDelivr `https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js`.
 
 ---
 
