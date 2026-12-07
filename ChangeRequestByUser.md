@@ -175,7 +175,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-46** | Pengoptimuman *List & Containers* (`all_list`) & Penambahan *Composite Index* Automatik pada `specimens` (200k+ Rekod) | `SystemSettingsService.php`, `SpecimenController.php` | **SELESAI** | `83d051f` |
 | **RBM-47** | Pembuangan Domain `@unisza.edu.my` daripada *Remark* & Pratonton *Backdated Entry* | `SpecimenController.php`, `bulk_registration.php` | **SELESAI** | `9ecf6f2`, `9a96a35` |
 | **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
-| **RBM-49** | Pengaktifan Automatik *Force Logout Non-Admin Sessions* bagi Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd` |
+| **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 
 ---
 
@@ -618,12 +618,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): membaiki aliran muat turun melalui `admin/downloadBackup/` dan butang **`Download to Windows`** pada dialog *Backup Ready*.
 * **Commit**: `6065eca`
 
-### RBM-49: Pengaktifan Automatik *Force Logout Non-Admin Sessions* bagi Mod Global & *Scheduled Maintenance Window*
-* **Tujuan**: Memastikan suis *Force Logout Non-Admin Sessions* aktif secara automatik apabila *Activate Global Maintenance Mode* atau *Scheduled Maintenance Window* dipilih serta dikuatkuasakan di peringkat pelayan.
+### RBM-49: Penyatuan *Force Logout Non-Admin Sessions* ke Dalam Mod Global & *Scheduled Maintenance Window*
+* **Tujuan**: Menyatukan fungsi *Force Logout Non-Admin Sessions* secara langsung ke dalam *Activate Global Maintenance Mode* dan *Scheduled Maintenance Window* tanpa memerlukan suis berasingan.
 * **Tindakan**:
-  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menandakan `#forceLogoutSwitch` secara automatik apabila `#maintenanceModeSwitch` atau `#scheduleEnabledSwitch` ditukar ke **ON**.
-  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) (`saveSettings()`) & [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php) (`getMaintenanceState()`): menetapkan `maintenance_force_logout = '1'` apabila mod global atau jadual diaktifkan serta menguatkuasakan `force_logout = true` semasa tetingkap penyelenggaraan aktif.
-* **Commit**: `b16a9cd`
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): membuang suis berasingan `#forceLogoutSwitch` serta mengemaskini penerangan pada suis mod global dan jadual penyelenggaraan.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) (`saveSettings()`) & [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php) (`getMaintenanceState()`): menyatukan `force_logout = $isActive` supaya setiap kali mod global atau tetingkap jadual aktif, sesi bukan Admin ditamatkan secara automatik.
+* **Commit**: `b16a9cd`, `6270e32`
 
 ---
 
