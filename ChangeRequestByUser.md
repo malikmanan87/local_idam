@@ -174,6 +174,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-45** | Penukaran Lokasi Fail *SQL Backup* ke `public/backups/` untuk Muat Turun Terus & Butang Padam | `SystemSettingsService.php`, `AdminController.php`, `Routes.php`, `settings.php`, `.gitignore` | **SELESAI** | `55eb23f`, `d48c543` |
 | **RBM-46** | Pengoptimuman *List & Containers* (`all_list`) & Penambahan *Composite Index* Automatik pada `specimens` (200k+ Rekod) | `SystemSettingsService.php`, `SpecimenController.php` | **SELESAI** | `83d051f` |
 | **RBM-47** | Pembuangan Domain `@unisza.edu.my` daripada *Remark* & Pratonton *Backdated Entry* | `SpecimenController.php`, `bulk_registration.php` | **SELESAI** | `9ecf6f2`, `9a96a35` |
+| **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
 
 ---
 
@@ -607,6 +608,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`saveBulk()` & `allSpecimensAjax()`): menggunakan `explode('@', $operatorEmail)[0]` untuk `$auditRemark` serta membuang `@domain` daripada paparan `remark` sedia ada di **List & Containers**.
   * Mengemaskini [bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php): menggunakan `explode('@', session()->get('email') ?? 'operator')[0]` pada pratonton *Audit Trail* dalam modal pengesahan.
 * **Commit**: `9ecf6f2`, `9a96a35`
+
+### RBM-48: Auto Backup 12:00:01 AM (`backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun Manual
+* **Tujuan**: Memindahkan simpanan *backup* kembali ke lokasi selamat (`writable/backups/`), menukar format kepada `.zip` supaya tidak disekat polisi pelayar, mengekalkan **10 *backup* terkini** secara automatik, serta menyokong *auto-backup* `cron` pada 12:00:01 AM dan muat turun manual ke Windows.
+* **Tindakan**:
+  * Mencipta [BackupRun.php](file:///c:/xampp/htdocs/idam/app/Commands/BackupRun.php) (`php spark backup:run`) untuk dijalankan oleh `cron` pelayan pada 12:00:01 AM beserta log `AUTO_BACKUP_CRON`.
+  * Mengemaskini [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php): menukar simpanan ke `writable/backups/`, mampatan `.zip` (`ZipArchive`) dengan sokongan *restore* `.zip`/`.sql.gz`/`.sql`, dan `pruneOldBackups()` untuk mengekalkan **10 fail terkini** sahaja.
+  * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) & [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): membaiki aliran muat turun melalui `admin/downloadBackup/` dan butang **`Download to Windows`** pada dialog *Backup Ready*.
+* **Commit**: `6065eca`
 
 ---
 
