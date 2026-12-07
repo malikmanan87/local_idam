@@ -171,18 +171,14 @@ class SystemSettingsService
     /**
      * Generate a full SQL backup of all tables into writable/backups/ and record timestamp.
      */
-    public static function generateFullSqlBackup(BaseConnection $db): array
+    public static function generateFullSqlBackup(BaseConnection $db, int $retainCount = 10): array
     {
         @set_time_limit(0);
         @ini_set('memory_limit', '512M');
 
-        $backupDir = FCPATH . 'backups' . DIRECTORY_SEPARATOR;
+        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
         if (!is_dir($backupDir)) {
             mkdir($backupDir, 0755, true);
-        }
-        $indexFile = $backupDir . 'index.html';
-        if (!is_file($indexFile)) {
-            @file_put_contents($indexFile, '');
         }
 
         $token    = bin2hex(random_bytes(4));
@@ -332,10 +328,21 @@ class SystemSettingsService
             fclose($handle);
         }
 
-        // Compress to .sql.gz if zlib is available to make downloads ~10x smaller & faster
+        // Prefer standard .zip (widely allowed by enterprise Chrome/Edge policies), fallback to .sql.gz or .sql
         $filename = $baseName . '.sql';
         $filepath = $sqlPath;
-        if (function_exists('gzopen')) {
+
+        if (class_exists('ZipArchive')) {
+            $zipPath = $backupDir . $baseName . '.zip';
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+                $zip->addFile($sqlPath, $baseName . '.sql');
+                $zip->close();
+                @unlink($sqlPath);
+                $filename = $baseName . '.zip';
+                $filepath = $zipPath;
+            }
+        } elseif (function_exists('gzopen')) {
             $gzPath = $sqlPath . '.gz';
             $inFp  = fopen($sqlPath, 'rb');
             $gzFp  = gzopen($gzPath, 'wb6');
@@ -354,6 +361,10 @@ class SystemSettingsService
             }
         }
 
+        if ($retainCount > 0) {
+            self::pruneOldBackups($backupDir, $retainCount);
+        }
+
         $now = date('Y-m-d H:i:s');
         self::upsertSetting($db, 'last_full_backup_at', $now);
         self::upsertSetting($db, 'last_full_backup_file', $filename);
@@ -367,6 +378,24 @@ class SystemSettingsService
     }
 
     /**
+     * Keep only the newest $retainCount backup files in $backupDir.
+     */
+    public static function pruneOldBackups(string $backupDir, int $retainCount = 10): void
+    {
+        $files = glob($backupDir . 'idam_backup_*.*') ?: [];
+        $valid = [];
+        foreach ($files as $f) {
+            if (preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.(sql(\.gz)?|zip)$/', basename($f))) {
+                $valid[] = $f;
+            }
+        }
+        usort($valid, static fn ($a, $b) => filemtime($b) <=> filemtime($a));
+        foreach (array_slice($valid, $retainCount) as $oldFile) {
+            @unlink($oldFile);
+        }
+    }
+
+    /**
      * Evaluate preconditions and current counts for Conditional Data Reset.
      */
     public static function getDataResetState(BaseConnection $db): array
@@ -377,7 +406,7 @@ class SystemSettingsService
 
         $backupAt   = trim($settings['last_full_backup_at'] ?? '');
         $backupFile = basename(trim($settings['last_full_backup_file'] ?? ''));
-        $backupPath = $backupFile !== '' ? (FCPATH . 'backups' . DIRECTORY_SEPARATOR . $backupFile) : '';
+        $backupPath = $backupFile !== '' ? (WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $backupFile) : '';
 
         $backupValid = false;
         if ($backupAt !== '' && $backupFile !== '' && is_file($backupPath)) {
@@ -413,22 +442,22 @@ class SystemSettingsService
     }
 
     /**
-     * List available .sql/.sql.gz backup files in public/backups/ sorted newest first.
+     * List available .zip/.sql.gz/.sql backup files in writable/backups/ sorted newest first.
      */
     public static function listBackups(): array
     {
-        $backupDir = FCPATH . 'backups' . DIRECTORY_SEPARATOR;
+        $backupDir = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR;
         if (!is_dir($backupDir)) {
             return [];
         }
 
-        $files = glob($backupDir . 'idam_backup_*.sql*') ?: [];
+        $files = glob($backupDir . 'idam_backup_*.*') ?: [];
         usort($files, static fn ($a, $b) => filemtime($b) <=> filemtime($a));
 
         $list = [];
         foreach ($files as $path) {
             $name = basename($path);
-            if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $name)) {
+            if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.(sql(\.gz)?|zip)$/', $name)) {
                 continue;
             }
             $list[] = [
@@ -442,7 +471,7 @@ class SystemSettingsService
     }
 
     /**
-     * Restore database from a validated backup file in public/backups/.
+     * Restore database from a validated backup file in writable/backups/.
      */
     public static function restoreSqlBackup(BaseConnection $db, string $filename): array
     {
@@ -450,118 +479,156 @@ class SystemSettingsService
         @ini_set('memory_limit', '512M');
 
         $safeName = basename(trim($filename));
-        if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.sql(\.gz)?$/', $safeName)) {
+        if (!preg_match('/^idam_backup_\d{8}_\d{6}(?:_[a-f0-9]{8})?\.(sql(\.gz)?|zip)$/', $safeName)) {
             throw new \InvalidArgumentException('Invalid backup filename.');
         }
 
-        $filepath = FCPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
+        $filepath = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . $safeName;
         if (!is_file($filepath)) {
             throw new \RuntimeException('Backup file not found on server.');
         }
 
-        $isGz = str_ends_with($safeName, '.gz');
+        $tempSqlPath = null;
+        $targetPath  = $filepath;
+        $isGz        = str_ends_with($safeName, '.gz');
 
-        // Fast-path: stream SQL directly into native mysql CLI if available
-        if (function_exists('proc_open')) {
-            if (DIRECTORY_SEPARATOR === '\\') {
-                $mysqlBin = is_file('C:\\xampp\\mysql\\bin\\mysql.exe') ? '"C:\\xampp\\mysql\\bin\\mysql.exe"' : 'mysql';
-            } else {
-                $mysqlBin = is_file('/usr/bin/mysql') ? '/usr/bin/mysql' : (is_file('/usr/local/bin/mysql') ? '/usr/local/bin/mysql' : 'mysql');
+        if (str_ends_with($safeName, '.zip')) {
+            if (!class_exists('ZipArchive')) {
+                throw new \RuntimeException('ZipArchive extension is required to restore .zip backups.');
+            }
+            $zip = new \ZipArchive();
+            if ($zip->open($filepath) !== true) {
+                throw new \RuntimeException('Unable to open .zip backup archive.');
+            }
+            $sqlEntry = $zip->getNameIndex(0);
+            if ($sqlEntry === false) {
+                $zip->close();
+                throw new \RuntimeException('Backup zip archive is empty.');
+            }
+            $tempSqlPath = WRITEPATH . 'backups' . DIRECTORY_SEPARATOR . 'tmp_restore_' . uniqid() . '.sql';
+            $entryStream = $zip->getStream($sqlEntry);
+            $outStream   = fopen($tempSqlPath, 'wb');
+            if ($entryStream === false || $outStream === false) {
+                if (is_resource($entryStream)) fclose($entryStream);
+                if (is_resource($outStream)) fclose($outStream);
+                $zip->close();
+                throw new \RuntimeException('Failed to extract SQL from zip archive.');
+            }
+            stream_copy_to_stream($entryStream, $outStream);
+            fclose($entryStream);
+            fclose($outStream);
+            $zip->close();
+            $targetPath = $tempSqlPath;
+            $isGz = false;
+        }
+
+        try {
+            // Fast-path: stream SQL directly into native mysql CLI if available
+            if (function_exists('proc_open')) {
+                if (DIRECTORY_SEPARATOR === '\\') {
+                    $mysqlBin = is_file('C:\\xampp\\mysql\\bin\\mysql.exe') ? '"C:\\xampp\\mysql\\bin\\mysql.exe"' : 'mysql';
+                } else {
+                    $mysqlBin = is_file('/usr/bin/mysql') ? '/usr/bin/mysql' : (is_file('/usr/local/bin/mysql') ? '/usr/local/bin/mysql' : 'mysql');
+                }
+
+                $host = $db->hostname ?: '127.0.0.1';
+                $port = (int)($db->port ?: 3306);
+                $user = $db->username;
+                $pass = $db->password;
+                $name = $db->database;
+
+                $cmd = sprintf(
+                    '%s --connect-timeout=10 -h %s -P %d -u %s %s',
+                    $mysqlBin,
+                    escapeshellarg($host),
+                    $port,
+                    escapeshellarg($user),
+                    escapeshellarg($name)
+                );
+
+                $env = function_exists('getenv') ? (getenv() ?: []) : $_ENV;
+                if ($pass !== '') {
+                    $env['MYSQL_PWD'] = $pass;
+                }
+
+                $descriptors = [
+                    0 => ['pipe', 'r'],
+                    1 => ['pipe', 'w'],
+                    2 => ['pipe', 'w'],
+                ];
+
+                $proc = @proc_open($cmd, $descriptors, $pipes, null, $env);
+                if (is_resource($proc)) {
+                    $inHandle = $isGz ? @gzopen($targetPath, 'rb') : @fopen($targetPath, 'rb');
+                    if ($inHandle !== false) {
+                        while (!($isGz ? gzeof($inHandle) : feof($inHandle))) {
+                            $chunk = $isGz ? gzread($inHandle, 65536) : fread($inHandle, 65536);
+                            if ($chunk !== false && $chunk !== '') {
+                                fwrite($pipes[0], $chunk);
+                            }
+                        }
+                        $isGz ? gzclose($inHandle) : fclose($inHandle);
+                    }
+                    fclose($pipes[0]);
+                    stream_get_contents($pipes[1]);
+                    fclose($pipes[1]);
+                    stream_get_contents($pipes[2]);
+                    fclose($pipes[2]);
+
+                    if (proc_close($proc) === 0) {
+                        return [
+                            'filename'   => $safeName,
+                            'statements' => 'all via mysql CLI',
+                        ];
+                    }
+                }
             }
 
-            $host = $db->hostname ?: '127.0.0.1';
-            $port = (int)($db->port ?: 3306);
-            $user = $db->username;
-            $pass = $db->password;
-            $name = $db->database;
-
-            $cmd = sprintf(
-                '%s --connect-timeout=10 -h %s -P %d -u %s %s',
-                $mysqlBin,
-                escapeshellarg($host),
-                $port,
-                escapeshellarg($user),
-                escapeshellarg($name)
-            );
-
-            $env = function_exists('getenv') ? (getenv() ?: []) : $_ENV;
-            if ($pass !== '') {
-                $env['MYSQL_PWD'] = $pass;
+            $handle = $isGz ? gzopen($targetPath, 'rb') : fopen($targetPath, 'rb');
+            if ($handle === false) {
+                throw new \RuntimeException('Unable to read backup file.');
             }
 
-            $descriptors = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['pipe', 'w'],
-            ];
+            $executed = 0;
+            $buffer   = '';
 
-            $proc = @proc_open($cmd, $descriptors, $pipes, null, $env);
-            if (is_resource($proc)) {
-                $inHandle = $isGz ? @gzopen($filepath, 'rb') : @fopen($filepath, 'rb');
-                if ($inHandle !== false) {
-                    while (!($isGz ? gzeof($inHandle) : feof($inHandle))) {
-                        $chunk = $isGz ? gzread($inHandle, 65536) : fread($inHandle, 65536);
-                        if ($chunk !== false && $chunk !== '') {
-                            fwrite($pipes[0], $chunk);
+            $db->query('SET FOREIGN_KEY_CHECKS = 0');
+            try {
+                while (($line = ($isGz ? gzgets($handle) : fgets($handle))) !== false) {
+                    $trimmed = trim($line);
+                    if ($trimmed === '' || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '/*')) {
+                        continue;
+                    }
+
+                    $buffer .= $line;
+                    if (str_ends_with(rtrim($trimmed), ';')) {
+                        $sql = trim($buffer);
+                        $buffer = '';
+                        if ($sql !== '') {
+                            $db->query($sql);
+                            $executed++;
                         }
                     }
-                    $isGz ? gzclose($inHandle) : fclose($inHandle);
-                }
-                fclose($pipes[0]);
-                stream_get_contents($pipes[1]);
-                fclose($pipes[1]);
-                stream_get_contents($pipes[2]);
-                fclose($pipes[2]);
-
-                if (proc_close($proc) === 0) {
-                    return [
-                        'filename'   => $safeName,
-                        'statements' => 'all via mysql CLI',
-                    ];
-                }
-            }
-        }
-
-        $handle = $isGz ? gzopen($filepath, 'rb') : fopen($filepath, 'rb');
-        if ($handle === false) {
-            throw new \RuntimeException('Unable to read backup file.');
-        }
-
-        $executed = 0;
-        $buffer   = '';
-
-        $db->query('SET FOREIGN_KEY_CHECKS = 0');
-        try {
-            while (($line = ($isGz ? gzgets($handle) : fgets($handle))) !== false) {
-                $trimmed = trim($line);
-                if ($trimmed === '' || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '/*')) {
-                    continue;
                 }
 
-                $buffer .= $line;
-                if (str_ends_with(rtrim($trimmed), ';')) {
-                    $sql = trim($buffer);
-                    $buffer = '';
-                    if ($sql !== '') {
-                        $db->query($sql);
-                        $executed++;
-                    }
+                if (trim($buffer) !== '') {
+                    $db->query(trim($buffer));
+                    $executed++;
                 }
+            } finally {
+                $isGz ? gzclose($handle) : fclose($handle);
+                $db->query('SET FOREIGN_KEY_CHECKS = 1');
             }
 
-            if (trim($buffer) !== '') {
-                $db->query(trim($buffer));
-                $executed++;
-            }
+            return [
+                'filename'   => $safeName,
+                'statements' => $executed,
+            ];
         } finally {
-            $isGz ? gzclose($handle) : fclose($handle);
-            $db->query('SET FOREIGN_KEY_CHECKS = 1');
+            if ($tempSqlPath !== null && is_file($tempSqlPath)) {
+                @unlink($tempSqlPath);
+            }
         }
-
-        return [
-            'filename'   => $safeName,
-            'statements' => $executed,
-        ];
     }
 
     /**

@@ -463,7 +463,7 @@
                                             <div class="small text-muted">
                                                 <?php if (!empty($rs['backup_valid'])): ?>
                                                     Verified: <code><?= esc($rs['backup_file']) ?></code> (<?= esc($rs['backup_at']) ?>)
-                                                    <a href="<?= esc(parse_url(base_url('backups/' . rawurlencode($rs['backup_file'])), PHP_URL_PATH)) ?>" download="<?= esc($rs['backup_file'], 'attr') ?>" class="ms-1 fw-semibold">Download</a>
+                                                    <a href="<?= esc(parse_url(base_url('admin/downloadBackup/' . rawurlencode($rs['backup_file'])), PHP_URL_PATH)) ?>" download="<?= esc($rs['backup_file'], 'attr') ?>" class="ms-1 fw-semibold">Download</a>
                                                 <?php else: ?>
                                                     Generate a fresh Full Database Backup (.sql) below before resetting.
                                                 <?php endif; ?>
@@ -475,8 +475,8 @@
                                 <!-- Step 1: Generate Full Backup -->
                                 <div class="p-3 bg-white rounded-3 border mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
                                     <div>
-                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-database text-primary me-1"></i>Step 1: Generate Server Backup Snapshot (.sql.gz)</div>
-                                        <div class="small text-muted">Creates a compressed backup in <code>public/backups/</code> for direct browser download and unlocks Step 2 for 30 minutes.</div>
+                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-database text-primary me-1"></i>Step 1: Generate Server Backup Snapshot (.zip)</div>
+                                        <div class="small text-muted">Saves a compressed backup in <code>writable/backups/</code> (keeps last 10), offers instant download to Windows, and unlocks Step 2 for 30 minutes.</div>
                                     </div>
                                     <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnGenerateBackup">
                                         <i class="fa-solid fa-file-export me-1"></i> Generate Backup
@@ -541,8 +541,8 @@
                                 <hr class="my-4">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <div>
-                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Available Backups &amp; Emergency Restore</div>
-                                        <div class="small text-muted">Download directly from <code>public/backups/</code> or restore if anything goes wrong. <em>Tip: Delete backup files from <code>public/backups/</code> after downloading.</em></div>
+                                        <div class="fw-bold text-dark small"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Available Backups &amp; Emergency Restore (Last 10 Kept)</div>
+                                        <div class="small text-muted">Stored securely in <code>writable/backups/</code>. Auto-backup runs daily at 12:00:01 AM via <code>php spark backup:run</code>.</div>
                                     </div>
                                 </div>
 
@@ -566,7 +566,7 @@
                                                         <td><?= esc($bk['size_kb']) ?> KB</td>
                                                         <td>
                                                             <div class="d-flex gap-1">
-                                                                <a href="<?= esc(parse_url(base_url('backups/' . rawurlencode($bk['filename'])), PHP_URL_PATH)) ?>" download="<?= esc($bk['filename'], 'attr') ?>" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                                                <a href="<?= esc(parse_url(base_url('admin/downloadBackup/' . rawurlencode($bk['filename'])), PHP_URL_PATH)) ?>" download="<?= esc($bk['filename'], 'attr') ?>" class="btn btn-outline-primary btn-sm py-0 px-2">
                                                                     <i class="fa-solid fa-download me-1"></i>Download
                                                                 </a>
                                                                 <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-restore-backup"
@@ -574,7 +574,7 @@
                                                                     <?= empty($rs['maintenance_active']) ? 'disabled title="Enable Maintenance Mode first"' : '' ?>>
                                                                     <i class="fa-solid fa-rotate-left me-1"></i>Restore
                                                                 </button>
-                                                                <form action="<?= base_url('admin/deleteBackup') ?>" method="POST" class="d-inline" onsubmit="return confirm('Delete this backup file from public/backups/?');">
+                                                                <form action="<?= base_url('admin/deleteBackup') ?>" method="POST" class="d-inline" onsubmit="return confirm('Delete this backup file from writable/backups/?');">
                                                                     <?= csrf_field() ?>
                                                                     <input type="hidden" name="backup_file" value="<?= esc($bk['filename'], 'attr') ?>">
                                                                     <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Delete backup file">
@@ -587,7 +587,7 @@
                                                 <?php endforeach; ?>
                                             <?php else: ?>
                                                 <tr>
-                                                    <td colspan="4" class="text-center text-muted py-3">No backup snapshots found in <code>public/backups/</code> yet.</td>
+                                                    <td colspan="4" class="text-center text-muted py-3">No backup snapshots found in <code>writable/backups/</code> yet.</td>
                                                 </tr>
                                             <?php endif; ?>
                                         </tbody>
@@ -799,11 +799,19 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Backup Ready',
-                            html: `Saved <code>${data.filename}</code> (${data.size_kb} KB).<br><small class="text-muted">Data Reset is now unlocked for 30 minutes. Use the Download button in the table below.</small>`,
-                            confirmButtonColor: '#0d6efd'
-                        }).then(() => {
-                            window.location.hash = '#tab-reset';
-                            window.location.reload();
+                            html: `Saved <code>${data.filename}</code> (${data.size_kb} KB) to server.<br><small class="text-muted">Data Reset is now unlocked for 30 minutes.</small>`,
+                            showCancelButton: true,
+                            confirmButtonColor: '#0d6efd',
+                            confirmButtonText: '<i class="fa-solid fa-download me-1"></i> Download to Windows',
+                            cancelButtonText: 'Close'
+                        }).then((res) => {
+                            if (res.isConfirmed && data.download_url) {
+                                window.location.href = data.download_url;
+                            }
+                            setTimeout(() => {
+                                window.location.hash = '#tab-reset';
+                                window.location.reload();
+                            }, 800);
                         });
                     } else {
                         Swal.fire('Backup Failed', data.message || 'Unable to generate backup.', 'error');
