@@ -82,7 +82,7 @@
                 </div>
             </div>
 
-            <!-- Row 2: Gauge Kapasiti Storan -->
+            <!-- Row 2: Gauge Kapasiti Storan & Specimens by Storage -->
             <div class="row mb-4">
                 <div class="col-md-6">
                     <div class="card echarts-card h-100">
@@ -99,11 +99,11 @@
                 <div class="col-md-6">
                     <div class="card echarts-card h-100">
                         <div class="card-header">
-                            <i class="fa-solid fa-vials text-warning"></i>
-                            Specimens by Duration (Bar)
+                            <i class="fa-solid fa-database text-secondary"></i>
+                            Specimens by Storage (Column)
                         </div>
                         <div class="card-body p-0">
-                            <div id="echartsDuration" class="echarts-container"></div>
+                            <div id="echartsStorage" class="echarts-container"></div>
                         </div>
                     </div>
                 </div>
@@ -314,12 +314,51 @@
         };
         durationChart.setOption(durationOption);
 
+        // ---------------------------------------------------------
+        // 5. COLUMN: Specimens by Storage
+        // ---------------------------------------------------------
+        const storageChart = echarts.init(document.getElementById('echartsStorage'));
+        const storageOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' }
+            },
+            xAxis: {
+                type: 'category',
+                data: ['Chiller 1 - Hematology', 'Freezer 1 - Hematology', 'Chiller 1 - Biochemistry', 'Chiller B - Immunoassay', 'Freezer 1 - Biochemistry'],
+                axisLabel: { color: '#6c757d', fontSize: 11 },
+                axisLine: { lineStyle: { color: '#e9ecef' } }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { color: '#6c757d', fontSize: 11 },
+                axisLine: { lineStyle: { color: '#e9ecef' } },
+                splitLine: { lineStyle: { color: '#f1f3f5' } }
+            },
+            grid: { left: 40, right: 30, bottom: 40, top: 30 },
+            series: [{
+                name: 'Specimens',
+                type: 'bar',
+                data: [89, 67, 112, 54, 78],
+                itemStyle: {
+                    color: '#00bcd4',
+                    borderRadius: [6, 6, 0, 0]
+                },
+                barWidth: 28,
+                emphasis: {
+                    itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.2)' }
+                }
+            }]
+        };
+        storageChart.setOption(storageOption);
+
         // Resize handler
         window.addEventListener('resize', function() {
             statusChart.resize();
             dailyChart.resize();
             gaugeChart.resize();
             durationChart.resize();
+            storageChart.resize();
         });
     });
 </script>

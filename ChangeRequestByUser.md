@@ -642,6 +642,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Tambah route baru dalam [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): `/dashboard/echarts-test` (filter role:1,2,3).
 * **Commit**: - (menunggu kebenaran)
 * **Nota**: CDN ECharts awal (cdnjs `echarts.min.at.min.js`) gagal muat, menyebabkan `echarts is not defined`. Digantikan dengan jsDelivr `https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js`.
+* **Tambahan**: Carta ke-5 (Specimens by Storage) ditambah kepada halaman ujian ECharts supaya jumlah carta sepadan dengan dashboard asal (5 carta).
 
 ---
 
