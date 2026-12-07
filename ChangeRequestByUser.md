@@ -176,6 +176,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-47** | Pembuangan Domain `@unisza.edu.my` daripada *Remark* & Pratonton *Backdated Entry* | `SpecimenController.php`, `bulk_registration.php` | **SELESAI** | `9ecf6f2`, `9a96a35` |
 | **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
+| **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
 
 ---
 
@@ -624,6 +625,12 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): membuang suis berasingan `#forceLogoutSwitch` serta mengemaskini penerangan pada suis mod global dan jadual penyelenggaraan.
   * Mengemaskini [AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) (`saveSettings()`) & [SystemSettingsService.php](file:///c:/xampp/htdocs/idam/app/Libraries/SystemSettingsService.php) (`getMaintenanceState()`): menyatukan `force_logout = $isActive` supaya setiap kali mod global atau tetingkap jadual aktif, sesi bukan Admin ditamatkan secara automatik.
 * **Commit**: `b16a9cd`, `6270e32`
+
+### RBM-50: Paparan Bersyarat *Live Lockout Page Preview* bagi Mod Global & *Scheduled Maintenance Window*
+* **Tujuan**: Memaparkan panel **Live Lockout Page Preview** hanya apabila salah satu suis (**Activate Global Maintenance Mode** atau **Scheduled Maintenance Window**) berada dalam keadaan **ON**, serta menyertakan julat masa jadual pada pratonton.
+* **Tindakan**:
+  * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah `#liveLockoutPreviewCol`, `#previewScheduleRow`, dan fungsi `updateLockoutPreview()` untuk menyembunyikan pratonton apabila kedua-dua suis OFF, serta memaparkan lencana `SYSTEM LOCKDOWN` atau `SCHEDULED LOCKDOWN` (bersama julat tarikh/masa).
+* **Commit**: `fd40365`
 
 ---
 
