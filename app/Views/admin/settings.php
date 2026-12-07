@@ -671,6 +671,8 @@
         const previewEtaRow = document.getElementById('previewEtaRow');
         const previewEtaText = document.getElementById('previewEtaText');
         const modeSwitch = document.getElementById('maintenanceModeSwitch');
+        const forceLogoutSwitch = document.getElementById('forceLogoutSwitch');
+        const scheduleSwitch = document.getElementById('scheduleEnabledSwitch');
         const previewStatusBadge = document.getElementById('previewStatusBadge');
 
         if (reasonInput && previewReasonText) {
@@ -690,11 +692,20 @@
         if (modeSwitch && previewStatusBadge) {
             modeSwitch.addEventListener('change', function() {
                 if (this.checked) {
+                    if (forceLogoutSwitch) forceLogoutSwitch.checked = true;
                     previewStatusBadge.textContent = 'SYSTEM LOCKDOWN';
                     previewStatusBadge.style.background = '#dc3545';
                 } else {
                     previewStatusBadge.textContent = 'PREVIEW (INACTIVE)';
                     previewStatusBadge.style.background = '#6c757d';
+                }
+            });
+        }
+
+        if (scheduleSwitch) {
+            scheduleSwitch.addEventListener('change', function() {
+                if (this.checked && forceLogoutSwitch) {
+                    forceLogoutSwitch.checked = true;
                 }
             });
         }
