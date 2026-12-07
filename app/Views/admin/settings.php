@@ -200,8 +200,9 @@
                                     </form>
                                 </div>
 
-                                <!-- Live Preview -->
-                                <div class="col-lg-5 col-xl-5">
+                                <!-- Live Preview (Only visible when Global or Scheduled switch is ON) -->
+                                <?php $showPreview = ((int)($maintenance_active ?? 0) === 1) || ((int)($schedule_enabled ?? 0) === 1); ?>
+                                <div class="col-lg-5 col-xl-5 <?= $showPreview ? '' : 'd-none' ?>" id="liveLockoutPreviewCol">
                                     <div class="small fw-bold text-secondary mb-2">
                                         <i class="fa-solid fa-eye me-1 text-primary"></i>Live Lockout Page Preview
                                     </div>
@@ -210,14 +211,17 @@
                                             <i class="fa-solid fa-screwdriver-wrench text-warning fa-2x"></i>
                                         </div>
                                         <div class="text-center mb-2">
-                                            <span class="badge" id="previewStatusBadge" style="background: <?= !empty($is_effective_active) ? '#dc3545' : '#6c757d' ?>; letter-spacing: 1px;">
-                                                <?= !empty($is_effective_active) ? 'SYSTEM LOCKDOWN' : 'PREVIEW (INACTIVE)' ?>
+                                            <span class="badge" id="previewStatusBadge" style="background: <?= ((int)($maintenance_active ?? 0) === 1) ? '#dc3545' : '#fd7e14' ?>; letter-spacing: 1px;">
+                                                <?= ((int)($maintenance_active ?? 0) === 1) ? 'SYSTEM LOCKDOWN' : 'SCHEDULED LOCKDOWN' ?>
                                             </span>
                                         </div>
                                         <h5 class="fw-bold text-warning text-center mb-2">Maintenance Mode Active</h5>
                                         <p class="small mb-2" style="color: #ccc; font-size: 0.8rem;">
                                             The i-DAM system is currently being updated by the Hospital Administrator for matrix optimization purposes.
                                         </p>
+                                        <div id="previewScheduleRow" class="text-center small mb-2 <?= ((int)($schedule_enabled ?? 0) === 1 && ((int)($maintenance_active ?? 0) !== 1)) ? '' : 'd-none' ?>" style="color: #00bcd4; font-size: 0.78rem;">
+                                            <i class="fa-regular fa-calendar-clock me-1"></i><strong>Window:</strong> <span id="previewScheduleText"><?= esc(trim(($maintenance_start_at ?? '') . (!empty($maintenance_end_at) ? ' → ' . $maintenance_end_at : ''))) ?></span>
+                                        </div>
                                         <div class="p-3 rounded-end mb-2 fst-italic" style="background: #1e1e1e; border-left: 4px solid #00bcd4; color: #e0e0e0; font-size: 0.82rem;">
                                             <i class="fa-solid fa-quote-left me-1" style="color: #00bcd4;"></i>
                                             <span id="previewReasonText"><?= esc(!empty($current_reason) ? $current_reason : 'Enter a maintenance reason statement to preview it here...') ?></span>
@@ -654,7 +658,44 @@
         const previewEtaRow = document.getElementById('previewEtaRow');
         const previewEtaText = document.getElementById('previewEtaText');
         const modeSwitch = document.getElementById('maintenanceModeSwitch');
+        const scheduleSwitch = document.getElementById('scheduleEnabledSwitch');
+        const startInput = document.querySelector('input[name="maintenance_start_at"]');
+        const endInput = document.querySelector('input[name="maintenance_end_at"]');
+        const previewCol = document.getElementById('liveLockoutPreviewCol');
         const previewStatusBadge = document.getElementById('previewStatusBadge');
+        const previewScheduleRow = document.getElementById('previewScheduleRow');
+        const previewScheduleText = document.getElementById('previewScheduleText');
+
+        function updateLockoutPreview() {
+            const isGlobalOn = !!(modeSwitch && modeSwitch.checked);
+            const isScheduleOn = !!(scheduleSwitch && scheduleSwitch.checked);
+
+            if (previewCol) {
+                previewCol.classList.toggle('d-none', !isGlobalOn && !isScheduleOn);
+            }
+
+            if (previewStatusBadge) {
+                if (isGlobalOn) {
+                    previewStatusBadge.textContent = 'SYSTEM LOCKDOWN';
+                    previewStatusBadge.style.background = '#dc3545';
+                } else if (isScheduleOn) {
+                    previewStatusBadge.textContent = 'SCHEDULED LOCKDOWN';
+                    previewStatusBadge.style.background = '#fd7e14';
+                }
+            }
+
+            if (previewScheduleRow && previewScheduleText) {
+                if (!isGlobalOn && isScheduleOn) {
+                    const sVal = startInput ? startInput.value.replace('T', ' ') : '';
+                    const eVal = endInput ? endInput.value.replace('T', ' ') : '';
+                    const windowStr = sVal ? (eVal ? `${sVal} → ${eVal}` : sVal) : 'Set start & end date/time';
+                    previewScheduleText.textContent = windowStr;
+                    previewScheduleRow.classList.remove('d-none');
+                } else {
+                    previewScheduleRow.classList.add('d-none');
+                }
+            }
+        }
 
         if (reasonInput && previewReasonText) {
             reasonInput.addEventListener('input', function() {
@@ -670,17 +711,11 @@
             });
         }
 
-        if (modeSwitch && previewStatusBadge) {
-            modeSwitch.addEventListener('change', function() {
-                if (this.checked) {
-                    previewStatusBadge.textContent = 'SYSTEM LOCKDOWN';
-                    previewStatusBadge.style.background = '#dc3545';
-                } else {
-                    previewStatusBadge.textContent = 'PREVIEW (INACTIVE)';
-                    previewStatusBadge.style.background = '#6c757d';
-                }
-            });
-        }
+        if (modeSwitch) modeSwitch.addEventListener('change', updateLockoutPreview);
+        if (scheduleSwitch) scheduleSwitch.addEventListener('change', updateLockoutPreview);
+        if (startInput) startInput.addEventListener('input', updateLockoutPreview);
+        if (endInput) endInput.addEventListener('input', updateLockoutPreview);
+        updateLockoutPreview();
 
         document.querySelectorAll('.btn-reason-preset').forEach(function(btn) {
             btn.addEventListener('click', function() {
