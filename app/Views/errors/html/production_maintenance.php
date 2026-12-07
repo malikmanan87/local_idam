@@ -25,7 +25,7 @@
         <span class="badge">SYSTEM LOCKDOWN</span>
     </div>
     <h1>Maintenance Mode Active</h1>
-    <p>The i-DAM system is currently being updated by the Hospital Administrator for matrix optimization purposes.</p>
+    <p>The i-DAM system is currently being updated by the JTM for matrix optimization purposes.</p>
     
     <div class="reason-box">
         <i class="fa-solid fa-quote-left me-2" style="color: #00bcd4;"></i>

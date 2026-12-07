@@ -217,7 +217,7 @@
                                         </div>
                                         <h5 class="fw-bold text-warning text-center mb-2">Maintenance Mode Active</h5>
                                         <p class="small mb-2" style="color: #ccc; font-size: 0.8rem;">
-                                            The i-DAM system is currently being updated by the Hospital Administrator for matrix optimization purposes.
+                                            The i-DAM system is currently being updated by the JTM for matrix optimization purposes.
                                         </p>
                                         <div id="previewScheduleRow" class="text-center small mb-2 <?= ((int)($schedule_enabled ?? 0) === 1 && ((int)($maintenance_active ?? 0) !== 1)) ? '' : 'd-none' ?>" style="color: #00bcd4; font-size: 0.78rem;">
                                             <i class="fa-regular fa-calendar-clock me-1"></i><strong>Window:</strong> <span id="previewScheduleText"><?= esc(trim(($maintenance_start_at ?? '') . (!empty($maintenance_end_at) ? ' → ' . $maintenance_end_at : ''))) ?></span>
