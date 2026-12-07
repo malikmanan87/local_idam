@@ -165,4 +165,17 @@ class DashboardController extends BaseController
             'unitLabel'          => $unitLabel,
         ]);
     }
+
+    /**
+     * Halaman Ujian Apache ECharts (Dashboard Visualization Alternatif)
+     * Akses: Role 1, 2, 3
+     */
+    public function echartsTest()
+    {
+        if (!in_array((int)session()->get('role'), [1, 2, 3], true)) {
+            return redirect()->to(base_url('/'))->with('error', 'Access Denied.');
+        }
+
+        return view('dashboard/echarts_test');
+    }
 }
