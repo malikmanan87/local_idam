@@ -642,7 +642,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
      * Role 3 (Admin) dikekalkan akses ke semua unit; akaun tanpa unit bound dipaksa kosong (`units_id = -1`) sehingga tiada specimen boleh diminta.
      * Pola perfilteran selari dengan `disposalAjax()` dan `disposeAllQueueAjax()`.
  * **Kesan**: Pengguna kini hanya boleh *request disposal* spesimen dalam unit miliknya sahaja; pelupusan lantas (`disposeSelectedAjax` / `disposeAllQueueAjax`) kekal dikekalkan kepada role 2 & 3 dengan skop unit.
- * **Commit**: `<commit-nombor-hasil-git>`
+ * **Commit**: `3a2df25`
 
 ---
 
