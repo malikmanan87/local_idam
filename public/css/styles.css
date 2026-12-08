@@ -63,6 +63,27 @@
   --bs-body-line-height: 1.5;
   --bs-body-color: #212529;
   --bs-body-bg: #fff;
+
+  /* Theme Variables */
+  --bs-theme-mode: light;
+  --bs-body-color-light: #212529;
+  --bs-body-bg-light: #fff;
+  --bs-body-color-dark: #fff;
+  --bs-body-bg-dark: #212529;
+  --bs-primary-light: #0d6efd;
+  --bs-primary-dark: #6f42c1;
+
+  /* Light Mode (default) */
+  [data-bs-theme="light"] {
+    --bs-body-color: var(--bs-body-color-light);
+    --bs-body-bg: var(--bs-body-bg-light);
+  }
+
+  /* Dark Mode */
+  [data-bs-theme="dark"] {
+    --bs-body-color: var(--bs-body-color-dark);
+    --bs-body-bg: var(--bs-body-bg-dark);
+  }
   --bs-border-width: 1px;
   --bs-border-style: solid;
   --bs-border-color: #dee2e6;
