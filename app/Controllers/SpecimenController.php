@@ -1086,6 +1086,18 @@ class SpecimenController extends BaseController
         $fullEmail = session()->get('email') ?? 'system';
         $email = explode('@', $fullEmail)[0];
 
+        // Session role & unit filtering — sekat request disposal kepada unit milik pengguna sahaja
+        $role            = (int)(session()->get('role') ?? 0);
+        $rawSessionUnits = session()->get('unit_id') ?? [];
+        if (is_string($rawSessionUnits)) {
+            $sessionUnitIds = explode(',', $rawSessionUnits);
+        } elseif (is_numeric($rawSessionUnits)) {
+            $sessionUnitIds = [(int)$rawSessionUnits];
+        } else {
+            $sessionUnitIds = (array)$rawSessionUnits;
+        }
+        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+
         // Perform standard update on remaining unrequested items
         $updateQuery = $model->where('status', self::STATUS_ACTIVE)
             ->where('request_to_dispose_at', null);
@@ -1097,10 +1109,21 @@ class SpecimenController extends BaseController
             $updateQuery->where('created_at <=', date("Y-m-d H:i:s", strtotime("-{$eligibleDays} days")));
         }
 
-        $updateQuery->whereIn('container_id', function ($sub) use ($durationIds) {
-                $sub->select('container_id')
-                    ->from('containers')
-                    ->whereIn('duration_id', $durationIds);
+        $updateQuery->whereIn('container_id', function ($sub) use ($durationIds, $role, $sessionUnitIds) {
+                $sub->select('c.container_id')
+                    ->from('containers c')
+                    ->join('storages st', 'c.storage_id = st.storage_id')
+                    ->join('units u', 'st.units_code = u.units_code')
+                    ->whereIn('c.duration_id', $durationIds);
+
+                // Role 3 (Admin) nampai semua unit; pelainya sekat kepada unit milik akaun
+                if ($role !== 3) {
+                    if (!empty($sessionUnitIds)) {
+                        $sub->whereIn('u.units_id', $sessionUnitIds);
+                    } else {
+                        $sub->where('u.units_id', -1); // Paksa kosong — tiada unit bound
+                    }
+                }
             })
             ->set([
                 'request_to_dispose_at' => date('Y-m-d H:i:s'),

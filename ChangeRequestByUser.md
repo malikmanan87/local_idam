@@ -632,6 +632,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php): menambah `#liveLockoutPreviewCol`, `#previewScheduleRow`, dan fungsi `updateLockoutPreview()` untuk menyembunyikan pratonton apabila kedua-dua suis OFF, serta memaparkan lencana `SYSTEM LOCKDOWN` atau `SCHEDULED LOCKDOWN` (bersama julat tarikh/masa).
 * **Commit**: `fd40365`
 
+ ### RBM-51: Sekatan Akses Unit bagi Butang "Request to Dispose" di Modul Disposal Management
+ * **Tujuan**: Memastikan butang **"Request to Dispose"** pada modul *Disposal Management* (`/specimen/disposal`) hanya boleh digunakan untuk meminta pelupusan spesimen yang berada dalam skop unit akaun pengguna yang login, mencegah pengguna meminta pelupusan spesimen milik unit lain.
+ * **Latar Belakang**: Kaedah `requestDisposeAll()` dalam `SpecimenController.php` tidak memfilter ikut unit, sehingga akaun pengguna (contoh: `wanissyahiramtaib@unisza.edu.my` dari unit Biochm & Immun) dapat meminta pelupusan spesimen daripada unit lain, melanggar prinsip skop akses unit.
+ * **Tindakan**:
+   * Mengemaskini [SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php) (`requestDisposeAll()`):
+     * Menambah logik pengambilan `unit_id` daripada sesi aktif dan pengenalan peranan (`role`) pengguna.
+     * Sekat kueri `updateQuery` melalui subquery pada jadual `containers` yang join dengan `storages` dan `units`, difilter ikut `u.units_id` dalam `$sessionUnitIds`.
+     * Role 3 (Admin) dikekalkan akses ke semua unit; akaun tanpa unit bound dipaksa kosong (`units_id = -1`) sehingga tiada specimen boleh diminta.
+     * Pola perfilteran selari dengan `disposalAjax()` dan `disposeAllQueueAjax()`.
+ * **Kesan**: Pengguna kini hanya boleh *request disposal* spesimen dalam unit miliknya sahaja; pelupusan lantas (`disposeSelectedAjax` / `disposeAllQueueAjax`) kekal dikekalkan kepada role 2 & 3 dengan skop unit.
+ * **Commit**: `<commit-nombor-hasil-git>`
+
 ---
 
 ## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule)
