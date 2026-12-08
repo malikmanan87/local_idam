@@ -174,13 +174,6 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                     </li>
                 </ul>
             </li>
-            <!-- Theme Toggle Switch -->
-            <li class="nav-item">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="themeSwitch" role="switch">
-                    <label class="form-check-label" for="themeSwitch"></label>
-                </div>
-            </li>
         </ul>
     </nav>
 

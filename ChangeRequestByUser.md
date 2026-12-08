@@ -177,7 +177,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 | **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
-| **RBM-52** | Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard | `app/Views/dashboard.php`, `app/Views/layout/page_layout.php`, `public/css/styles.css`, `public/js/scripts.js` | **DITANGGU** (Menunggu Review & Kebenaran Sebelum Pelaksanaan) | - |
+| **RBM-52** | Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard | `app/Views/dashboard.php`, `app/Views/layout/page_layout.php`, `public/css/styles.css`, `public/js/scripts.js` | **DIBATALKAN & DIPADAM** (Semua kod tema dibuang, kekalkan versi asal) | - |
 
 ---
 
@@ -647,15 +647,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 ---
 
-### RBM-52: Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard
-* **Tujuan**: Menambah funktion memilih tema (light/dark) bagi pengguna dashboard i-DAM, menyediakan piawaian pengguna untuk menukar antaramuka antara tema terang dan gelap sesuai selera, dengan state disimpan dalam `localStorage` untuk keniscayaan pada sesi berikut.
-* **Latar Belakang**: Pada masa ini, i-DAM menggunakan tema Bootstrap default (terang sekadar). Permintaan ini membolehkan pengguna memilih tema sesuai selera, meningkatkan aksesibiliti dan kemudahan penggunaan terutama bagi pengguna yang mengutamakan mata gelap.
-* **Tindakan**:
-  * **Edit [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php)**: menambah butang "Tema" di bahagian kanan atas navbar di bawah butang Logout, dengan ikon sun/moon untuk tukar antara light/dark mode.
-  * **Edit [styles.css](file:///c:/xampp/htdocs/idam/public/css/styles.css)**: menambah variabel CSS untuk dark mode (`--bs-body-bg`, `--bs-body-color`, `--bs-primary`, dan sebagainya) serta kaedah `@media (prefers-color-scheme: dark)` untuk menyokong prefer sistem operasi.
-  * **Edit [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php)**: tidak perlu ubah suai (tema boleh dipaparkan pada keseluruhan halaman melalui `page_layout.php`).
-  * **Edit [scripts.js](file:///c:/xampp/htdocs/idam/public/js/scripts.js)**: menambah JavaScript untuk menangani klik butang tema, tukar kelas `data-bs-theme` pada `<html>` atau variabel CSS `--bs-body-bg`/`--bs-body-color`, dan simpan pilihan pengguna ke `localStorage`.
-* **Kesan**: Pengguna boleh menukar tema melalui butang di navbar. Pilihan disimpan sempurna dalam `localStorage` dan akan dimuat semula apabila pengguna kembali ke dashboard. Sistem juga akan mengira tendensi pemakaian pengguna dari OS mereka (`prefers-color-scheme`).
+### RBM-52: Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard — **DIBATALKAN & DIPADAM**
+* **Tujuan**: Menambah funktion memilih tema (light/dark) bagi pengguna dashboard i-DAM.
+* **Status**: Semua kod tema dibuang (butang slider, CSS dark mode, JavaScript localStorage). Kembali kepada tema Bootstrap default (terang) asal.
+* **Tindakan pembatalan**:
+  * **Edit [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php)**: membuang butang slider tema (`#themeSwitch`) dari navbar.
+  * **Edit [styles.css](file:///c:/xampp/htdocs/idam/public/css/styles.css)**: membuang semua variabel CSS dark mode dan override komponen (`[data-bs-theme="dark"]`).
+  * **Edit [scripts.js](file:///c:/xampp/htdocs/idam/public/js/scripts.js)**: membuang semua kod theme toggle switch (themeSwitch, data-bs-theme, localStorage).
+* **Commit**: — (menunggu kebenaran & push)
 
 ---
 
