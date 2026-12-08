@@ -174,6 +174,15 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                     </li>
                 </ul>
             </li>
+            <!-- Theme Toggle Button -->
+            <li class="nav-item">
+                <button type="button" class="nav-link px-3 py-2" id="btnThemeToggle" aria-label="Pilih tema" style="display: flex; align-items: center; gap: 4px; color: #6c757d; border: 1px solid #dee2e6; border-radius: 4px; padding: 4px 8px;">
+                    <i class="fa-solid fa-moon text-warning" id="themeIconNight"></i>
+                    <span class="d-none d-sm-inline">Gelap</span>
+                    <i class="fa-solid fa-sun text-primary" id="themeIconDay"></i>
+                    <span class="d-sm-none">Tema</span>
+                </button>
+            </li>
         </ul>
     </nav>
 
