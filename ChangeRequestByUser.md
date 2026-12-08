@@ -178,7 +178,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 | **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
 | **RBM-52** | Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard | `app/Views/dashboard.php`, `app/Views/layout/page_layout.php`, `public/css/styles.css`, `public/js/scripts.js` | **DIBATALKAN & DIPADAM** (Semua kod tema dibuang, kekalkan versi asal) | - |
-| **RBM-53** | Pilih Wallpaper (Preset) untuk Pengguna i-DAM (6 gelap + 6 terang) | `app/Views/layout/page_layout.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `public/assets/wallpapers/` | **SIAP** (Menunggu Kebenaran Commit & Push) | - |
+| **RBM-53** | Pilih Wallpaper (Preset) untuk Pengguna i-DAM (6 gelap + 6 terang) | `app/Views/layout/page_layout.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `public/assets/wallpapers/` | **SELESAI** (Commit `2c19532`, dipush ke `origin/main`) | `2c19532` |
 
 ---
 
@@ -676,7 +676,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Tambah JS AJAX `setWallpaper` + preview latar segera tanpa muat semula.
   * **Tiada perubahan** pada `styles.css`, `dashboard.php`, atau skema pangkalan data.
 * **Kesan**: Pengguna boleh menukar latar belakang mengikut citarasa. Pilihan disimpan di server (kekal merentas peranti/browser) dan hanya memberi kesan kepada akaun pengguna tersebut. Default kekal video asal.
-* **Commit**: — (menunggu kebenaran & push)
+* **Commit**: `2c19532` (dipush ke `origin/main`)
 
 ---
 
