@@ -1,7 +1,7 @@
 /*!
     * Start Bootstrap - SB Admin v7.0.7 (https://startbootstrap.com/template/sb-admin)
     * Copyright 2013-2023 Start Bootstrap
-    * Licensed under MIT (https://github.com/StartBootbootstrap/startbootstrap-sb-admin/blob/master/LICENSE)
+    * Licensed under MIT (https://github.com/StartBootstrap/startbootstrap-sb-admin/blob/master/LICENSE)
     */
 // 
 // Scripts
@@ -31,8 +31,8 @@ window.addEventListener('DOMContentLoaded', event => {
     const htmlElement = document.documentElement;
     const themeSwitch = document.getElementById('themeSwitch');
 
-    // Helper: safe element access
-    const $(sel, ctx = document) => ctx.querySelector(sel);
+    // Helper: safe element selector
+    const getEl = (sel, ctx = document) => ctx.querySelector(sel);
 
     // Determine initial theme with proper precedence:
     // 1. savedTheme from localStorage (if explicit choice made)
