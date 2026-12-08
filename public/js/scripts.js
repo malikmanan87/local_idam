@@ -26,15 +26,12 @@ window.addEventListener('DOMContentLoaded', event => {
     }
 
     // ---------------------------------------------------------
-    // 2. Theme Toggle Functionality (REVISED & ROBUST)
+    // 2. Theme Toggle Switch (Slider: Kiri = Terang, Kanan = Gelap)
     // ---------------------------------------------------------
     const htmlElement = document.documentElement;
-    const themeToggle = document.getElementById('btnThemeToggle');
-    const themeIconNight = document.getElementById('themeIconNight');
-    const themeIconDay = document.getElementById('themeIconDay');
-    const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const themeSwitch = document.getElementById('themeSwitch');
 
-    // Helper: safe element access with fallback
+    // Helper: safe element access
     const $(sel, ctx = document) => ctx.querySelector(sel);
 
     // Determine initial theme with proper precedence:
@@ -42,9 +39,10 @@ window.addEventListener('DOMContentLoaded', event => {
     // 2. system prefers-color-scheme (if no explicit saved choice)
     // 3. light as default
     let savedTheme = localStorage.getItem('iDam-theme-explicit') || null;
-    const systemMatchesDark = prefersDarkScheme.matches;
+    const prefersDarkSchemes = window.matchMedia('(prefers-color-scheme: dark)');
+    const systemMatchesDark = prefersDarkSchemes.matches;
 
-    // If user never explicitly chose a theme, use system preference
+    // If user never explicitly chose a theme, use system preference on first load
     // If they did explicitly choose, honor that choice forevermore
     if (savedTheme === null) {
         // No explicit choice -> use system preference on first load
@@ -52,43 +50,33 @@ window.addEventListener('DOMContentLoaded', event => {
         localStorage.setItem('iDam-theme-explicit', savedTheme);
     }
 
-    // Apply the theme
+    // Apply the theme to html element
     htmlElement.setAttribute('data-bs-theme', savedTheme);
 
-    // Update icons based on current theme
-    function updateThemeIcons(isDark) {
-        if (isDark) {
-            themeIconNight.classList.add('d-none');
-            themeIconDay.classList.remove('d-none');
-        } else {
-            themeIconNight.classList.remove('d-none');
-            themeIconDay.classList.add('d-none');
-        }
+    // Set the slider state to match the theme
+    // Kiri (uncheck) = Terang, Kanan (check) = Gelap
+    if (themeSwitch) {
+        themeSwitch.checked = (savedTheme === 'dark');
     }
 
-    // Set initial icon state
-    updateThemeIcons(savedTheme === 'dark');
-
     // ---------------------------------------------------------
-    // 3. Theme Toggle Button Click Handler
+    // 3. Slider Change Handler
     // ---------------------------------------------------------
-    if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            const currentTheme = htmlElement.getAttribute('data-bs-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    if (themeSwitch) {
+        themeSwitch.addEventListener('change', (e) => {
+            const isChecked = e.target.checked;
+            const newTheme = isChecked ? 'dark' : 'light';
 
             // Update HTML data attribute
             htmlElement.setAttribute('data-bs-theme', newTheme);
 
             // Mark as explicit choice so it persists even if system changes later
             localStorage.setItem('iDam-theme-explicit', newTheme);
-
-            // Update icons
-            updateThemeIcons(newTheme === 'dark');
         });
     } else {
-        // Button not found - log for debugging (remove in production if desired)
-        // console.warn('[i-DAM] Theme toggle button #btnThemeToggle not found in DOM');
+        // Switch not found - default to light theme
+        htmlElement.setAttribute('data-bs-theme', 'light');
+        localStorage.setItem('iDam-theme-explicit', 'light');
     }
 
     // ---------------------------------------------------------
