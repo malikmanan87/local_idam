@@ -21,7 +21,11 @@ window.addEventListener('DOMContentLoaded', event => {
         sidebarToggle.addEventListener('click', event => {
             event.preventDefault();
             document.body.classList.toggle('sb-sidenav-toggled');
-            localStorage.setItem('sb|sidebar-toggle', document.body.classList.contains('sb-sidenav-toggled'));
+            try {
+                localStorage.setItem('sb|sidebar-toggle', document.body.classList.contains('sb-sidenav-toggled'));
+            } catch (e) {
+                // Storage blocked (e.g., Tracking Prevention) - ignore
+            }
         });
     }
 
@@ -34,11 +38,29 @@ window.addEventListener('DOMContentLoaded', event => {
     // Helper: safe element selector
     const getEl = (sel, ctx = document) => ctx.querySelector(sel);
 
+    // Helper: safe localStorage get (returns null if blocked)
+    const safeGetItem = (key) => {
+        try {
+            return localStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    };
+
+    // Helper: safe localStorage set (no-op if blocked)
+    const safeSetItem = (key, value) => {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {
+            // Storage blocked (e.g., Tracking Prevention) - ignore
+        }
+    };
+
     // Determine initial theme with proper precedence:
     // 1. savedTheme from localStorage (if explicit choice made)
     // 2. system prefers-color-scheme (if no explicit saved choice)
     // 3. light as default
-    let savedTheme = localStorage.getItem('iDam-theme-explicit') || null;
+    let savedTheme = safeGetItem('iDam-theme-explicit') || null;
     const prefersDarkSchemes = window.matchMedia('(prefers-color-scheme: dark)');
     const systemMatchesDark = prefersDarkSchemes.matches;
 
@@ -47,7 +69,7 @@ window.addEventListener('DOMContentLoaded', event => {
     if (savedTheme === null) {
         // No explicit choice -> use system preference on first load
         savedTheme = systemMatchesDark ? 'dark' : 'light';
-        localStorage.setItem('iDam-theme-explicit', savedTheme);
+        safeSetItem('iDam-theme-explicit', savedTheme);
     }
 
     // Apply the theme to html element
@@ -71,12 +93,12 @@ window.addEventListener('DOMContentLoaded', event => {
             htmlElement.setAttribute('data-bs-theme', newTheme);
 
             // Mark as explicit choice so it persists even if system changes later
-            localStorage.setItem('iDam-theme-explicit', newTheme);
+            safeSetItem('iDam-theme-explicit', newTheme);
         });
     } else {
         // Switch not found - default to light theme
         htmlElement.setAttribute('data-bs-theme', 'light');
-        localStorage.setItem('iDam-theme-explicit', 'light');
+        safeSetItem('iDam-theme-explicit', 'light');
     }
 
     // ---------------------------------------------------------
