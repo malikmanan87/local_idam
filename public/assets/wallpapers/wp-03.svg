@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Test tubes">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05141d"/>
+      <stop offset=".55" stop-color="#082433"/>
+      <stop offset="1" stop-color="#0b3543"/>
+    </linearGradient>
+    <linearGradient id="liq1" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="liq2" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#5eead4" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="liq3" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#93c5fd" stop-opacity=".3"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".35" r=".6">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <ellipse cx="960" cy="420" rx="900" ry="420" fill="url(#glow)"/>
+  <g fill="#7dd3fc">
+    <circle cx="250" cy="220" r="14" opacity=".1"/>
+    <circle cx="1680" cy="300" r="22" opacity=".08"/>
+    <circle cx="1580" cy="180" r="9" opacity=".16"/>
+    <circle cx="380" cy="420" r="18" opacity=".08"/>
+    <circle cx="1500" cy="520" r="12" opacity=".12"/>
+  </g>
+
+  <!-- rack -->
+  <rect x="400" y="772" width="1200" height="120" rx="20" fill="#071d29" stroke="#1e5f74" stroke-width="3"/>
+  <rect x="400" y="772" width="1200" height="14" fill="#22d3ee" opacity=".12"/>
+
+  <!-- tube 1 -->
+  <g>
+    <rect x="480" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M480 520 H566 V727 Q566 770 523 770 Q480 770 480 727 Z" fill="url(#liq1)"/>
+    <rect x="480" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="523" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M500 360 V540" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- tube 2 -->
+  <g>
+    <rect x="690" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M690 480 H776 V727 Q776 770 733 770 Q690 770 690 727 Z" fill="url(#liq2)"/>
+    <rect x="690" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="733" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M710 360 V520" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- tube 3 -->
+  <g>
+    <rect x="900" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M900 545 H986 V727 Q986 770 943 770 Q900 770 900 727 Z" fill="url(#liq3)"/>
+    <rect x="900" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="943" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M920 360 V580" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- tube 4 -->
+  <g>
+    <rect x="1110" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M1110 500 H1196 V727 Q1196 770 1153 770 Q1110 770 1110 727 Z" fill="url(#liq1)"/>
+    <rect x="1110" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="1153" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M1130 360 V530" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- tube 5 -->
+  <g>
+    <rect x="1320" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M1320 465 H1406 V727 Q1406 770 1363 770 Q1320 770 1320 727 Z" fill="url(#liq2)"/>
+    <rect x="1320" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="1363" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M1340 360 V505" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- tube 6 -->
+  <g>
+    <rect x="1530" y="330" width="86" height="440" rx="43" fill="#0a2a38" fill-opacity=".45"/>
+    <path d="M1530 515 H1616 V727 Q1616 770 1573 770 Q1530 770 1530 727 Z" fill="url(#liq3)"/>
+    <rect x="1530" y="330" width="86" height="440" rx="43" fill="none" stroke="#9be7f5" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="1573" cy="330" rx="43" ry="9" fill="#67e8f9" opacity=".25"/>
+    <path d="M1550 360 V550" stroke="#e0fbff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -229,6 +229,66 @@ class SessionController extends BaseController
     }
 
     /**
+     * Save the user's wallpaper preference (preset key or original video)
+     */
+    public function setWallpaper()
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Invalid request method.']);
+        }
+
+        $userId = (int)(session('user_id') ?? 0);
+        if ($userId <= 0) {
+            return $this->response->setStatusCode(401)->setJSON(['session_expired' => true]);
+        }
+
+        $allowedKeys = ['video', 'wp-01', 'wp-02', 'wp-03', 'wp-04', 'wp-05', 'wp-06', 'wp-07', 'wp-08', 'wp-09', 'wp-10', 'wp-11', 'wp-12'];
+        $key = trim((string)($this->request->getPost('key') ?? ''));
+
+        if (!in_array($key, $allowedKeys, true)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Invalid wallpaper selection.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $dir = WRITEPATH . 'uploads/wallpapers/';
+        try {
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            $payload = json_encode([
+                'key'        => $key,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ], JSON_PRETTY_PRINT);
+
+            if (file_put_contents($dir . 'user_' . $userId . '.json', $payload) === false) {
+                throw new \RuntimeException('Unable to write wallpaper preference file.');
+            }
+
+            return $this->response->setJSON([
+                'success'       => true,
+                'message'       => 'Wallpaper updated successfully.',
+                'key'           => $key,
+                'wallpaper_url' => $key === 'video' ? '' : base_url('assets/wallpapers/' . $key . '.svg'),
+                'csrf_token'    => csrf_token(),
+                'csrf_hash'     => csrf_hash(),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', '[setWallpaper] ' . $e->getMessage());
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Failed to save wallpaper: ' . $e->getMessage(),
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
      * Extend active session lifetime without reloading the page
      */
     public function refreshSession()

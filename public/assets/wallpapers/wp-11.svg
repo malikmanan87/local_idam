@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Laboratory glassware backlight light">
+  <defs>
+    <linearGradient id="bg-light5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0f9ff"/>
+      <stop offset=".55" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#bae6fd"/>
+    </linearGradient>
+    <radialGradient id="back-light5" cx=".5" cy=".55" r=".5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".2"/>
+      <stop offset=".6" stop-color="#0ea5e9" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass-light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cffafe"/>
+      <stop offset="1" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="liquid-light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#06b6d4" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg-light5)"/>
+  <ellipse cx="960" cy="600" rx="820" ry="460" fill="url(#back-light5)"/>
+  <rect x="0" y="836" width="1920" height="8" fill="#0ea5e9" opacity=".25"/>
+  <rect x="0" y="844" width="1920" height="236" fill="#f0f9ff"/>
+  <g>
+    <path d="M905 300 H985 V470 L1090 800 Q1108 844 1062 844 H828 Q782 844 800 800 L905 470 Z"
+          fill="url(#glass-light)" stroke="#0ea5e9" stroke-opacity=".55" stroke-width="4"/>
+    <path d="M842 844 Q812 844 828 800 L905 470 H985 L1062 800 Q1078 844 1048 844 Z" fill="url(#liquid-light)" opacity=".85"/>
+    <path d="M930 340 V455" stroke="#ffffff" stroke-opacity=".25" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="945" cy="300" rx="40" ry="8" fill="#38bdf8" opacity=".3"/>
+  </g>
+  <g>
+    <path d="M1230 560 H1440 V830 Q1440 850 1420 850 H1250 Q1230 850 1230 830 Z"
+          fill="url(#glass-light)" stroke="#0ea5e9" stroke-opacity=".45" stroke-width="4"/>
+    <path d="M1230 690 H1440 V830 Q1440 850 1420 850 H1250 Q1230 850 1230 830 Z" fill="url(#liquid-light)" opacity=".7"/>
+    <path d="M1230 560 H1440" stroke="#a5f3fc" stroke-opacity=".4" stroke-width="6"/>
+    <path d="M1260 600 V820" stroke="#ffffff" stroke-opacity=".2" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g>
+    <path d="M520 560 H584 V660 L648 820 Q660 848 632 848 H472 Q444 848 456 820 L520 660 Z"
+          fill="url(#glass-light)" stroke="#0ea5e9" stroke-opacity=".4" stroke-width="4"/>
+    <path d="M486 848 Q462 848 472 820 L520 660 H584 L632 820 Q642 848 618 848 Z" fill="url(#liquid-light)" opacity=".7"/>
+    <path d="M536 590 V655" stroke="#ffffff" stroke-opacity=".2" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g fill="#0891b2">
+    <circle cx="300" cy="260" r="12" opacity=".12"/>
+    <circle cx="1640" cy="230" r="20" opacity=".08"/>
+    <circle cx="1720" cy="560" r="10" opacity=".14"/>
+    <circle cx="240" cy="560" r="16" opacity=".09"/>
+  </g>
+</svg>

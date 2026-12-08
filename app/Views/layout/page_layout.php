@@ -7,6 +7,37 @@ $dbConnection = \Config\Database::connect();
 $systemState = \App\Libraries\SystemSettingsService::getMaintenanceState($dbConnection);
 $isMaintenanceActive = $systemState['is_active'];
 $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAllResults();
+
+// Wallpaper pilihan pengguna (preset) — fallback kepada video asal
+$wallpaperPresetKeys = ['wp-01', 'wp-02', 'wp-03', 'wp-04', 'wp-05', 'wp-06', 'wp-07', 'wp-08', 'wp-09', 'wp-10', 'wp-11', 'wp-12'];
+$wallpaperKey = 'video';
+$wallpaperUserId = (int)(session('user_id') ?? 0);
+if ($wallpaperUserId > 0) {
+    $wallpaperFile = WRITEPATH . 'uploads/wallpapers/user_' . $wallpaperUserId . '.json';
+    if (is_file($wallpaperFile)) {
+        $wallpaperData = json_decode((string)@file_get_contents($wallpaperFile), true);
+        $wallpaperCandidate = is_array($wallpaperData) ? ($wallpaperData['key'] ?? '') : '';
+        if (in_array($wallpaperCandidate, $wallpaperPresetKeys, true)) {
+            $wallpaperKey = $wallpaperCandidate;
+        }
+    }
+}
+$isWallpaperPreset = $wallpaperKey !== 'video';
+$wallpaperUrl = $isWallpaperPreset ? base_url('assets/wallpapers/' . $wallpaperKey . '.svg') : '';
+$wallpaperCatalog = [
+    ['key' => 'wp-01', 'label' => 'Lab Analyzers'],
+    ['key' => 'wp-02', 'label' => 'Microscope'],
+    ['key' => 'wp-03', 'label' => 'Test Tubes'],
+    ['key' => 'wp-04', 'label' => 'ECG Monitor'],
+    ['key' => 'wp-05', 'label' => 'Glassware'],
+    ['key' => 'wp-06', 'label' => 'Molecular Pattern'],
+    ['key' => 'wp-07', 'label' => 'Lab Analyzers (Light)'],
+    ['key' => 'wp-08', 'label' => 'Microscope (Light)'],
+    ['key' => 'wp-09', 'label' => 'Test Tubes (Light)'],
+    ['key' => 'wp-10', 'label' => 'ECG Monitor (Light)'],
+    ['key' => 'wp-11', 'label' => 'Glassware (Light)'],
+    ['key' => 'wp-12', 'label' => 'Molecular Pattern (Light)'],
+];
 ?>
 
 <head>
@@ -24,7 +55,8 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
     <style>
-        #bg-video {
+        #bg-video,
+        #bg-wallpaper {
             position: fixed;
             top: 0;
             left: 0;
@@ -58,9 +90,13 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
 
 <body class="sb-nav-fixed">
 
-    <video autoplay muted loop id="bg-video">
-        <source src="<?= base_url('assets/videos/bloodflow.mp4') ?>" type="video/mp4">
-    </video>
+    <?php if ($isWallpaperPreset): ?>
+        <img id="bg-wallpaper" src="<?= esc($wallpaperUrl) ?>" alt="">
+    <?php else: ?>
+        <video autoplay muted loop id="bg-video">
+            <source src="<?= base_url('assets/videos/bloodflow.mp4') ?>" type="video/mp4">
+        </video>
+    <?php endif; ?>
 
     <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
         <a class="navbar-brand ps-3" href="<?= base_url('/') ?>">iDam</a>
@@ -162,6 +198,11 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                         </button>
                     </li>
                     <li>
+                        <button type="button" class="dropdown-item py-2 small" id="btnOpenWallpaperModal">
+                            <i class="fa-solid fa-image text-info me-2" style="width: 16px;"></i> Wallpaper
+                        </button>
+                    </li>
+                    <li>
                         <button type="button" class="dropdown-item py-2 small" id="btnRefreshSession">
                             <i class="fa-solid fa-arrows-rotate text-success me-2" style="width: 16px;"></i> Refresh Session
                         </button>
@@ -177,7 +218,7 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
         </ul>
     </nav>
 
-    <div id="layoutSidenav">
+    <div id="layoutSidenav" style="background: rgba(0, 0, 0, <?= $isWallpaperPreset ? '0.45' : '0.2' ?>);">
 
         <div id="layoutSidenav_nav">
             <nav class="sb-sidenav accordion sb-sidenav-dark">
@@ -381,6 +422,34 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
             units: <?= json_encode($unitNamesString ?: 'Assigned Units') ?>
         };
 
+        // Wallpaper presets (bertema makmal) + video asal
+        const wallpaperCatalog = <?= json_encode(array_map(function ($w) {
+            return [
+                'key'   => $w['key'],
+                'label' => $w['label'],
+                'thumb' => base_url('assets/wallpapers/' . $w['key'] . '.svg'),
+            ];
+        }, $wallpaperCatalog)) ?>;
+        let layoutWallpaperKey = <?= json_encode($wallpaperKey) ?>;
+        const layoutVideoUrl = <?= json_encode(base_url('assets/videos/bloodflow.mp4')) ?>;
+
+        function applyWallpaper(key, url) {
+            if (key === 'video') {
+                $('#bg-wallpaper').remove();
+                if ($('#bg-video').length === 0) {
+                    $('body').prepend(`<video autoplay muted loop id="bg-video"><source src="${layoutVideoUrl}" type="video/mp4"></video>`);
+                }
+                $('#layoutSidenav').css('background', 'rgba(0, 0, 0, 0.2)');
+            } else {
+                $('#bg-video').remove();
+                if ($('#bg-wallpaper').length === 0) {
+                    $('body').prepend('<img id="bg-wallpaper" alt="">');
+                }
+                $('#bg-wallpaper').attr('src', url);
+                $('#layoutSidenav').css('background', 'rgba(0, 0, 0, 0.45)');
+            }
+        }
+
         function syncAvatarElements(newUrl) {
             layoutAvatarUrl = newUrl || '';
             const initial = (layoutUserInfo.username || 'U').charAt(0).toUpperCase();
@@ -509,6 +578,101 @@ $pendingUsersCount = $dbConnection->table('users')->where('status', 0)->countAll
                         showConfirmButton: false
                     });
                 }
+            });
+        });
+
+        $(document).on('click', '#btnOpenWallpaperModal', function() {
+            let selectedKey = layoutWallpaperKey;
+
+            const tileHtml = wallpaperCatalog.map(function(w) {
+                return `
+                    <div class="col-6 col-md-4">
+                        <button type="button" class="wallpaper-tile btn btn-light w-100 p-1 border rounded-3 text-decoration-none position-relative" data-key="${w.key}" data-url="${w.thumb}">
+                            <img src="${w.thumb}" alt="${w.label}" class="w-100 rounded-2 d-block" style="aspect-ratio: 16 / 9; object-fit: cover;">
+                            <span class="d-block small mt-1 text-truncate">${w.label}</span>
+                            <span class="wallpaper-check badge bg-primary position-absolute top-0 end-0 m-1 d-none"><i class="fa-solid fa-check"></i></span>
+                        </button>
+                    </div>`;
+            }).join('');
+
+            const videoTile = `
+                <div class="col-6 col-md-4">
+                    <button type="button" class="wallpaper-tile btn btn-light w-100 p-1 border rounded-3 text-decoration-none position-relative" data-key="video" data-url="">
+                        <div class="w-100 rounded-2 d-flex align-items-center justify-content-center bg-dark text-info" style="aspect-ratio: 16 / 9;">
+                            <i class="fa-solid fa-film fa-2x"></i>
+                        </div>
+                        <span class="d-block small mt-1 text-truncate">Video Asal (Default)</span>
+                        <span class="wallpaper-check badge bg-primary position-absolute top-0 end-0 m-1 d-none"><i class="fa-solid fa-check"></i></span>
+                    </button>
+                </div>`;
+
+            const refreshSelection = function() {
+                $('.wallpaper-tile', Swal.getHtmlContainer()).each(function() {
+                    const isSelected = String($(this).data('key')) === selectedKey;
+                    $(this).toggleClass('border-primary shadow', isSelected).toggleClass('border', !isSelected);
+                    $(this).find('.wallpaper-check').toggleClass('d-none', !isSelected);
+                });
+            };
+
+            Swal.fire({
+                title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-image text-info me-2"></i>Wallpaper</div>',
+                html: `
+                    <div class="text-start small">
+                        <p class="text-muted mb-2">Pilih latar belakang paparan untuk akaun anda. Pilihan disimpan di pelayan dan hanya memberi kesan kepada akaun ini.</p>
+                        <div class="row g-2">${tileHtml}${videoTile}</div>
+                    </div>
+                `,
+                width: '720px',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-check me-1"></i> Apply',
+                cancelButtonText: 'Close',
+                confirmButtonColor: '#0d6efd',
+                didOpen: function() {
+                    refreshSelection();
+                    $('.wallpaper-tile', Swal.getHtmlContainer()).on('click', function() {
+                        selectedKey = String($(this).data('key'));
+                        refreshSelection();
+                    });
+                },
+                preConfirm: function() {
+                    if (!selectedKey) {
+                        Swal.showValidationMessage('Please select a wallpaper first.');
+                        return false;
+                    }
+                    return selectedKey;
+                }
+            }).then(function(result) {
+                if (!result.isConfirmed || !result.value) return;
+
+                const postData = {};
+                postData[layoutCsrfName] = layoutCsrfHash;
+                postData['key'] = result.value;
+
+                $.post("<?= base_url('profile/setWallpaper') ?>", postData, function(res) {
+                    if (res.csrf_token) layoutCsrfName = res.csrf_token;
+                    if (res.csrf_hash) layoutCsrfHash = res.csrf_hash;
+                    $('input[name="' + layoutCsrfName + '"]').val(layoutCsrfHash);
+
+                    if (!res.success) {
+                        Swal.fire('Error', res.message || 'Could not save wallpaper.', 'error');
+                        return;
+                    }
+
+                    layoutWallpaperKey = res.key;
+                    applyWallpaper(res.key, res.wallpaper_url);
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Wallpaper Updated',
+                        text: res.message,
+                        timer: 1400,
+                        showConfirmButton: false
+                    });
+                }, 'json').fail(function(xhr) {
+                    const detail = (xhr && xhr.responseJSON && xhr.responseJSON.message)
+                        ? xhr.responseJSON.message
+                        : (xhr && xhr.status ? 'Server error (HTTP ' + xhr.status + ')' : 'Network error.');
+                    Swal.fire('Error', detail, 'error');
+                });
             });
         });
 

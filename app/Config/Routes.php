@@ -29,6 +29,7 @@ $routes->group('profile', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->get('avatar/(:num)', 'SessionController::avatar/$1');
     $routes->post('uploadAvatar', 'SessionController::uploadAvatar');
     $routes->post('removeAvatar', 'SessionController::removeAvatar');
+    $routes->post('setWallpaper', 'SessionController::setWallpaper');
     $routes->get('refreshSession', 'SessionController::refreshSession');
 });
 

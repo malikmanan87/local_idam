@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Laboratory glassware backlight">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04121b"/>
+      <stop offset=".55" stop-color="#082433"/>
+      <stop offset="1" stop-color="#0b3644"/>
+    </linearGradient>
+    <radialGradient id="back" cx=".5" cy=".55" r=".5">
+      <stop offset="0" stop-color="#67e8f9" stop-opacity=".3"/>
+      <stop offset=".6" stop-color="#22d3ee" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d3747"/>
+      <stop offset="1" stop-color="#05161f"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#06b6d4" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <ellipse cx="960" cy="600" rx="820" ry="460" fill="url(#back)"/>
+  <rect x="0" y="836" width="1920" height="8" fill="#22d3ee" opacity=".14"/>
+  <rect x="0" y="844" width="1920" height="236" fill="#03101a"/>
+
+  <!-- large erlenmeyer flask -->
+  <g>
+    <path d="M905 300 H985 V470 L1090 800 Q1108 844 1062 844 H828 Q782 844 800 800 L905 470 Z"
+          fill="url(#glass)" stroke="#67e8f9" stroke-opacity=".5" stroke-width="4"/>
+    <path d="M842 844 Q812 844 828 800 L905 470 H985 L1062 800 Q1078 844 1048 844 Z" fill="url(#liquid)" opacity=".85"/>
+    <path d="M930 340 V455" stroke="#e0fbff" stroke-opacity=".25" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="945" cy="300" rx="40" ry="8" fill="#67e8f9" opacity=".3"/>
+  </g>
+
+  <!-- beaker right -->
+  <g>
+    <path d="M1230 560 H1440 V830 Q1440 850 1420 850 H1250 Q1230 850 1230 830 Z"
+          fill="url(#glass)" stroke="#67e8f9" stroke-opacity=".45" stroke-width="4"/>
+    <path d="M1230 690 H1440 V830 Q1440 850 1420 850 H1250 Q1230 850 1230 830 Z" fill="url(#liquid)" opacity=".7"/>
+    <path d="M1230 560 H1440" stroke="#a5f3fc" stroke-opacity=".4" stroke-width="6"/>
+    <path d="M1260 600 V820" stroke="#e0fbff" stroke-opacity=".18" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- small flask left -->
+  <g>
+    <path d="M520 560 H584 V660 L648 820 Q660 848 632 848 H472 Q444 848 456 820 L520 660 Z"
+          fill="url(#glass)" stroke="#67e8f9" stroke-opacity=".4" stroke-width="4"/>
+    <path d="M486 848 Q462 848 472 820 L520 660 H584 L632 820 Q642 848 618 848 Z" fill="url(#liquid)" opacity=".7"/>
+    <path d="M536 590 V655" stroke="#e0fbff" stroke-opacity=".2" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <g fill="#7dd3fc">
+    <circle cx="300" cy="260" r="12" opacity=".12"/>
+    <circle cx="1640" cy="230" r="20" opacity=".08"/>
+    <circle cx="1720" cy="560" r="10" opacity=".14"/>
+    <circle cx="240" cy="560" r="16" opacity=".09"/>
+  </g>
+</svg>

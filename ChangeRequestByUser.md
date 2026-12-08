@@ -178,6 +178,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 | **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
 | **RBM-52** | Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard | `app/Views/dashboard.php`, `app/Views/layout/page_layout.php`, `public/css/styles.css`, `public/js/scripts.js` | **DIBATALKAN & DIPADAM** (Semua kod tema dibuang, kekalkan versi asal) | - |
+| **RBM-53** | Pilih Wallpaper (Preset) untuk Pengguna i-DAM (6 gelap + 6 terang) | `app/Views/layout/page_layout.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `public/assets/wallpapers/` | **SIAP** (Menunggu Kebenaran Commit & Push) | - |
 
 ---
 
@@ -654,6 +655,27 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * **Edit [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php)**: membuang butang slider tema (`#themeSwitch`) dari navbar.
   * **Edit [styles.css](file:///c:/xampp/htdocs/idam/public/css/styles.css)**: membuang semua variabel CSS dark mode dan override komponen (`[data-bs-theme="dark"]`).
   * **Edit [scripts.js](file:///c:/xampp/htdocs/idam/public/js/scripts.js)**: membuang semua kod theme toggle switch (themeSwitch, data-bs-theme, localStorage).
+* **Commit**: — (menunggu kebenaran & push)
+
+---
+
+### RBM-53: Pilih Wallpaper (Preset) untuk Pengguna i-DAM
+* **Tujuan**: Membolehkan pengguna i-DAM menukar latar belakang (wallpaper) paparan antara senarai wallpaper preset yang disediakan, atau kembali kepada video latar belakang asal. Setiap pengguna boleh memilih wallpaper sendiri.
+* **Latar Belakang**: Pada masa ini, latar belakang paparan ialah video `bloodflow.mp4` yang tetap untuk semua pengguna. Permintaan ini menambah pilihan peribadi tanpa mengubah tema Bootstrap asal (navbar, sidebar, kad, jadual kekal warna asal).
+* **Skop (Pilihan A)**: Wallpaper preset sahaja (tiada upload imej sendiri).
+* **Tindakan**:
+  * **Cipta folder & imej preset**: `public/assets/wallpapers/` dengan 12 wallpaper **bertema makmal** (SVG vektor 1920×1080: `wp-01.svg` … `wp-12.svg`) — 6 versi gelap (wp-01..wp-06) + 6 versi terang (wp-07..wp-12): Lab Analyzers, Microscope, Test Tubes, ECG Monitor, Glassware, Molecular Pattern. *(Penjanaan imej AI tidak tersedia — kredensial tidak sah — maka SVG vektor digunakan: ringan, tajam pada semua resolusi.)*
+  * **Overlay kebolehbacaan**: overlay tetap `rgba(0,0,0,0.45)` untuk imej wallpaper (video asal kekal `rgba(0,0,0,0.2)`) supaya teks kekal jelas. Tiada slider dim dalam skop ini.
+  * **Edit [SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php)**: tambah kaedah `setWallpaper()` — sahkan AJAX, semak `key` terhadap senarai putih (`wp-01`..`wp-06`, `video`), simpan pilihan ke `writable/uploads/wallpapers/user_{id}.json` (tanpa ubah skema DB), pulangkan JSON.
+  * **Edit [Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php)**: tambah `POST profile/setWallpaper` dalam group `profile` (filter `role:1,2,3`).
+  * **Edit [page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php)**:
+    * Baca fail pilihan pengguna di awal fail (fallback: `video`).
+    * Render `<img id="bg-wallpaper">` jika preset dipilih, atau `<video id="bg-video">` asal jika `video`.
+    * Tambah item menu **"Wallpaper"** dalam dropdown profil pengguna (ikon `fa-image`).
+    * Tambah modal galeri (SweetAlert2) memaparkan 12 thumbnail preset (6 gelap + 6 terang) + pilihan **"Video Asal"**, dengan penanda pilihan aktif.
+    * Tambah JS AJAX `setWallpaper` + preview latar segera tanpa muat semula.
+  * **Tiada perubahan** pada `styles.css`, `dashboard.php`, atau skema pangkalan data.
+* **Kesan**: Pengguna boleh menukar latar belakang mengikut citarasa. Pilihan disimpan di server (kekal merentas peranti/browser) dan hanya memberi kesan kepada akaun pengguna tersebut. Default kekal video asal.
 * **Commit**: — (menunggu kebenaran & push)
 
 ---

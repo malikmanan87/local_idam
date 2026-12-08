@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Microscope light">
+  <defs>
+    <linearGradient id="bg-light2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset=".6" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#bae6fd"/>
+    </linearGradient>
+    <radialGradient id="glow-light2" cx=".66" cy=".5" r=".52">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scope-light2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cffafe"/>
+      <stop offset="1" stop-color="#67e8f9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg-light2)"/>
+  <ellipse cx="1240" cy="560" rx="640" ry="480" fill="url(#glow-light2)"/>
+  <g fill="#0891b2">
+    <circle cx="300" cy="240" r="8" opacity=".18"/>
+    <circle cx="520" cy="380" r="22" opacity=".08"/>
+    <circle cx="760" cy="180" r="12" opacity=".14"/>
+    <circle cx="1580" cy="250" r="30" opacity=".07"/>
+    <circle cx="1710" cy="620" r="16" opacity=".12"/>
+    <circle cx="1420" cy="880" r="24" opacity=".08"/>
+    <circle cx="980" cy="820" r="10" opacity=".16"/>
+    <circle cx="215" cy="700" r="18" opacity=".09"/>
+    <circle cx="640" cy="900" r="14" opacity=".1"/>
+  </g>
+  <g fill="url(#scope-light2)" stroke="#0284c7" stroke-width="4">
+    <ellipse cx="1200" cy="902" rx="300" ry="46"/>
+    <rect x="1100" y="822" width="200" height="62" rx="14"/>
+    <path d="M1168 842 C1138 700 1138 560 1198 470 L1278 470 C1318 600 1318 722 1268 842 Z"/>
+    <rect x="1198" y="378" width="140" height="122" rx="18"/>
+    <rect x="1168" y="328" width="200" height="46" rx="18"/>
+    <rect x="1258" y="218" width="90" height="130" rx="16"/>
+  </g>
+  <g fill="#e0f2fe" stroke="#0369a1" stroke-width="3">
+    <rect x="980" y="560" width="230" height="16" rx="8"/>
+    <rect x="1050" y="500" width="90" height="16" rx="8"/>
+  </g>
+  <circle cx="1303" cy="298" r="26" fill="#38bdf8" opacity=".35"/>
+  <circle cx="1303" cy="298" r="12" fill="#a5f3fc" opacity=".7"/>
+</svg>

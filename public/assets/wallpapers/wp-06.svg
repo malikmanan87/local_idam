@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Molecular hexagon pattern">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04131d"/>
+      <stop offset=".5" stop-color="#072330"/>
+      <stop offset="1" stop-color="#0a3442"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hex" width="120" height="104" patternUnits="userSpaceOnUse">
+      <path d="M60 0 L120 34.6 L120 103.9 L60 138.6 L0 103.9 L0 34.6 Z"
+            fill="none" stroke="#22d3ee" stroke-opacity=".1" stroke-width="1.6"/>
+      <path d="M0 0 L60 34.6 L60 103.9 L0 138.6"
+            fill="none" stroke="#22d3ee" stroke-opacity=".05" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#hex)"/>
+  <ellipse cx="960" cy="500" rx="900" ry="520" fill="url(#glow)"/>
+
+  <!-- highlighted molecular nodes -->
+  <g stroke="#67e8f9" stroke-opacity=".5" stroke-width="3" fill="#0b2f3e">
+    <polygon points="960,330 1113,418 1113,594 960,682 807,594 807,418" fill="none"/>
+    <circle cx="960" cy="330" r="14" fill="#67e8f9"/>
+    <circle cx="1113" cy="418" r="10" fill="#22d3ee"/>
+    <circle cx="1113" cy="594" r="10" fill="#22d3ee"/>
+    <circle cx="960" cy="682" r="14" fill="#67e8f9"/>
+    <circle cx="807" cy="594" r="10" fill="#22d3ee"/>
+    <circle cx="807" cy="418" r="10" fill="#22d3ee"/>
+  </g>
+  <g stroke="#22d3ee" stroke-opacity=".25" stroke-width="2">
+    <line x1="960" y1="330" x2="1280" y2="200"/>
+    <line x1="960" y1="682" x2="640" y2="812"/>
+    <line x1="1113" y1="418" x2="1400" y2="360"/>
+    <line x1="807" y1="594" x2="520" y2="650"/>
+  </g>
+  <g fill="#a5f3fc">
+    <circle cx="1280" cy="200" r="7" opacity=".7"/>
+    <circle cx="640" cy="812" r="7" opacity=".7"/>
+    <circle cx="1400" cy="360" r="6" opacity=".55"/>
+    <circle cx="520" cy="650" r="6" opacity=".55"/>
+  </g>
+</svg>
