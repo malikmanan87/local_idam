@@ -193,6 +193,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-66** | Tukar *src* Imej AI Agent kepada URL Langsung | `app/Views/dashboard.php` | **SELESAI** | `cd5f35f` |
 | **RBM-67** | Pembetulan Animasi *Bounce*, *Race Condition* Panel, *Fallback* Imej & CSS Mati | `app/Views/dashboard.php` | **SELESAI** | `cad7819` |
 | **RBM-68** | Butang AI Agent Papar Avatar PNG Terus Tanpa Bulatan Biru | `app/Views/dashboard.php` | **SELESAI** | `3192e3a` |
+| **RBM-70** | Gaya Paparan *Chat Bubble* untuk Panel AI Assistant (Ekor Bubble & Status *Online*) | `app/Views/dashboard.php` | **SELESAI** | `ea8014c` |
 
 ---
 
@@ -800,6 +801,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah `.ai-agent-btn` (butang lutsinar 64px) dan `.ai-agent-avatar` (imej 64px penuh, `drop-shadow`, *hover* zoom `scale(1.08)`), membuang kelas `btn btn-primary rounded-circle`, serta melaraskan kedudukan panel (`right: 100px; bottom: 104px`).
 * **Commit**: `3192e3a`
+
+---
+
+### RBM-70: Gaya Paparan *Chat Bubble* untuk Panel AI Assistant
+* **Tujuan**: Menukar rupa panel AI Assistant kepada gaya gelembung sembang (*chat bubble*) supaya kelihatan lebih mesra dan jelas, dengan ekor bubble menghala ke avatar serta penunjuk status *online*.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * Menukar `#aiBoxPanel` kepada `border-radius: 16px 16px 4px 16px` + pseudo-elemen `::after` sebagai ekor bubble menghala ke avatar.
+    * Menambah header dengan garis pemisah, label **ONLINE** dan titik hijau berdenyut (animasi `aiStatusPulse`).
+    * Menyelaraskan saiz teks kandungan (`0.84rem`) dan membuang `margin-right` pada avatar header (jarak dikawal `gap`).
+* **Commit**: `ea8014c`
 
 ---
 
