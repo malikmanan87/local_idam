@@ -177,8 +177,22 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-48** | Auto Backup 12:00:01 AM (`php spark backup:run`), Simpanan `writable/backups/` (`.zip`, Had 10 Terkini) & Muat Turun ke Windows | `BackupRun.php`, `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `6065eca` |
 | **RBM-49** | Penyatuan *Force Logout Non-Admin Sessions* Terus ke Dalam Mod Global & *Scheduled Maintenance Window* | `SystemSettingsService.php`, `AdminController.php`, `settings.php` | **SELESAI** | `b16a9cd`, `6270e32` |
 | **RBM-50** | Paparan Bersyarat *Live Lockout Page Preview* (Hanya Muncul Bila Suis Global atau Jadual ON) | `app/Views/admin/settings.php` | **SELESAI** | `fd40365` |
+| **RBM-51** | Sekatan Akses Unit bagi Butang "Request to Dispose" di Modul Disposal Management | `app/Controllers/SpecimenController.php` | **SELESAI** | `3a2df25` |
 | **RBM-52** | Tambah Pilih Tema (Theme Switcher) untuk Pengguna Dashboard | `app/Views/dashboard.php`, `app/Views/layout/page_layout.php`, `public/css/styles.css`, `public/js/scripts.js` | **DIBATALKAN & DIPADAM** (Semua kod tema dibuang, kekalkan versi asal) | - |
 | **RBM-53** | Pilih Wallpaper (Preset) untuk Pengguna i-DAM (6 gelap + 6 terang) | `app/Views/layout/page_layout.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `public/assets/wallpapers/` | **SELESAI** (Commit `2c19532`, dipush ke `origin/main`) | `2c19532` |
+| **RBM-54** | Rujukan *Wallpaper* dalam Modal Alu-aluan Dashboard | `app/Views/dashboard.php` | **SELESAI** | `6773501` |
+| **RBM-56** | Penambahbaikan Susun Atur Modal *Actionable Disposals* (Kategori Retensi Berkod Warna, Jumlah Pending & Butang Disposal) | `app/Views/dashboard.php` | **SELESAI** | `cb15aeb` |
+| **RBM-57** | Paparan Nama Pengguna Huruf Kecil dalam Modal Alu-aluan & Disposals | `app/Views/dashboard.php` | **SELESAI** | `2eacd63` |
+| **RBM-59** | Butang AI Assistant Melayang (Animasi Pulse) di Sudut Kanan Bawah Dashboard | `app/Views/dashboard.php` | **SELESAI** | `4dbc1d0` |
+| **RBM-60** | Panel AI Assistant *Slide-in* dengan Kesan Menaip & *Auto-Dismiss* | `app/Views/dashboard.php` | **SELESAI** | `f1dc422` |
+| **RBM-61** | Giliran Kandungan AI Assistant Berputar (Registered, Disposed, Canceled, Total) | `app/Views/dashboard.php` | **SELESAI** | `3c88aaf` |
+| **RBM-62** | Kemaskini Kandungan AI Assistant kepada *Specimen Disposed Today* & *Canceled Today* | `DashboardController.php`, `dashboard.php` | **SELESAI** | `a954de6` |
+| **RBM-63** | Avatar AI Assistant Ditukar kepada Imej (`ai-agent.png`) | `app/Views/dashboard.php` | **SELESAI** | `dc30f97` |
+| **RBM-64** | Perbesar Imej AI Assistant dalam Bulatan Biru | `app/Views/dashboard.php` | **SELESAI** | `0145704` |
+| **RBM-65** | Buang Bulatan Biru pada Avatar AI Agent | `app/Views/dashboard.php` | **SELESAI** | `b264bc0` |
+| **RBM-66** | Tukar *src* Imej AI Agent kepada URL Langsung | `app/Views/dashboard.php` | **SELESAI** | `cd5f35f` |
+| **RBM-67** | Pembetulan Animasi *Bounce*, *Race Condition* Panel, *Fallback* Imej & CSS Mati | `app/Views/dashboard.php` | **SELESAI** | `cad7819` |
+| **RBM-68** | Butang AI Agent Papar Avatar PNG Terus Tanpa Bulatan Biru | `app/Views/dashboard.php` | **SELESAI** | `3192e3a` |
 
 ---
 
@@ -677,6 +691,115 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * **Tiada perubahan** pada `styles.css`, `dashboard.php`, atau skema pangkalan data.
 * **Kesan**: Pengguna boleh menukar latar belakang mengikut citarasa. Pilihan disimpan di server (kekal merentas peranti/browser) dan hanya memberi kesan kepada akaun pengguna tersebut. Default kekal video asal.
 * **Commit**: `2c19532` (dipush ke `origin/main`)
+
+---
+
+### RBM-54: Rujukan *Wallpaper* dalam Modal Alu-aluan Dashboard
+* **Tujuan**: Memperkenalkan ciri **Wallpaper** kepada pengguna melalui modal alu-aluan (welcome) supaya mereka tahu boleh menukar latar belakang paparan.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah *bullet* panduan — "Customize your workspace background via **Wallpaper** in your profile dropdown (12 lab-themed presets)".
+* **Commit**: `6773501`
+
+---
+
+### RBM-56: Penambahbaikan Susun Atur Modal *Actionable Disposals*
+* **Tujuan**: Menjadikan modal notifikasi pelupusan lebih mudah difahami dengan ringkasan jumlah *pending*, kategori retensi berkod warna, dan akses pantas ke modul pelupusan.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah *banner* **Total Pending Disposals** + butang **Go to Disposal**, peta warna `categoryColor` bagi setiap kategori retensi (7-Hari Chiller, 14-Hari Chiller, 14-Hari Freezer, 21-Hari Freezer, Custom Days), lencana kategori berwarna, pengepala jadual `table-light`, lebar modal 680px, dan butang **Acknowledge Notice** yang diselaraskan.
+* **Commit**: `cb15aeb`
+
+---
+
+### RBM-57: Paparan Nama Pengguna Huruf Kecil dalam Modal Alu-aluan & Disposals
+* **Tujuan**: Menyeragamkan paparan nama pengguna dalam modal alu-aluan dan modal *Actionable Disposals* menggunakan huruf kecil.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): membalut `currentUserName` dengan `strtolower(...)`.
+* **Commit**: `2eacd63`
+
+---
+
+### RBM-59: Butang AI Assistant Melayang di Dashboard
+* **Tujuan**: Menambah butang **iDAM Assistant** melayang di sudut kanan bawah dashboard sebagai titik akses bantuan pantas.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah `#aiAgentContainer` + butang bulat `#aiAgentBtn` (ikon `fa-robot`) dengan animasi `aiPulse` (glow berdenyut).
+* **Commit**: `4dbc1d0`
+
+---
+
+### RBM-60: Panel AI Assistant *Slide-in* dengan Kesan Menaip
+* **Tujuan**: Memaparkan mesej bantuan AI Assistant dalam panel putih yang muncul dari kiri dengan kesan menaip aksara demi aksara dan hilang secara automatik.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah `#aiBoxPanel` (panel putih *slide-in*), `#aiBoxText`, kursor menaip, fungsi `typeWriter()`, dan *auto-dismiss* selepas 5 saat.
+* **Commit**: `f1dc422`
+
+---
+
+### RBM-61: Giliran Kandungan AI Assistant Berputar
+* **Tujuan**: Memaparkan statistik spesimen secara bergilir dalam AI Assistant (Registered, Disposed, Canceled, Total).
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah `aiContentQueue` (4 item) dan logik `showNextContent()` yang berputar secara automatik serta *counter* `typingSession` untuk mengelak teks bercampur semasa klik pantas.
+* **Commit**: `3c88aaf`
+
+---
+
+### RBM-62: Kandungan AI Assistant Dikemaskini kepada *Disposed Today* & *Canceled Today*
+* **Tujuan**: Menukar kandungan AI Assistant daripada jumlah keseluruhan kepada kiraan khusus **hari ini** bagi pelupusan dan pembatalan.
+* **Tindakan**:
+  * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php): menambah kueri `$disposedToday` (status 2, `DATE(disposed_at) = hari ini`) dan `$canceledToday` (status 0) serta menghantar ke *view*.
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): `aiContentQueue` kini menggunakan `$disposedToday` dan `$canceledToday`.
+* **Commit**: `a954de6`
+
+---
+
+### RBM-63: Avatar AI Assistant Ditukar kepada Imej (`ai-agent.png`)
+* **Tujuan**: Menggantikan ikon FontAwesome dengan avatar imej sebenar supaya AI Assistant kelihatan lebih menarik.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah CSS `.ai-agent-avatar` / `.ai-agent-avatar-sm` serta menukar ikon butang dan pengepala panel kepada `<img src=".../ai-agent.png">`.
+* **Commit**: `dc30f97`
+
+---
+
+### RBM-64: Perbesar Imej AI Assistant dalam Bulatan Biru
+* **Tujuan**: Memperbesar avatar AI Assistant dan meletakkannya dalam latar bulatan biru pada butang serta pengepala panel.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): saiz avatar 40px (butang) / 24px (panel), `background: #0d6efd`, `border-radius: 50%`, dan `padding`.
+* **Commit**: `0145704`
+
+---
+
+### RBM-65: Buang Bulatan Biru pada Avatar AI Agent
+* **Tujuan**: Memaparkan imej PNG AI Agent sahaja tanpa latar bulatan biru.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): membuang `background`, `padding`, dan `border-radius: 50%`; kembali kepada avatar 32px / 20px lutsinar.
+* **Commit**: `b264bc0`
+
+---
+
+### RBM-66: Tukar *src* Imej AI Agent kepada URL Langsung
+* **Tujuan**: Menggunakan URL langsung `https://idam.unisza.edu.my/assets/img/ai-agent.png` bagi butang dan pengepala panel.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar `base_url('assets/img/ai-agent.png')` kepada URL langsung pada dua lokasi.
+* **Commit**: `cd5f35f`
+
+---
+
+### RBM-67: Pembetulan Animasi *Bounce*, *Race Condition* Panel, *Fallback* Imej & CSS Mati
+* **Tujuan**: Membetulkan beberapa pepijat AI Assistant yang dikesan semasa semakan kod.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * Menambah rule `.aiBtnPulse` & `.aiBtnBounce` serta membuang `animation` daripada *inline style* (sebelum ini *inline* mengatasi kelas, menyebabkan *bounce* tidak berfungsi).
+    * Menjejak `dismissInnerTimer` + `clearDismissTimers()` + pengawal `typingSession` bagi mengelak teks baharu terpadam apabila butang diklik semasa panel sedang menutup.
+    * Menukar `src` imej kepada `base_url()` dengan `onerror` *fallback* ke URL langsung.
+    * Membuang CSS mati `#aiBoxPanel h6 i` dan menambah `aria-label` pada butang.
+* **Commit**: `cad7819`
+
+---
+
+### RBM-68: Butang AI Agent Papar Avatar PNG Terus Tanpa Bulatan Biru
+* **Tujuan**: Menjadikan avatar PNG itu sendiri sebagai butang (tanpa latar bulatan biru) supaya kelihatan lebih cantik.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah `.ai-agent-btn` (butang lutsinar 64px) dan `.ai-agent-avatar` (imej 64px penuh, `drop-shadow`, *hover* zoom `scale(1.08)`), membuang kelas `btn btn-primary rounded-circle`, serta melaraskan kedudukan panel (`right: 100px; bottom: 104px`).
+* **Commit**: `3192e3a`
 
 ---
 
