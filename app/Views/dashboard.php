@@ -71,29 +71,6 @@
     .ai-agent-btn:focus .ai-agent-avatar {
         transform: scale(1.08);
     }
-    /* Alert badge on the avatar */
-    .ai-agent-badge {
-        position: absolute;
-        top: -3px;
-        right: -3px;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        border-radius: 9px;
-        background: #dc3545;
-        color: #ffffff;
-        font-size: 0.66rem;
-        font-weight: 700;
-        line-height: 18px;
-        text-align: center;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.35);
-        pointer-events: none;
-        animation: aiBadgePulse 1.8s ease-in-out infinite;
-    }
-    @keyframes aiBadgePulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.15); }
-    }
     .ai-agent-avatar-sm {
         width: 20px;
         height: 20px;
@@ -590,12 +567,6 @@
     <button type="button" id="aiAgentBtn" class="ai-agent-btn aiBtnPulse" title="iDAM Assistant" aria-label="iDAM Assistant">
         <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar" alt="AI Agent">
     </button>
-    <?php $aiAlertCount = (int) array_sum($readyDispose ?? []); ?>
-    <?php if ($aiAlertCount > 0): ?>
-    <span id="aiAgentBadge" class="ai-agent-badge"
-          title="<?= $aiAlertCount ?> specimen(s) ready for disposal"
-          aria-label="<?= $aiAlertCount ?> specimens ready for disposal"><?= $aiAlertCount > 99 ? '99+' : $aiAlertCount ?></span>
-    <?php endif; ?>
 </div>
 
 <!-- iDAM AI Assistant — White Box Panel (slide from left) -->
@@ -701,6 +672,18 @@
             '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?>',
             '💡 Do you know you can update profile picture, wallpaper and refresh session at profile icon? try it!'
         ];
+
+        // Time-based greeting shown first, e.g. "Good morning, malik 👋"
+        function getTimeGreeting() {
+            const hour = new Date().getHours();
+            if (hour >= 5 && hour < 12) return 'Good morning';
+            if (hour >= 12 && hour < 15) return 'Good afternoon';
+            if (hour >= 15 && hour < 19) return 'Good evening';
+            return 'Good night';
+        }
+
+        const aiUserName = <?= json_encode(strtolower(session('username') ?: explode('@', session('email') ?? 'User')[0])) ?>;
+        aiContentQueue.unshift(getTimeGreeting() + ', ' + aiUserName + ' 👋');
 
         let contentIndex = 0;
         let isTyping = false;
