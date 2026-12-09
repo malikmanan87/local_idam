@@ -669,7 +669,8 @@
         const aiContentQueue = [
             '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrations[date("d M")] ?? 0) ?>',
             '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?>',
-            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?>'
+            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?>',
+            '💡 Do you know you can update profile picture, wallpaper and refresh session at profile icon?'
         ];
 
         let contentIndex = 0;
