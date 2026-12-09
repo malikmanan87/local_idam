@@ -40,23 +40,17 @@
         100% { transform: translateY(0) scale(1); }
     }
     .ai-agent-avatar {
-        width: 40px;
-        height: 40px;
+        width: 32px;
+        height: 32px;
         object-fit: contain;
-        border-radius: 50%;
-        background: #0d6efd;
-        padding: 6px;
-        box-sizing: border-box;
+        border-radius: 4px;
         filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
     }
     .ai-agent-avatar-sm {
-        width: 24px;
-        height: 24px;
+        width: 20px;
+        height: 20px;
         object-fit: contain;
-        border-radius: 50%;
-        background: #0d6efd;
-        padding: 4px;
-        box-sizing: border-box;
+        border-radius: 3px;
         margin-right: 8px;
         filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15));
     }
