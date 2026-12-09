@@ -196,6 +196,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-70** | Gaya Paparan *Chat Bubble* untuk Panel AI Assistant (Ekor Bubble & Status *Online*) | `app/Views/dashboard.php` | **SELESAI** | `ea8014c` |
 | **RBM-72** | Buang Kursor Berkelip di Hujung Kandungan AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `a569e43` |
 | **RBM-74** | Item *Total Specimens* AI Assistant Dikemaskini kepada *This Year* (Tahun Semasa) | `DashboardController.php`, `dashboard.php` | **SELESAI** | `89ffdb3` |
+| **RBM-76** | Pembetulan *Specimen Registered Today* Sentiasa 0 dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `e79b3d7` |
 
 ---
 
@@ -831,6 +832,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php): menambah kueri `$totalSpecimensThisYear` (`COUNT(*)` dengan `YEAR(created_at) = date('Y')`, ditapis mengikut unit) dan menghantar ke *view*.
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): item ke-4 `aiContentQueue` ditukar kepada "🧪 Total Specimens This Year (<?= date("Y") ?>)" menggunakan `$totalSpecimensThisYear`.
 * **Commit**: `89ffdb3`
+
+---
+
+### RBM-76: Pembetulan "Specimen Registered Today" Sentiasa 0 dalam AI Assistant
+* **Tujuan**: Membetulkan pepijat di mana AI Assistant sentiasa memaparkan **0** bagi *Specimen Registered Today* walaupun terdapat specimen didaftarkan pada hari tersebut.
+* **Latar Belakang**: Controller menghantar data di bawah kunci `dailyRegistrations`, tetapi view membaca `$dailyRegistrationsDisplay` yang tidak pernah dihantar, menyebabkan nilai `null ?? 0` = 0.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar `$dailyRegistrationsDisplay[date("d M")]` kepada `$dailyRegistrations[date("d M")]` dalam `aiContentQueue`.
+* **Catatan**: Entri **backdated** masih tidak dikira kerana `created_at` menyimpan tarikh simpanan (rujuk RBM-21); pembetulan penuh memerlukan kolum `registered_at`.
+* **Commit**: `e79b3d7`
 
 ---
 
