@@ -200,6 +200,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-78** | Ringkaskan Ayat AI Assistant, Tebalkan Nilai & Buang Item *Canceled Today* | `DashboardController.php`, `dashboard.php` | **SELESAI** | `8684eff` |
 | **RBM-80** | Tambah Tip Ikon Profil (*Profile Picture*, *Wallpaper*, *Refresh Session*) dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `7fca3ba` |
 | **RBM-82** | Tambah Seruan "Try It!" pada Tip Ikon Profil AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `5193778` |
+| **RBM-84** | AI Assistant: Jeda Putaran Semasa Hover & Lencana Amaran *Ready for Disposal* | `app/Views/dashboard.php` | **SELESAI** | `9298f56` |
 
 ---
 
@@ -873,6 +874,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah ` try it!` pada penghujung item tip dalam `aiContentQueue`.
 * **Commit**: `5193778`
+
+---
+
+### RBM-84: AI Assistant — Jeda Putaran Semasa Hover & Lencana Amaran *Ready for Disposal*
+* **Tujuan**: (Fasa 1, item 2 & 4) Membolehkan pengguna membaca kandungan tanpa bubble hilang semasa kursor di atasnya, dan memberi amaran visual bilangan specimen yang layak dilupuskan.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * **Hover pause** — pembolehubah `isHovering`, `typingDone`, fungsi `dismissPanel()` dan `scheduleDismiss()`; `mouseenter` membatalkan timer dismiss, `mouseleave` menjadualkan semula. Putaran kandungan berhenti selagi kursor berada di atas panel.
+    * **Lencana amaran** — `<span id="aiAgentBadge">` pada avatar (CSS `.ai-agent-badge` + `@keyframes aiBadgePulse`) yang memaparkan jumlah `array_sum($readyDispose)`; tersembunyi jika 0, dipaparkan `99+` jika melebihi 99.
+* **Commit**: `9298f56`
 
 ---
 
