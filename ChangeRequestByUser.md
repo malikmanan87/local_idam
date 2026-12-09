@@ -201,6 +201,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-80** | Tambah Tip Ikon Profil (*Profile Picture*, *Wallpaper*, *Refresh Session*) dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `7fca3ba` |
 | **RBM-82** | Tambah Seruan "Try It!" pada Tip Ikon Profil AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `5193778` |
 | **RBM-84** | AI Assistant: Jeda Putaran Semasa Hover & Lencana Amaran *Ready for Disposal* | `app/Views/dashboard.php` | **SELESAI** | `9298f56` |
+| **RBM-86** | AI Assistant: Buang Lencana Amaran & Tambah Sapaan Ikut Masa (Good Morning/Afternoon/Evening/Night) | `app/Views/dashboard.php` | **SELESAI** | `b898dcb` |
 
 ---
 
@@ -884,6 +885,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * **Hover pause** — pembolehubah `isHovering`, `typingDone`, fungsi `dismissPanel()` dan `scheduleDismiss()`; `mouseenter` membatalkan timer dismiss, `mouseleave` menjadualkan semula. Putaran kandungan berhenti selagi kursor berada di atas panel.
     * **Lencana amaran** — `<span id="aiAgentBadge">` pada avatar (CSS `.ai-agent-badge` + `@keyframes aiBadgePulse`) yang memaparkan jumlah `array_sum($readyDispose)`; tersembunyi jika 0, dipaparkan `99+` jika melebihi 99.
 * **Commit**: `9298f56`
+
+---
+
+### RBM-86: AI Assistant — Buang Lencana Amaran & Tambah Sapaan Ikut Masa
+* **Tujuan**: Membuang lencana merah pada avatar (atas permintaan pengguna) dan menambah sapaan mesra mengikut waktu semasa berserta nama pengguna.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * **Buang lencana** — memadam `<span id="aiAgentBadge">`, pembolehubah `$aiAlertCount`, CSS `.ai-agent-badge` dan `@keyframes aiBadgePulse`.
+    * **Sapaan ikut masa** — menambah fungsi JS `getTimeGreeting()` (05:00–11:59 *Good morning*, 12:00–14:59 *Good afternoon*, 15:00–18:59 *Good evening*, selainnya *Good night*) dan menyisipkan item pertama `aiContentQueue` melalui `unshift`: `"<sapaan>, <username> 👋"`.
+    * Nama pengguna diambil daripada `session('username')` (fallback kepada bahagian sebelum `@` pada `session('email')`) dan dihuruf kecilkan (`strtolower`) selaras paparan RBM-57.
+* **Catatan**: Fungsi *hover pause* (RBM-84) dikekalkan. Sapaan dikira pada masa halaman dimuatkan (bukan dimuat semula).
+* **Commit**: `b898dcb`
 
 ---
 
