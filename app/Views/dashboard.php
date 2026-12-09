@@ -385,21 +385,47 @@
                     }
 
                     if (hasSpecimens) {
+                        // Compute total pending count
+                        let totalPending = 0;
+                        for (const durationId in aggregatedSummary) {
+                            for (const unitName in aggregatedSummary[durationId]) {
+                                totalPending += aggregatedSummary[durationId][unitName];
+                            }
+                        }
+
+                        // Color map for retention categories
+                        const categoryColor = {
+                            1: '#0d6efd',   // 7-Day Chiller - blue
+                            4: '#17a2b8',   // 14-Day Chiller - teal
+                            2: '#ffc107',   // 14-Day Freezer - amber
+                            3: '#dc3545',   // 21-Day Freezer - red
+                            5: '#6f42c1'    // Custom Days - purple
+                        };
+
                         html += `
+                            <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between gap-2 mb-3 p-3 small text-dark">
+                                <div>
+                                    <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>
+                                    <strong>Total Pending Disposals:</strong> <span class="badge bg-danger ms-2">${totalPending.toLocaleString()} sample(s)</span>
+                                </div>
+                                <a href="<?= site_url('specimen/disposal') ?>" class="btn btn-sm btn-outline-primary">
+                                    <i class="fa-solid fa-right-from-bracket me-1"></i> Go to Disposal
+                                </a>
+                            </div>
                             <div class="alert alert-light border-start border-primary border-3 py-2 px-3 mb-3 small text-dark">
                                 <i class="fa-solid fa-user-check text-primary me-1"></i>
                                 Welcome, <strong>${$('<div>').text(currentUserName).html()}</strong>!
                             </div>
                             <p class="text-muted small mb-3">
-                                <i class="fa-solid fa-chart-pie me-1"></i> A high volume of stored samples have reached maturity. Below is a group category summary table of actionable disposals:
+                                <i class="fa-solid fa-chart-pie me-1"></i> A high volume of stored samples have reached maturity. Below is a group category summary of actionable disposals:
                             </p>
                             <div class="table-responsive shadow-sm rounded border" style="max-height: 350px; overflow-y: auto;">
-                                <table class="table table-sm table-striped table-hover mb-0 align-middle" style="font-size: 0.88rem;">
-                                    <thead class="table-dark sticky-top">
+                                <table class="table table-sm table-striped table-hover mb-0 align-middle" style="font-size: 0.85rem;">
+                                    <thead class="table-light sticky-top">
                                         <tr>
-                                            <th class="p-2">Retention Category</th>
-                                            <th class="p-2">Laboratory Unit</th>
-                                            <th class="p-2 text-center" style="width: 140px;">Disposable Count</th>
+                                            <th class="p-2 text-secondary small fw-semibold">Retention Category</th>
+                                            <th class="p-2 text-secondary small fw-semibold">Laboratory Unit</th>
+                                            <th class="p-2 text-center text-secondary small fw-semibold" style="width: 130px;">Disposable Count</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
@@ -410,14 +436,19 @@
                             if (!aggregatedSummary[durationId]) continue;
                             for (const unitName in aggregatedSummary[durationId]) {
                                 const count = aggregatedSummary[durationId][unitName];
+                                const color = categoryColor[durationId] ?? '#6c757d';
                                 html += `
                                         <tr>
-                                            <td class="p-2 fw-semibold text-secondary">
-                                                <i class="fa-solid fa-clock-rotate-left text-muted me-1 small"></i> ${durations[durationId]}
+                                            <td class="p-2 fw-semibold text-dark small">
+                                                <span class="badge" style="background:${color}; color:#fff; font-size:0.72rem; font-weight:600;">
+                                                    <i class="fa-solid fa-clock-rotate-left me-1" style="font-size:0.65rem;"></i> ${durations[durationId]}
+                                                </span>
                                             </td>
-                                            <td class="p-2 text-dark fw-medium">${unitName}</td>
-                                            <td class="p-2 text-center text-danger fw-bold fs-6 bg-light-danger">
-                                                ${count.toLocaleString()} samples
+                                            <td class="p-2 text-dark fw-medium small">${unitName}</td>
+                                            <td class="p-2 text-center fw-bold fs-6">
+                                                <span class="badge bg-light-danger text-danger" style="font-size:0.85rem;">
+                                                    ${count.toLocaleString()} samples
+                                                </span>
                                             </td>
                                         </tr>`;
                             }
@@ -426,6 +457,11 @@
                         html += `
                                     </tbody>
                                 </table>
+                            </div>
+                            <div class="mt-3 text-center">
+                                <small class="text-muted">
+                                    <i class="fa-solid fa-info-circle me-1"></i> Click a category above or go to Disposal Management to process these specimens.
+                                </small>
                             </div>`;
                     }
                     html += '</div>';
@@ -435,13 +471,16 @@
                         Swal.fire({
                             title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-dumpster-fire text-danger me-2"></i>Action Required: Actionable Disposals</div>',
                             html: html,
-                            width: '620px',
+                            width: '680px',
                             confirmButtonColor: '#0d6efd',
                             confirmButtonText: '<i class="fa-solid fa-circle-check me-1"></i> Acknowledge Notice',
+                            showDenyButton: false,
                             customClass: {
                                 popup: 'shadow-lg border-0 rounded-3',
-                                actions: 'mt-2'
-                            }
+                                actions: 'mt-3',
+                                confirmButton: 'btn btn-primary btn-sm'
+                            },
+                            buttonsStyling: false
                         });
                     } else {
                         // Fallback condition: Roles 2/3 have 0 pending approvals -> Fire Welcoming Panel
