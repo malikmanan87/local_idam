@@ -313,6 +313,7 @@
                     <li class="mb-1">Register bulk specimen batches via <b>New Entry</b> (including backdated entries up to 7 days)</li>
                     <li class="mb-1">Inspect live container occupancy grids and filter categories in <b>List &amp; Containers</b></li>
                     <li class="mb-1">Process maturing queues in <b>Disposal Management</b> and monitor daily trends here</li>
+                    <li class="mb-1">Customize your workspace background via <b>Wallpaper</b> in your profile dropdown (12 lab-themed presets)</li>
                 </ul>
                 <div class="p-2 bg-light border-start border-primary border-3 rounded text-muted small italic">
                     <i class="fa-solid fa-circle-nodes text-primary me-1"></i> Use the sidebar navigation menu link shortcuts to open your assigned laboratory workspaces.
