@@ -667,10 +667,9 @@
         const output = document.getElementById('aiBoxText');
 
         const aiContentQueue = [
-            '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrations[date("d M")] ?? 0) ?> specimen(s) registered today.',
-            '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?> specimen(s) disposed today.',
-            '❌ Specimen Canceled Today:\n<?= (int)($canceledToday ?? 0) ?> specimen(s) canceled today.',
-            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?> specimen(s).'
+            '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrations[date("d M")] ?? 0) ?>',
+            '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?>',
+            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?>'
         ];
 
         let contentIndex = 0;
@@ -719,6 +718,12 @@
 
             typeWriter(currentText, 0, currentSession, function() {
                 if (currentSession !== typingSession) return;
+                // Bold the numeric value at the end of the content
+                const plain = output.textContent
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                output.innerHTML = plain.replace(/(\d[\d,]*)(\s*)$/, '<strong>$1</strong>');
                 // Auto-dismiss after 5 seconds, then show next content
                 dismissTimer = setTimeout(function() {
                     dismissTimer = null;

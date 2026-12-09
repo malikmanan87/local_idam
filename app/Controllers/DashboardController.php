@@ -96,14 +96,6 @@ class DashboardController extends BaseController
         $applyUnitFilter($disposedTodayQuery, 'specimens.units_id');
         $disposedToday = (int) $disposedTodayQuery->first()['total'];
 
-        // Specimens canceled today
-        $canceledTodayQuery = $specimenModel
-            ->select('COUNT(*) as total')
-            ->where('status', 0)
-            ->where('DATE(created_at)', date('Y-m-d'));
-        $applyUnitFilter($canceledTodayQuery, 'specimens.units_id');
-        $canceledToday = (int) $canceledTodayQuery->first()['total'];
-
         // Specimens by storage (Active storages only)
         $storageQuery = $specimenModel
             ->select('st.storage_name, COUNT(*) as total')
@@ -188,7 +180,6 @@ class DashboardController extends BaseController
             'readyDispose'       => $readyDispose,
             'unitLabel'          => $unitLabel,
             'disposedToday'      => $disposedToday,
-            'canceledToday'      => $canceledToday,
         ]);
     }
 }
