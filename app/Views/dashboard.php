@@ -298,7 +298,7 @@
     $(document).ready(function() {
         // Retrieve session parameters mapped as a clean integer format
         const userRole = <?= (int)session('role') ?>;
-        const currentUserName = <?= json_encode(session('username') ?: explode('@', session('email') ?? 'User')[0]) ?>;
+        const currentUserName = <?= json_encode(strtolower(session('username') ?: explode('@', session('email') ?? 'User')[0])) ?>;
 
         // Define shared English Welcome Alert HTML Layout
         const welcomeHtml = `
