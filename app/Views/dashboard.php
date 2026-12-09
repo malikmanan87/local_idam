@@ -649,19 +649,6 @@
         color: #212529;
         white-space: pre-wrap;
     }
-    .ai-typing-cursor {
-        display: inline-block;
-        width: 6px;
-        height: 1em;
-        background: #0d6efd;
-        animation: aiCursorBlink 1s infinite;
-        vertical-align: middle;
-        margin-left: 2px;
-    }
-    @keyframes aiCursorBlink {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0; }
-    }
 </style>
 
 <div id="aiBoxPanel">
@@ -671,7 +658,6 @@
         <span class="ai-status"><span class="ai-status-dot"></span>online</span>
     </h6>
     <p id="aiBoxText"></p>
-    <span class="ai-typing-cursor"></span>
 </div>
 
 <script>
