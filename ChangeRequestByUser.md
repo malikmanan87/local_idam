@@ -199,6 +199,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-76** | Pembetulan *Specimen Registered Today* Sentiasa 0 dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `e79b3d7` |
 | **RBM-78** | Ringkaskan Ayat AI Assistant, Tebalkan Nilai & Buang Item *Canceled Today* | `DashboardController.php`, `dashboard.php` | **SELESAI** | `8684eff` |
 | **RBM-80** | Tambah Tip Ikon Profil (*Profile Picture*, *Wallpaper*, *Refresh Session*) dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `7fca3ba` |
+| **RBM-82** | Tambah Seruan "Try It!" pada Tip Ikon Profil AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `5193778` |
 
 ---
 
@@ -864,6 +865,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah item ke-4 `aiContentQueue` — `💡 Do you know you can update profile picture, wallpaper and refresh session at profile icon?`
 * **Commit**: `7fca3ba`
+
+---
+
+### RBM-82: Tambah Seruan "Try It!" pada Tip Ikon Profil AI Assistant
+* **Tujuan**: Menambah seruan tindakan (*call-to-action*) pada tip ikon profil supaya lebih menarik pengguna mencuba.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menambah ` try it!` pada penghujung item tip dalam `aiContentQueue`.
+* **Commit**: `5193778`
 
 ---
 
