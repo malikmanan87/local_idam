@@ -39,6 +39,13 @@
         75% { transform: translateY(-4px) scale(1.05); }
         100% { transform: translateY(0) scale(1); }
     }
+    .aiBtnPulse {
+        animation: aiPulse 2s infinite;
+    }
+    /* Bounce runs alongside the pulse so the glow never stops */
+    .aiBtnBounce {
+        animation: aiPulse 2s infinite, aiBtnBounce 0.6s ease-out;
+    }
     .ai-agent-avatar {
         width: 32px;
         height: 32px;
@@ -539,8 +546,8 @@
 
 <!-- iDAM AI Assistant — animated floating button (sudut kanan bawah) -->
 <div id="aiAgentContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 1060;">
-    <button type="button" id="aiAgentBtn" class="btn btn-primary rounded-circle shadow-lg border-0 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; animation: aiPulse 2s infinite; font-size: 1.4rem;" title="iDAM Assistant">
-        <img src="https://idam.unisza.edu.my/assets/img/ai-agent.png" class="ai-agent-avatar" alt="AI Agent">
+    <button type="button" id="aiAgentBtn" class="btn btn-primary rounded-circle shadow-lg border-0 d-flex align-items-center justify-content-center aiBtnPulse" style="width: 56px; height: 56px; font-size: 1.4rem;" title="iDAM Assistant" aria-label="iDAM Assistant">
+        <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar" alt="AI Agent">
     </button>
 </div>
 
@@ -578,9 +585,6 @@
         align-items: center;
         gap: 6px;
     }
-    #aiBoxPanel h6 i {
-        color: #0d6efd;
-    }
     #aiBoxPanel p {
         margin: 0;
         font-size: 0.82rem;
@@ -604,7 +608,7 @@
 </style>
 
 <div id="aiBoxPanel">
-    <h6><img src="https://idam.unisza.edu.my/assets/img/ai-agent.png" class="ai-agent-avatar-sm" alt="AI Agent"> iDAM Assistant</h6>
+    <h6><img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar-sm" alt="AI Agent"> iDAM Assistant</h6>
     <p id="aiBoxText"></p>
     <span class="ai-typing-cursor"></span>
 </div>
@@ -625,7 +629,19 @@
         let contentIndex = 0;
         let isTyping = false;
         let dismissTimer = null;
+        let dismissInnerTimer = null;
         let typingSession = 0;
+
+        function clearDismissTimers() {
+            if (dismissTimer) {
+                clearTimeout(dismissTimer);
+                dismissTimer = null;
+            }
+            if (dismissInnerTimer) {
+                clearTimeout(dismissInnerTimer);
+                dismissInnerTimer = null;
+            }
+        }
 
         function typeWriter(text, index, sessionId, callback) {
             if (sessionId !== typingSession) return;
@@ -642,6 +658,7 @@
         function showNextContent() {
             if (isTyping) return;
             isTyping = true;
+            clearDismissTimers();
             typingSession++;
             const currentSession = typingSession;
             const currentText = aiContentQueue[contentIndex];
@@ -657,9 +674,13 @@
                 if (currentSession !== typingSession) return;
                 // Auto-dismiss after 5 seconds, then show next content
                 dismissTimer = setTimeout(function() {
+                    dismissTimer = null;
+                    if (currentSession !== typingSession) return;
                     box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
                     btn.classList.remove('aiBtnBounce');
-                    setTimeout(function() {
+                    dismissInnerTimer = setTimeout(function() {
+                        dismissInnerTimer = null;
+                        if (currentSession !== typingSession) return;
                         box.style.display = 'none';
                         box.style.animation = '';
                         isTyping = false;
@@ -672,10 +693,7 @@
         }
 
         btn.addEventListener('click', function() {
-            if (dismissTimer) {
-                clearTimeout(dismissTimer);
-                dismissTimer = null;
-            }
+            clearDismissTimers();
             box.style.display = 'none';
             box.style.animation = '';
             btn.classList.remove('aiBtnBounce');
