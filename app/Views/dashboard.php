@@ -76,7 +76,7 @@
         height: 20px;
         object-fit: contain;
         border-radius: 3px;
-        margin-right: 8px;
+        margin-right: 0;
         filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15));
     }
 </style>
@@ -575,16 +575,30 @@
         position: fixed;
         bottom: 104px;
         right: 100px;
-        width: 260px;
+        width: 264px;
         background: #ffffff;
-        border: 1px solid #dee2e6;
-        border-radius: 10px;
+        border: 1px solid #e3e6ea;
+        border-radius: 16px 16px 4px 16px;
         color: #212529;
-        padding: 12px 16px;
+        padding: 12px 14px 14px;
         z-index: 1061;
         display: none;
         animation: aiBoxSlideIn 0.35s ease-out;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+    }
+    /* Ekor bubble menghala ke avatar */
+    #aiBoxPanel::after {
+        content: "";
+        position: absolute;
+        right: 14px;
+        bottom: -7px;
+        width: 14px;
+        height: 14px;
+        background: #ffffff;
+        border-right: 1px solid #e3e6ea;
+        border-bottom: 1px solid #e3e6ea;
+        transform: rotate(45deg);
+        border-radius: 0 0 3px 0;
     }
     @keyframes aiBoxSlideIn {
         from { transform: translateX(-20px); opacity: 0; }
@@ -596,17 +610,42 @@
     }
     #aiBoxPanel h6 {
         margin: 0 0 8px 0;
-        font-size: 0.85rem;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f0f2f5;
+        font-size: 0.82rem;
         font-weight: 700;
-        color: #212529;
+        color: #343a40;
         display: flex;
         align-items: center;
         gap: 6px;
     }
+    #aiBoxPanel h6 .ai-status {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: #198754;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    #aiBoxPanel h6 .ai-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #198754;
+        box-shadow: 0 0 0 3px rgba(25,135,84,0.15);
+        animation: aiStatusPulse 1.8s infinite;
+    }
+    @keyframes aiStatusPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+    }
     #aiBoxPanel p {
         margin: 0;
-        font-size: 0.82rem;
-        line-height: 1.4;
+        font-size: 0.84rem;
+        line-height: 1.45;
         color: #212529;
         white-space: pre-wrap;
     }
@@ -626,7 +665,11 @@
 </style>
 
 <div id="aiBoxPanel">
-    <h6><img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar-sm" alt="AI Agent"> iDAM Assistant</h6>
+    <h6>
+        <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar-sm" alt="AI Agent">
+        <span>iDAM Assistant</span>
+        <span class="ai-status"><span class="ai-status-dot"></span>online</span>
+    </h6>
     <p id="aiBoxText"></p>
     <span class="ai-typing-cursor"></span>
 </div>
