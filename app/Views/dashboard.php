@@ -522,70 +522,53 @@
     </button>
 </div>
 
-<!-- iDAM AI Assistant — Slide-out Panel with Typing Effect -->
+<!-- iDAM AI Assistant — White Box Panel (slide from left) -->
 <style>
-    #aiAgentPanel {
+    #aiBoxPanel {
         position: fixed;
-        bottom: 90px;
-        right: 24px;
-        width: 340px;
-        max-height: 520px;
+        bottom: 100px;
+        right: 92px;
+        width: 260px;
         background: #ffffff;
         border: 1px solid #dee2e6;
-        border-radius: 12px;
-        box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+        border-radius: 10px;
+        color: #212529;
+        padding: 12px 16px;
         z-index: 1061;
         display: none;
-        flex-direction: column;
-        overflow: hidden;
-        animation: aiSlideIn 0.3s ease-out;
+        animation: aiBoxSlideIn 0.35s ease-out;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
     }
-    @keyframes aiSlideIn {
-        from { transform: translateX(40px); opacity: 0; }
+    @keyframes aiBoxSlideIn {
+        from { transform: translateX(-20px); opacity: 0; }
         to { transform: translateX(0); opacity: 1; }
     }
-    #aiAgentPanelHeader {
-        background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
-        color: #fff;
-        padding: 12px 16px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
+    @keyframes aiBoxSlideOut {
+        from { opacity: 1; transform: translateX(0); }
+        to { opacity: 0; transform: translateX(-20px); }
     }
-    #aiAgentPanelTitle {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 600;
-        font-size: 0.95rem;
-    }
-    #aiAgentPanelClose {
-        background: rgba(255,255,255,0.2);
-        border: none;
-        color: #fff;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 0.75rem;
-    }
-    #aiAgentPanelBody {
-        padding: 16px;
-        overflow-y: auto;
+    #aiBoxPanel h6 {
+        margin: 0 0 8px 0;
         font-size: 0.85rem;
-        line-height: 1.5;
+        font-weight: 700;
         color: #212529;
+        display: flex;
+        align-items: center;
+        gap: 6px;
     }
-    .ai-typing-text {
+    #aiBoxPanel h6 i {
+        color: #0d6efd;
+    }
+    #aiBoxPanel p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        color: #212529;
         white-space: pre-wrap;
-        word-wrap: break-word;
     }
     .ai-typing-cursor {
         display: inline-block;
-        width: 8px;
+        width: 6px;
         height: 1em;
         background: #0d6efd;
         animation: aiCursorBlink 1s infinite;
@@ -596,115 +579,89 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0; }
     }
-    .ai-message-line {
-        margin-bottom: 12px;
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-    }
-    .ai-icon {
-        width: 24px;
-        height: 24px;
-        background: #e7f1ff;
-        border-radius: 6px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #0d6efd;
-        font-size: 0.8rem;
-        flex-shrink: 0;
-    }
-    #aiAgentPanelFooter {
-        padding: 10px 16px;
-        border-top: 1px solid #dee2e6;
-        background: #f8f9fa;
-        text-align: center;
-    }
-    #aiAgentPanelFooter small {
-        color: #6c757d;
-        font-size: 0.75rem;
-    }
 </style>
 
-<div id="aiAgentPanel">
-    <div id="aiAgentPanelHeader">
-        <div id="aiAgentPanelTitle"><i class="fa-solid fa-robot"></i> iDAM Assistant</div>
-        <button type="button" id="aiAgentPanelClose" title="Close">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </div>
-    <div id="aiAgentPanelBody">
-        <div class="ai-typing-text" id="aiTypingOutput"></div>
-        <span class="ai-typing-cursor"></span>
-    </div>
-    <div id="aiAgentPanelFooter">
-        <small>Click robot again to retype</small>
-    </div>
+<div id="aiBoxPanel">
+    <h6><i class="fa-solid fa-robot"></i> iDAM Assistant</h6>
+    <p id="aiBoxText"></p>
+    <span class="ai-typing-cursor"></span>
 </div>
 
 <script>
     $(document).ready(function() {
-        const panel = document.getElementById('aiAgentPanel');
+        const box = document.getElementById('aiBoxPanel');
         const btn = document.getElementById('aiAgentBtn');
-        const closeBtn = document.getElementById('aiAgentPanelClose');
-        const output = document.getElementById('aiTypingOutput');
+        const output = document.getElementById('aiBoxText');
 
-        const settingsHelpText = [
-            '🖼️ Wallpaper:\nOpen profile (top-right avatar) → Wallpaper → choose from 12 lab-themed presets → Apply.\n\n',
-            '🖼️ Avatar Profile:\nOpen profile → My Profile & Picture → upload photo (JPG/PNG/WEBP, max 2MB).\n\n',
-            '🔄 Refresh Session:\nOpen profile → Refresh Session → session expiry will be extended 30 minutes.\n\n',
-            '🚪 Logout:\nOpen profile → Logout.\n\n',
-            '💾 All settings are saved to your account only.'
+        const aiContentQueue = [
+            '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrationsDisplay[date("d M")] ?? 0) ?> specimen(s) registered today.',
+            '🗑️ Specimen Disposed:\n<?= (int)($countsByStatus['Disposed'] ?? 0) ?> specimen(s) disposed.',
+            '❌ Specimen Canceled:\n<?= (int)($countsByStatus['Cancelled'] ?? 0) ?> specimen(s) canceled.',
+            '🧪 Total Specimens:\n<?= (int)($totalSpecimens ?? 0) ?> specimen(s) in total.'
         ];
 
+        let contentIndex = 0;
         let isTyping = false;
+        let dismissTimer = null;
+        let typingSession = 0;
 
-        function typeWriter(text, index, callback) {
+        function typeWriter(text, index, sessionId, callback) {
+            if (sessionId !== typingSession) return;
             if (index < text.length) {
                 output.innerHTML += text.charAt(index);
-                output.scrollTop = output.scrollHeight;
                 setTimeout(function() {
-                    typeWriter(text, index + 1, callback);
-                }, 30);
+                    typeWriter(text, index + 1, sessionId, callback);
+                }, 35);
             } else if (callback) {
                 callback();
             }
         }
 
-        function typeAll() {
+        function showNextContent() {
             if (isTyping) return;
             isTyping = true;
+            typingSession++;
+            const currentSession = typingSession;
+            const currentText = aiContentQueue[contentIndex];
             output.innerHTML = '';
-            let i = 0;
-            function nextLine() {
-                if (i < settingsHelpText.length) {
-                    typeWriter(settingsHelpText[i], 0, function() {
-                        i++;
-                        nextLine();
-                    });
-                } else {
-                    isTyping = false;
-                }
-            }
-            nextLine();
+            box.style.display = 'block';
+            box.classList.remove('aiBoxSlideOut');
+            box.style.opacity = '1';
+            box.style.transform = 'translateX(0)';
+
+            typeWriter(currentText, 0, currentSession, function() {
+                if (currentSession !== typingSession) return;
+                // Auto-dismiss after 5 seconds, then show next content
+                dismissTimer = setTimeout(function() {
+                    box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
+                    setTimeout(function() {
+                        box.style.display = 'none';
+                        box.style.animation = '';
+                        isTyping = false;
+                        // Advance to next content and show automatically
+                        contentIndex = (contentIndex + 1) % aiContentQueue.length;
+                        showNextContent();
+                    }, 400);
+                }, 5000);
+            });
         }
 
         btn.addEventListener('click', function() {
-            if (panel.style.display === 'none' || panel.style.display === '') {
-                panel.style.display = 'flex';
-                typeAll();
-            } else {
-                panel.style.display = 'none';
-                output.innerHTML = '';
-                isTyping = false;
+            if (dismissTimer) {
+                clearTimeout(dismissTimer);
+                dismissTimer = null;
             }
-        });
-
-        closeBtn.addEventListener('click', function() {
-            panel.style.display = 'none';
+            box.style.display = 'none';
+            box.style.animation = '';
             output.innerHTML = '';
             isTyping = false;
+            typingSession++;
+            contentIndex = 0; // restart from first content
+            showNextContent();
         });
+
+        // Auto-start on page load
+        showNextContent();
     });
 </script>
 
