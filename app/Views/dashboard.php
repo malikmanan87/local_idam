@@ -32,6 +32,27 @@
             box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
         }
     }
+    @keyframes aiBtnBounce {
+        0% { transform: translateY(0) scale(1); }
+        25% { transform: translateY(-8px) scale(1.1); }
+        50% { transform: translateY(0) scale(1); }
+        75% { transform: translateY(-4px) scale(1.05); }
+        100% { transform: translateY(0) scale(1); }
+    }
+    .ai-agent-avatar {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+        border-radius: 4px;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+    }
+    .ai-agent-avatar-sm {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+        border-radius: 3px;
+        margin-right: 6px;
+    }
 </style>
 
 <div id="layoutSidenav_content">
@@ -518,7 +539,7 @@
 <!-- iDAM AI Assistant — animated floating button (sudut kanan bawah) -->
 <div id="aiAgentContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 1060;">
     <button type="button" id="aiAgentBtn" class="btn btn-primary rounded-circle shadow-lg border-0 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; animation: aiPulse 2s infinite; font-size: 1.4rem;" title="iDAM Assistant">
-        <i class="fa-solid fa-robot text-white"></i>
+        <img src="<?= base_url('assets/img/ai-agent.png') ?>" class="ai-agent-avatar" alt="AI Agent">
     </button>
 </div>
 
@@ -582,7 +603,7 @@
 </style>
 
 <div id="aiBoxPanel">
-    <h6><i class="fa-solid fa-robot"></i> iDAM Assistant</h6>
+    <h6><img src="<?= base_url('assets/img/ai-agent.png') ?>" class="ai-agent-avatar-sm" alt="AI Agent"> iDAM Assistant</h6>
     <p id="aiBoxText"></p>
     <span class="ai-typing-cursor"></span>
 </div>
@@ -626,14 +647,17 @@
             output.innerHTML = '';
             box.style.display = 'block';
             box.classList.remove('aiBoxSlideOut');
+            box.style.animation = 'aiBoxSlideIn 0.35s ease-out';
             box.style.opacity = '1';
             box.style.transform = 'translateX(0)';
+            btn.classList.add('aiBtnBounce');
 
             typeWriter(currentText, 0, currentSession, function() {
                 if (currentSession !== typingSession) return;
                 // Auto-dismiss after 5 seconds, then show next content
                 dismissTimer = setTimeout(function() {
                     box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
+                    btn.classList.remove('aiBtnBounce');
                     setTimeout(function() {
                         box.style.display = 'none';
                         box.style.animation = '';
@@ -653,6 +677,7 @@
             }
             box.style.display = 'none';
             box.style.animation = '';
+            btn.classList.remove('aiBtnBounce');
             output.innerHTML = '';
             isTyping = false;
             typingSession++;
