@@ -197,6 +197,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-72** | Buang Kursor Berkelip di Hujung Kandungan AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `a569e43` |
 | **RBM-74** | Item *Total Specimens* AI Assistant Dikemaskini kepada *This Year* (Tahun Semasa) | `DashboardController.php`, `dashboard.php` | **SELESAI** | `89ffdb3` |
 | **RBM-76** | Pembetulan *Specimen Registered Today* Sentiasa 0 dalam AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `e79b3d7` |
+| **RBM-78** | Ringkaskan Ayat AI Assistant, Tebalkan Nilai & Buang Item *Canceled Today* | `DashboardController.php`, `dashboard.php` | **SELESAI** | `8684eff` |
 
 ---
 
@@ -842,6 +843,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar `$dailyRegistrationsDisplay[date("d M")]` kepada `$dailyRegistrations[date("d M")]` dalam `aiContentQueue`.
 * **Catatan**: Entri **backdated** masih tidak dikira kerana `created_at` menyimpan tarikh simpanan (rujuk RBM-21); pembetulan penuh memerlukan kolum `registered_at`.
 * **Commit**: `e79b3d7`
+
+---
+
+### RBM-78: Ringkaskan Ayat AI Assistant, Tebalkan Nilai & Buang Item *Canceled Today*
+* **Tujuan**: Memudahkan paparan kandungan AI Assistant — label + nilai sahaja (tanpa ulang ayat), nilai ditebalkan, dan membuang item *Specimen Canceled Today*.
+* **Tindakan**:
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * `aiContentQueue` diringkaskan kepada format `label:\nnilai` (contoh `📋 Specimen Registered Today:\n5`).
+    * Menambah pemprosesan selepas menaip untuk membalut angka hujung dengan `<strong>` (nilai tebal).
+    * Membuang item `❌ Specimen Canceled Today` (queue kini 3 item).
+  * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php): membuang kueri `$canceledToday` dan pembolehubah view `canceledToday` yang tidak lagi digunakan.
+* **Commit**: `8684eff`
 
 ---
 
