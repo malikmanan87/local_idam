@@ -19,6 +19,19 @@
             box-shadow: 0 0 5px rgba(255, 193, 7, 0.4);
         }
     }
+
+    /* iDAM AI Assistant — animated floating button */
+    @keyframes aiPulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.7);
+        }
+        70% {
+            box-shadow: 0 0 0 14px rgba(13, 110, 253, 0);
+        }
+        100% {
+            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
+        }
+    }
 </style>
 
 <div id="layoutSidenav_content">
@@ -501,5 +514,12 @@
         }
     });
 </script>
+
+<!-- iDAM AI Assistant — animated floating button (sudut kanan bawah) -->
+<div id="aiAgentContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 1060;">
+    <button type="button" id="aiAgentBtn" class="btn btn-primary rounded-circle shadow-lg border-0 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; animation: aiPulse 2s infinite; font-size: 1.4rem;" title="iDAM Assistant">
+        <i class="fa-solid fa-robot text-white"></i>
+    </button>
+</div>
 
 <?= $this->endSection() ?>
