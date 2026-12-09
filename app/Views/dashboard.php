@@ -46,12 +46,30 @@
     .aiBtnBounce {
         animation: aiPulse 2s infinite, aiBtnBounce 0.6s ease-out;
     }
+    .ai-agent-btn {
+        width: 64px;
+        height: 64px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        outline: none;
+    }
     .ai-agent-avatar {
-        width: 32px;
-        height: 32px;
+        width: 64px;
+        height: 64px;
         object-fit: contain;
-        border-radius: 4px;
-        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        border-radius: 50%;
+        filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+        transition: transform 0.2s ease;
+    }
+    .ai-agent-btn:hover .ai-agent-avatar,
+    .ai-agent-btn:focus .ai-agent-avatar {
+        transform: scale(1.08);
     }
     .ai-agent-avatar-sm {
         width: 20px;
@@ -546,7 +564,7 @@
 
 <!-- iDAM AI Assistant — animated floating button (sudut kanan bawah) -->
 <div id="aiAgentContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 1060;">
-    <button type="button" id="aiAgentBtn" class="btn btn-primary rounded-circle shadow-lg border-0 d-flex align-items-center justify-content-center aiBtnPulse" style="width: 56px; height: 56px; font-size: 1.4rem;" title="iDAM Assistant" aria-label="iDAM Assistant">
+    <button type="button" id="aiAgentBtn" class="ai-agent-btn aiBtnPulse" title="iDAM Assistant" aria-label="iDAM Assistant">
         <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar" alt="AI Agent">
     </button>
 </div>
@@ -555,8 +573,8 @@
 <style>
     #aiBoxPanel {
         position: fixed;
-        bottom: 100px;
-        right: 92px;
+        bottom: 104px;
+        right: 100px;
         width: 260px;
         background: #ffffff;
         border: 1px solid #dee2e6;
