@@ -71,6 +71,29 @@
     .ai-agent-btn:focus .ai-agent-avatar {
         transform: scale(1.08);
     }
+    /* Alert badge on the avatar */
+    .ai-agent-badge {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: #dc3545;
+        color: #ffffff;
+        font-size: 0.66rem;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+        pointer-events: none;
+        animation: aiBadgePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes aiBadgePulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+    }
     .ai-agent-avatar-sm {
         width: 20px;
         height: 20px;
@@ -567,6 +590,12 @@
     <button type="button" id="aiAgentBtn" class="ai-agent-btn aiBtnPulse" title="iDAM Assistant" aria-label="iDAM Assistant">
         <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar" alt="AI Agent">
     </button>
+    <?php $aiAlertCount = (int) array_sum($readyDispose ?? []); ?>
+    <?php if ($aiAlertCount > 0): ?>
+    <span id="aiAgentBadge" class="ai-agent-badge"
+          title="<?= $aiAlertCount ?> specimen(s) ready for disposal"
+          aria-label="<?= $aiAlertCount ?> specimens ready for disposal"><?= $aiAlertCount > 99 ? '99+' : $aiAlertCount ?></span>
+    <?php endif; ?>
 </div>
 
 <!-- iDAM AI Assistant — White Box Panel (slide from left) -->
@@ -675,6 +704,8 @@
 
         let contentIndex = 0;
         let isTyping = false;
+        let typingDone = false;
+        let isHovering = false;
         let dismissTimer = null;
         let dismissInnerTimer = null;
         let typingSession = 0;
@@ -702,9 +733,38 @@
             }
         }
 
+        function dismissPanel(session) {
+            if (session !== typingSession) return;
+            if (isHovering) return; // paused while hovered; rescheduled on mouseleave
+            box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
+            btn.classList.remove('aiBtnBounce');
+            dismissInnerTimer = setTimeout(function() {
+                dismissInnerTimer = null;
+                if (session !== typingSession) return;
+                box.style.display = 'none';
+                box.style.animation = '';
+                isTyping = false;
+                typingDone = false;
+                // Advance to next content and show automatically
+                contentIndex = (contentIndex + 1) % aiContentQueue.length;
+                showNextContent();
+            }, 400);
+        }
+
+        function scheduleDismiss(session) {
+            if (session !== typingSession) return;
+            if (!typingDone || isHovering || dismissTimer) return;
+            if (box.style.display === 'none') return;
+            dismissTimer = setTimeout(function() {
+                dismissTimer = null;
+                dismissPanel(session);
+            }, 5000);
+        }
+
         function showNextContent() {
             if (isTyping) return;
             isTyping = true;
+            typingDone = false;
             clearDismissTimers();
             typingSession++;
             const currentSession = typingSession;
@@ -725,23 +785,8 @@
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;');
                 output.innerHTML = plain.replace(/(\d[\d,]*)(\s*)$/, '<strong>$1</strong>');
-                // Auto-dismiss after 5 seconds, then show next content
-                dismissTimer = setTimeout(function() {
-                    dismissTimer = null;
-                    if (currentSession !== typingSession) return;
-                    box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
-                    btn.classList.remove('aiBtnBounce');
-                    dismissInnerTimer = setTimeout(function() {
-                        dismissInnerTimer = null;
-                        if (currentSession !== typingSession) return;
-                        box.style.display = 'none';
-                        box.style.animation = '';
-                        isTyping = false;
-                        // Advance to next content and show automatically
-                        contentIndex = (contentIndex + 1) % aiContentQueue.length;
-                        showNextContent();
-                    }, 400);
-                }, 5000);
+                typingDone = true;
+                scheduleDismiss(currentSession);
             });
         }
 
@@ -752,9 +797,23 @@
             btn.classList.remove('aiBtnBounce');
             output.innerHTML = '';
             isTyping = false;
+            typingDone = false;
             typingSession++;
             contentIndex = 0; // restart from first content
             showNextContent();
+        });
+
+        // Pause the content rotation while the user hovers over the panel
+        box.addEventListener('mouseenter', function() {
+            isHovering = true;
+            if (dismissTimer) {
+                clearTimeout(dismissTimer);
+                dismissTimer = null;
+            }
+        });
+        box.addEventListener('mouseleave', function() {
+            isHovering = false;
+            scheduleDismiss(typingSession);
         });
 
         // Auto-start on page load
