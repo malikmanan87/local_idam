@@ -57,6 +57,13 @@ class DashboardController extends BaseController
         // Total count
         $totalSpecimens = array_sum($durationMap);
 
+        // Total specimens registered this year
+        $totalThisYearQuery = $specimenModel
+            ->select('COUNT(*) as total')
+            ->where('YEAR(created_at)', date('Y'));
+        $applyUnitFilter($totalThisYearQuery, 'specimens.units_id');
+        $totalSpecimensThisYear = (int) $totalThisYearQuery->first()['total'];
+
         // Specimens by status
         $statusQuery = $specimenModel
             ->select('status, COUNT(*) as total')
@@ -174,6 +181,7 @@ class DashboardController extends BaseController
         return view('/dashboard', [
             'countsByDuration'   => $durationMap,
             'totalSpecimens'     => $totalSpecimens,
+            'totalSpecimensThisYear' => $totalSpecimensThisYear,
             'countsByStatus'     => $countsByStatus,
             'countsByStorage'    => $countsByStorage,
             'dailyRegistrations' => $dailyRegistrationsDisplay,

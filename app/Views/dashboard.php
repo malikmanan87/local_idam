@@ -670,7 +670,7 @@
             '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrationsDisplay[date("d M")] ?? 0) ?> specimen(s) registered today.',
             '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?> specimen(s) disposed today.',
             '❌ Specimen Canceled Today:\n<?= (int)($canceledToday ?? 0) ?> specimen(s) canceled today.',
-            '🧪 Total Specimens:\n<?= (int)($totalSpecimens ?? 0) ?> specimen(s) in total.'
+            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?> specimen(s).'
         ];
 
         let contentIndex = 0;
