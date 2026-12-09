@@ -195,6 +195,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-68** | Butang AI Agent Papar Avatar PNG Terus Tanpa Bulatan Biru | `app/Views/dashboard.php` | **SELESAI** | `3192e3a` |
 | **RBM-70** | Gaya Paparan *Chat Bubble* untuk Panel AI Assistant (Ekor Bubble & Status *Online*) | `app/Views/dashboard.php` | **SELESAI** | `ea8014c` |
 | **RBM-72** | Buang Kursor Berkelip di Hujung Kandungan AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `a569e43` |
+| **RBM-74** | Item *Total Specimens* AI Assistant Dikemaskini kepada *This Year* (Tahun Semasa) | `DashboardController.php`, `dashboard.php` | **SELESAI** | `89ffdb3` |
 
 ---
 
@@ -821,6 +822,15 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan**:
   * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): membuang elemen `<span class="ai-typing-cursor">`, CSS `.ai-typing-cursor`, dan `@keyframes aiCursorBlink`.
 * **Commit**: `a569e43`
+
+---
+
+### RBM-74: Item *Total Specimens* AI Assistant Dikemaskini kepada *This Year* (Tahun Semasa)
+* **Tujuan**: Memaparkan jumlah specimen yang didaftarkan pada **tahun semasa** (dengan label tahun) dalam AI Assistant, menggantikan jumlah keseluruhan semua tahun.
+* **Tindakan**:
+  * Mengemaskini [DashboardController.php](file:///c:/xampp/htdocs/idam/app/Controllers/DashboardController.php): menambah kueri `$totalSpecimensThisYear` (`COUNT(*)` dengan `YEAR(created_at) = date('Y')`, ditapis mengikut unit) dan menghantar ke *view*.
+  * Mengemaskini [dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): item ke-4 `aiContentQueue` ditukar kepada "🧪 Total Specimens This Year (<?= date("Y") ?>)" menggunakan `$totalSpecimensThisYear`.
+* **Commit**: `89ffdb3`
 
 ---
 
