@@ -595,8 +595,8 @@
 
         const aiContentQueue = [
             '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrationsDisplay[date("d M")] ?? 0) ?> specimen(s) registered today.',
-            '🗑️ Specimen Disposed:\n<?= (int)($countsByStatus['Disposed'] ?? 0) ?> specimen(s) disposed.',
-            '❌ Specimen Canceled:\n<?= (int)($countsByStatus['Cancelled'] ?? 0) ?> specimen(s) canceled.',
+            '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?> specimen(s) disposed today.',
+            '❌ Specimen Canceled Today:\n<?= (int)($canceledToday ?? 0) ?> specimen(s) canceled today.',
             '🧪 Total Specimens:\n<?= (int)($totalSpecimens ?? 0) ?> specimen(s) in total.'
         ];
 
