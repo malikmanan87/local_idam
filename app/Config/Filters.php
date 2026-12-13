@@ -75,7 +75,11 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            // 'csrf',
+            // RBM-88: CSRF protection aktif untuk semua permintaan POST.
+            // Dikecualikan HANYA handshake login luaran (forms/session/set)
+            // supaya integrasi SSO iStaff tidak terkunci. Semua laluan POST
+            // lain (simpan, pelupusan, admin, maintenance, role, dsb.) dilindungi.
+            'csrf' => ['except' => ['forms/session/set']],
             // 'invalidchars',
         ],
         'after' => [
