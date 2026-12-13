@@ -1,9 +1,11 @@
 <?php
 // Database Initialization Script for iDam HoSZA
-$host = "localhost";
-$user = "root";
-$pass = "";
-$dbName = "idam_db";
+// DB credentials dibaca daripada environment variables (jangan hardcode dalam kod).
+// Tetapkan di server melalui .htaccess, php-fpm pool, atau environment sistem.
+$host = getenv('DB_HOST') ?: 'localhost';
+$user = getenv('DB_USERNAME') ?: 'root';
+$pass = getenv('DB_PASSWORD') ?: '';
+$dbName = getenv('DB_DATABASE') ?: 'idam_db';
 
 $mysqli = new mysqli($host, $user, $pass);
 
