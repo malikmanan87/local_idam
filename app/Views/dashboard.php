@@ -569,22 +569,25 @@
     </button>
 </div>
 
-<!-- iDAM AI Assistant — White Box Panel (slide from left) -->
+<!-- iDAM AI Assistant — FAQ Chatbot Panel (slide from left) -->
 <style>
     #aiBoxPanel {
         position: fixed;
         bottom: 104px;
         right: 100px;
-        width: 264px;
+        width: 300px;
         background: #ffffff;
         border: 1px solid #e3e6ea;
         border-radius: 16px 16px 4px 16px;
         color: #212529;
-        padding: 12px 14px 14px;
+        padding: 0;
         z-index: 1061;
         display: none;
         animation: aiBoxSlideIn 0.35s ease-out;
         box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+        flex-direction: column;
+        overflow: hidden;
+        max-height: 420px;
     }
     /* Ekor bubble menghala ke avatar */
     #aiBoxPanel::after {
@@ -608,18 +611,16 @@
         from { opacity: 1; transform: translateX(0); }
         to { opacity: 0; transform: translateX(-20px); }
     }
-    #aiBoxPanel h6 {
-        margin: 0 0 8px 0;
-        padding-bottom: 8px;
-        border-bottom: 1px solid #f0f2f5;
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: #343a40;
+    /* Header panel */
+    #aiBoxHeader {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #f0f2f5;
+        background: #f8f9fa;
     }
-    #aiBoxPanel h6 .ai-status {
+    #aiBoxHeader .ai-status {
         margin-left: auto;
         display: inline-flex;
         align-items: center;
@@ -630,7 +631,7 @@
         text-transform: uppercase;
         letter-spacing: 0.3px;
     }
-    #aiBoxPanel h6 .ai-status-dot {
+    #aiBoxHeader .ai-status-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
@@ -642,38 +643,161 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0.35; }
     }
-    #aiBoxPanel p {
-        margin: 0;
+    /* FAQ list */
+    #aiFaqList {
+        overflow-y: auto;
+        max-height: 260px;
+    }
+    .ai-faq-item {
+        padding: 10px 14px;
+        border-bottom: 1px solid #f0f2f5;
+        cursor: pointer;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        transition: background 0.15s ease;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .ai-faq-item:last-child { border-bottom: none; }
+    .ai-faq-item:hover { background: #f8f9fa; }
+    .ai-faq-item .ai-q-icon {
+        font-size: 0.85rem;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+    .ai-faq-item .ai-q-text { font-weight: 600; color: #343a40; }
+    .ai-faq-item .ai-q-hint { font-size: 0.7rem; color: #6c757d; font-weight: 400; }
+    /* Answer view */
+    #aiAnswerView { display: none; flex-direction: column; height: 100%; }
+    #aiBackBtn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 14px;
+        border: none;
+        background: #f8f9fa;
+        color: #495057;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        border-bottom: 1px solid #e3e6ea;
+        transition: background 0.15s ease;
+    }
+    #aiBackBtn:hover { background: #e9ecef; }
+    #aiAnswerContent {
+        padding: 14px;
         font-size: 0.84rem;
-        line-height: 1.45;
+        line-height: 1.55;
         color: #212529;
+        overflow-y: auto;
+        flex: 1;
         white-space: pre-wrap;
+    }
+    /* Empty state */
+    #aiEmptyState {
+        padding: 20px 14px;
+        text-align: center;
+        color: #6c757d;
+        font-size: 0.82rem;
     }
 </style>
 
 <div id="aiBoxPanel">
-    <h6>
+    <div id="aiBoxHeader">
         <img src="<?= base_url('assets/img/ai-agent.png') ?>" onerror="this.onerror=null;this.src='https://idam.unisza.edu.my/assets/img/ai-agent.png';" class="ai-agent-avatar-sm" alt="AI Agent">
         <span>iDAM Assistant</span>
         <span class="ai-status"><span class="ai-status-dot"></span>online</span>
-    </h6>
-    <p id="aiBoxText"></p>
+    </div>
+
+    <!-- FAQ List View -->
+    <div id="aiFaqListView">
+        <div id="aiFaqList"></div>
+        <div id="aiEmptyState" style="display:none;">Tiada soalan untuk dipaparkan.</div>
+    </div>
+
+    <!-- Answer View -->
+    <div id="aiAnswerView">
+        <button type="button" id="aiBackBtn"><i class="fa-solid fa-arrow-left me-1"></i> Kembali</button>
+        <div id="aiAnswerContent"></div>
+    </div>
 </div>
 
 <script>
     $(document).ready(function() {
         const box = document.getElementById('aiBoxPanel');
         const btn = document.getElementById('aiAgentBtn');
-        const output = document.getElementById('aiBoxText');
+        const faqList = document.getElementById('aiFaqList');
+        const answerView = document.getElementById('aiAnswerView');
+        const faqListView = document.getElementById('aiFaqListView');
+        const answerContent = document.getElementById('aiAnswerContent');
+        const backBtn = document.getElementById('aiBackBtn');
 
-        const aiContentQueue = [
-            '📋 Specimen Registered Today:\n<?= (int)($dailyRegistrations[date("d M")] ?? 0) ?>',
-            '🗑️ Specimen Disposed Today:\n<?= (int)($disposedToday ?? 0) ?>',
-            '🧪 Total Specimens This Year (<?= date("Y") ?>):\n<?= (int)($totalSpecimensThisYear ?? 0) ?>',
-            '💡 Do you know you can update profile picture, wallpaper and refresh session at profile icon? try it!'
+        // Fase 1: FAQ statis — tiada backend AI, tiada data keluar sistem
+        const aiFaqs = [
+            {
+                q: 'Cara buat pelupusan specimen?',
+                hint: 'Jadual pelupusan',
+                a: 'Pergi ke <b>Disposal Management</b> di sidebar. Pilih specimen yang matang, klik <b>Dispose Selected</b> atau <b>Dispose All Queue</b>. Specimen akan dipindahkan ke status DISPOSED.'
+            },
+            {
+                q: 'Cara muat naik gambar profil (avatar)?',
+                hint: 'Profil pengguna',
+                a: 'Klik ikon profil di sidebar → <b>Upload Avatar</b>. Pilih fail imej (JPG/PNG/WEBP, maksimum 2MB) dan simpan.'
+            },
+            {
+                q: 'Cara tukar latar belakang (wallpaper)?',
+                hint: 'Profil pengguna',
+                a: 'Di panel profil, pilih salah satu dari 12 preset wallpaper atau gunakan video asal. Klik <b>Simpan</b> untuk apply.'
+            },
+            {
+                q: 'Mana saya dapat lihat specimen yang tamat simpanan?',
+                hint: 'Dashboard / Disposal',
+                a: 'Dashboard menunjukkan <b>Ready to Dispose</b> di carta pertama. Atau pergi ke <b>Disposal Management</b> untuk senarai penuh specimen yang matang.'
+            },
+            {
+                q: 'Apa maksud status specimen?',
+                hint: 'Status lifecycle',
+                a: '<b>Active</b> = sedang disimpan. <b>Disposed</b> = sudah dilupuskan. <b>Cancelled</b> = dibatalkan sebelum pelupusan.'
+            },
+            {
+                q: 'Saya lupa kata laluan i-DAM, apa yang perlu buat?',
+                hint: 'Akses iStaff',
+                a: 'i-DAM menggunakan login SSO iStaff. Sila log masuk melalui iStaff dan klik ikon i-DAM. Tiada kata laluan terasing untuk i-DAM.'
+            },
+            {
+                q: 'Cara daftar akaun pengguna baharu?',
+                hint: 'New User',
+                a: 'Pergi ke <b>New User</b> di sidebar dan isi borang pendaftaran. Admin akanulus permintaan anda.'
+            },
+            {
+                q: 'Specimen saya ada di unit mana?',
+                hint: 'Unit workspace',
+                a: 'Unit anda ditetapkan oleh admin semasa login. Lihat di panel profil bawah halaman login, atau tanya admin unit anda.'
+            },
+            {
+                q: 'Berapa specimen yang daftar hari ini?',
+                hint: 'Statistik',
+                a: '<b><?= (int)($dailyRegistrations[date("d M")] ?? 0) ?></b> specimen telah didaftarkan hari ini.'
+            },
+            {
+                q: 'Berapa specimen yang dilupuskan hari ini?',
+                hint: 'Statistik',
+                a: '<b><?= (int)($disposedToday ?? 0) ?></b> specimen telah dilupuskan hari ini.'
+            },
+            {
+                q: 'Jumlah specimen tahun ini?',
+                hint: 'Statistik',
+                a: '<b><?= (int)($totalSpecimensThisYear ?? 0) ?></b> specimen telah direkodkan tahun ini.'
+            },
+            {
+                q: 'Saya perlu bantuan lebih lanjut, mana saya dapat hubungi?',
+                hint: 'Sokongan',
+                a: 'Sila hubungi administrator unit anda atau unit ICT UniSZA untuk sokongan teknikal i-DAM.'
+            }
         ];
 
-        // Time-based greeting shown first, e.g. "Good morning, malik 👋"
+        // Time-based greeting
         function getTimeGreeting() {
             const hour = new Date().getHours();
             if (hour >= 5 && hour < 12) return 'Good morning';
@@ -683,124 +807,154 @@
         }
 
         const aiUserName = <?= json_encode(strtolower(session('username') ?: explode('@', session('email') ?? 'User')[0])) ?>;
-        aiContentQueue.unshift(getTimeGreeting() + ', ' + aiUserName + ' 👋');
 
-        let contentIndex = 0;
+        let typingSession = 0;
         let isTyping = false;
-        let typingDone = false;
         let isHovering = false;
         let dismissTimer = null;
-        let dismissInnerTimer = null;
-        let typingSession = 0;
+        let currentFaqIndex = null;
 
-        function clearDismissTimers() {
-            if (dismissTimer) {
-                clearTimeout(dismissTimer);
-                dismissTimer = null;
-            }
-            if (dismissInnerTimer) {
-                clearTimeout(dismissInnerTimer);
-                dismissInnerTimer = null;
-            }
+        function renderFaqList() {
+            faqList.innerHTML = '';
+            aiFaqs.forEach((faq, index) => {
+                const item = document.createElement('div');
+                item.className = 'ai-faq-item';
+                item.innerHTML = `
+                    <span class="ai-q-icon">❓</span>
+                    <div>
+                        <div class="ai-q-text">${faq.q}</div>
+                        <div class="ai-q-hint">${faq.hint}</div>
+                    </div>
+                `;
+                item.addEventListener('click', () => showAnswer(index));
+                faqList.appendChild(item);
+            });
         }
 
         function typeWriter(text, index, sessionId, callback) {
             if (sessionId !== typingSession) return;
             if (index < text.length) {
-                output.innerHTML += text.charAt(index);
+                answerContent.innerHTML += text.charAt(index);
                 setTimeout(function() {
                     typeWriter(text, index + 1, sessionId, callback);
-                }, 35);
+                }, 30);
             } else if (callback) {
                 callback();
             }
         }
 
-        function dismissPanel(session) {
-            if (session !== typingSession) return;
-            if (isHovering) return; // paused while hovered; rescheduled on mouseleave
-            box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
-            btn.classList.remove('aiBtnBounce');
-            dismissInnerTimer = setTimeout(function() {
-                dismissInnerTimer = null;
-                if (session !== typingSession) return;
-                box.style.display = 'none';
-                box.style.animation = '';
-                isTyping = false;
-                typingDone = false;
-                // Advance to next content and show automatically
-                contentIndex = (contentIndex + 1) % aiContentQueue.length;
-                showNextContent();
-            }, 400);
-        }
-
-        function scheduleDismiss(session) {
-            if (session !== typingSession) return;
-            if (!typingDone || isHovering || dismissTimer) return;
-            if (box.style.display === 'none') return;
-            dismissTimer = setTimeout(function() {
-                dismissTimer = null;
-                dismissPanel(session);
-            }, 5000);
-        }
-
-        function showNextContent() {
-            if (isTyping) return;
-            isTyping = true;
-            typingDone = false;
-            clearDismissTimers();
+        function showAnswer(faqIndex) {
             typingSession++;
-            const currentSession = typingSession;
-            const currentText = aiContentQueue[contentIndex];
-            output.innerHTML = '';
+            const sessionId = typingSession;
+            currentFaqIndex = faqIndex;
+            const faq = aiFaqs[faqIndex];
+
+            // Switch to answer view
+            faqListView.style.display = 'none';
+            answerView.style.display = 'flex';
+            answerContent.innerHTML = '';
             box.style.display = 'block';
-            box.classList.remove('aiBoxSlideOut');
             box.style.animation = 'aiBoxSlideIn 0.35s ease-out';
-            box.style.opacity = '1';
-            box.style.transform = 'translateX(0)';
             btn.classList.add('aiBtnBounce');
 
-            typeWriter(currentText, 0, currentSession, function() {
-                if (currentSession !== typingSession) return;
-                // Bold the numeric value at the end of the content
-                const plain = output.textContent
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-                output.innerHTML = plain.replace(/(\d[\d,]*)(\s*)$/, '<strong>$1</strong>');
-                typingDone = true;
-                scheduleDismiss(currentSession);
+            // Auto-scroll answer to top
+            answerContent.scrollTop = 0;
+
+            typeWriter(faq.a, 0, sessionId, function() {
+                if (sessionId !== typingSession) return;
+                scheduleDismiss();
             });
         }
 
-        btn.addEventListener('click', function() {
-            clearDismissTimers();
-            box.style.display = 'none';
-            box.style.animation = '';
-            btn.classList.remove('aiBtnBounce');
-            output.innerHTML = '';
-            isTyping = false;
-            typingDone = false;
+        function showFaqList() {
             typingSession++;
-            contentIndex = 0; // restart from first content
-            showNextContent();
+            currentFaqIndex = null;
+            answerView.style.display = 'none';
+            faqListView.style.display = 'block';
+            answerContent.innerHTML = '';
+            if (box.style.display === 'none') {
+                box.style.display = 'block';
+                box.style.animation = 'aiBoxSlideIn 0.35s ease-out';
+            }
+            btn.classList.add('aiBtnBounce');
+        }
+
+        function scheduleDismiss() {
+            if (!typingDone) return;
+            dismissTimer = setTimeout(function() {
+                dismissTimer = null;
+                box.style.animation = 'aiBoxSlideOut 0.4s ease-out';
+                setTimeout(function() {
+                    box.style.display = 'none';
+                    box.style.animation = '';
+                    btn.classList.remove('aiBtnBounce');
+                }, 400);
+            }, 6000);
+        }
+
+        let typingDone = false;
+
+        // Back button
+        backBtn.addEventListener('click', function() {
+            typingDone = false;
+            if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
+            showFaqList();
         });
 
-        // Pause the content rotation while the user hovers over the panel
+        // Main button click: toggle panel
+        btn.addEventListener('click', function() {
+            if (box.style.display === 'block' && !box.style.display.includes('none')) {
+                // Already open — toggle back to FAQ list
+                typingDone = false;
+                if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
+                showFaqList();
+            } else {
+                // Open or reopen
+                typingDone = false;
+                if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
+                renderFaqList();
+                showFaqList();
+            }
+        });
+
+        // Pause dismiss while hovering
         box.addEventListener('mouseenter', function() {
             isHovering = true;
-            if (dismissTimer) {
-                clearTimeout(dismissTimer);
-                dismissTimer = null;
-            }
+            if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
         });
         box.addEventListener('mouseleave', function() {
             isHovering = false;
-            scheduleDismiss(typingSession);
+            if (typingDone) scheduleDismiss();
         });
 
         // Auto-start on page load
+        renderFaqList();
         showNextContent();
+
+        function showNextContent() {
+            // Show greeting first then FAQ list
+            typingSession++;
+            const sessionId = typingSession;
+            const greeting = getTimeGreeting() + ', ' + aiUserName + ' 👋';
+            answerContent.innerHTML = '';
+            answerView.style.display = 'flex';
+            faqListView.style.display = 'none';
+            box.style.display = 'block';
+            box.style.animation = 'aiBoxSlideIn 0.35s ease-out';
+            box.style.transform = 'translateX(0)';
+            btn.classList.add('aiBtnBounce');
+
+            typeWriter(greeting, 0, sessionId, function() {
+                if (sessionId !== typingSession) return;
+                typingDone = true;
+                // After short pause, switch to FAQ list
+                setTimeout(function() {
+                    if (sessionId !== typingSession) return;
+                    showFaqList();
+                }, 1500);
+                scheduleDismiss();
+            });
+        }
     });
 </script>
 
