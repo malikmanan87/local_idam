@@ -834,11 +834,14 @@
         function typeWriter(text, index, sessionId, callback) {
             if (sessionId !== typingSession) return;
             if (index < text.length) {
-                answerContent.innerHTML += text.charAt(index);
+                // Gunakan textContent semasa menaip supaya tag HTML (<b>, <i>) tidak pecah
+                answerContent.textContent += text.charAt(index);
                 setTimeout(function() {
                     typeWriter(text, index + 1, sessionId, callback);
                 }, 30);
             } else if (callback) {
+                // Setelah menaip selesai, tukar kepada innerHTML supaya tag HTML ditafsirkan betul
+                answerContent.innerHTML = answerContent.textContent;
                 callback();
             }
         }
