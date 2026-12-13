@@ -69,9 +69,12 @@ class Security extends BaseConfig
      * CSRF Regenerate
      * --------------------------------------------------------------------------
      *
-     * Regenerate CSRF Token on every submission.
+     * RBM-88: Dimatikan (false) supaya token kekal stabil merentas banyak
+     * panggilan AJAX/DataTables (draw, pagination, sort) dalam satu sesi.
+     * Jika true, token bertukar selepas setiap POST dan permintaan AJAX
+     * seterusnya akan gagal 403 kerana masih menghantar token lama.
      */
-    public bool $regenerate = true;
+    public bool $regenerate = false;
 
     /**
      * --------------------------------------------------------------------------
