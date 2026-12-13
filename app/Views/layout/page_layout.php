@@ -689,7 +689,9 @@ $wallpaperCatalog = [
         });
 
         $(document).on('click', '#btnRefreshSession', function() {
-            $.getJSON("<?= base_url('profile/refreshSession') ?>", function(res) {
+            let data = {};
+            data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+            $.post("<?= base_url('profile/refreshSession') ?>", data, function(res) {
                 if (res && res.success) {
                     Swal.fire({
                         icon: 'success',
