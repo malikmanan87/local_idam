@@ -793,7 +793,7 @@
             {
                 q: 'I need further help, who can I contact?',
                 hint: 'Support',
-                a: 'Please contact your unit administrator or UniSZA ICT Unit for technical support on i-DAM.'
+                a: 'Please contact your unit administrator or HosZA System Unit for technical support on i-DAM.'
             }
         ];
 
