@@ -1067,8 +1067,8 @@ class SpecimenController extends BaseController
     // -----------------------------
     public function requestDisposeAll()
     {
-        $days   = (int) ($this->request->getGet('days') ?? 7);
-        $reason = trim($this->request->getGet('reason') ?? '');
+        $days   = (int) ($this->request->getPost('days') ?? 7);
+        $reason = trim($this->request->getPost('reason') ?? '');
 
         if ($reason === '') {
             return redirect()->back()->with('error', 'Disposal reason is required.');
