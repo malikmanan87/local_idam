@@ -21,7 +21,7 @@ class SessionController extends BaseController
             $clientIp = $this->request->getIPAddress();
             log_message('warning', '[SSO] Referer tidak sah: IP=' . $clientIp . ' Referer=' . $referer);
             return redirect()->to(base_url('forms/session'))
-                ->with('error', 'Akses ditolak: Sumber SSO tidak dikenal pasti.');
+                ->with('error', 'Sila log masuk melalui iStaff.');
         }
 
         $rawInput = trim($this->request->getVar('idpengguna') ?? '');
