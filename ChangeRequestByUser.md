@@ -202,6 +202,14 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-82** | Tambah Seruan "Try It!" pada Tip Ikon Profil AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `5193778` |
 | **RBM-84** | AI Assistant: Jeda Putaran Semasa Hover & Lencana Amaran *Ready for Disposal* | `app/Views/dashboard.php` | **SELESAI** | `9298f56` |
 | **RBM-86** | AI Assistant: Buang Lencana Amaran & Tambah Sapaan Ikut Masa (Good Morning/Afternoon/Evening/Night) | `app/Views/dashboard.php` | **SELESAI** | `b898dcb` |
+| **RBM-88** | Aktifkan filter CSRF global + token AJAX/DataTables + `regenerate=false` | `app/Config/Filters.php`, `app/Config/Security.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `4664202`, `0b429bf`, `cbf3dce`, `2d3b55c` |
+| **RBM-90** | Semak header Referer pada SSO login (`forms/session/set`) | `app/Controllers/SessionController.php` | **SELESAI** | `2ae5fe4` |
+| **RBM-91** | Ubah mesej error SSO kepada "Sila log masuk melalui iStaff" | `app/Controllers/SessionController.php` | **SELESAI** | `43521d9` |
+| **RBM-92** | Tukar 7 laluan GET ubah-data kepada POST + token CSRF | `app/Config/Routes.php`, `app/Controllers/SpecimenController.php`, `app/Views/tables/role.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `f67de7f`, `f99f206`, `2040b0e`, `e46d1ce`, `c1e49ae` |
+| **RBM-93** | create_db.php baca DB credentials daripada environment variables | `create_db.php` | **SELESAI** | `56f9797` |
+| **RBM-94** | Buat migration pertama `create_schema` (snapshot skema asal) | `app/Database/Migrations/2026-12-13-000001_create_schema.php` | **SELESAI** | `eeaebd8` |
+| **RBM-95** | Aktifkan secureheaders filter untuk perlindungan header keselamatan | `app/Config/Filters.php` | **SELESAI** | `708f9ed` |
+| **RBM-96** | Fase 1 AI: FAQ Chatbot Statis pada Dashboard | `app/Views/dashboard.php` | **SELESAI** | `4579e65` |
 
 ---
 
@@ -897,6 +905,105 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Nama pengguna diambil daripada `session('username')` (fallback kepada bahagian sebelum `@` pada `session('email')`) dan dihuruf kecilkan (`strtolower`) selaras paparan RBM-57.
 * **Catatan**: Fungsi *hover pause* (RBM-84) dikekalkan. Sapaan dikira pada masa halaman dimuatkan (bukan dimuat semula).
 * **Commit**: `b898dcb`
+
+---
+
+### RBM-88: Aktifkan filter CSRF global + token AJAX/DataTables + `regenerate=false`
+* **Tujuan**: Mengukuhkan keselamatan sistem dengan mengaktifkan perlindungan Cross-Site Request Forgery (CSRF) untuk semua permintaan POST, dan memastikan token CSRF stabil merentas panggilan AJAX/DataTables berulang.
+* **Latar Belakang**: Sebelum ini, filter CSRF dalam `app/Config/Filters.php` berada dalam keadaan dikomen. Kebanyakan panggilan AJAX/DataTables (`allSpecimensAjax`, `disposalAuditAjax`, `cancelledAuditAjax`, `audit-trail/ajax`, `exportAuditAjax`, dsb.) tidak menghantar token CSRF, yang akan menyebabkan 403 Forbidden sekiranya CSRF diaktifkan secara buta.
+* **Tindakan**:
+  * Mengemaskini [app/Config/Filters.php](file:///c:/xampp/htdocs/idam/app/Config/Filters.php): mengaktifkan `'csrf'` dalam `$globals['before']`, dikecualikan hanya `forms/session/set` (handshake SSO iStaff luaran).
+  * Mengemaskini [app/Config/Security.php](file:///c:/xampp/htdocs/idam/app/Config/Security.php): menetapkan `public bool $regenerate = false` untuk elak token bertukar selepas setiap POST (mencegah 403 berselang-seli pada DataTables).
+  * Mengemaskini [app/Views/layout/page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php): menambah `<meta name="csrf-token">` dan `jQuery.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } })` supaya semua AJAX/DataTables mendapat token secara automatik.
+  * Mengemaskini [app/Views/forms/specimen_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/specimen_registration.php): menambah `<?= csrf_field() ?>` pada borang legacy.
+* **Kesan**: Semua permintaan POST (simpan, pelupusan, admin, maintenance, role, dsb.) kini dilindungi CSRF. i-DAM buka dalam tab baharu (bukan iframe), maka tiada konflik dengan secureheaders yang akan ditambah di RBM-95.
+* **Commit**: `4664202`, `0b429bf`, `cbf3dce`, `2d3b55c`
+
+---
+
+### RBM-90: Semak header Referer pada SSO login (`forms/session/set`)
+* **Tujuan**: Memastikan permintaan login SSO (`idpengguna`) hanya boleh datang daripada iStaff (`istaff.unisza.edu.my`), bukan daripada sebarang laman atau bot.
+* **Latar Belakang**: Endpoint `forms/session/set` dikecualikan daripada CSRF untuk integrasi SSO iStaff. Tanpa semakan sumber, sebarang orang yang tahu `idpengguna` (emel) boleh POST terus dan log masuk sebagai pengguna lain.
+* **Tindakan**:
+  * Mengemaskini [app/Controllers/SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php): menambah semakan `$this->request->getServer('HTTP_REFERER')`; jika kosong atau tidak mengandungi `istaff.unisza.edu.my`, permintaan ditolak.
+* **Kesan**: Hanya iStaff yang boleh hantar `idpengguna` ke i-DAM. Pelbagai PC dengan IP berbeza masih boleh akses (tiada IP whitelist yang memblokir pelanggan).
+* **Commit**: `2ae5fe4`
+
+---
+
+### RBM-91: Ubah mesej error SSO kepada "Sila log masuk melalui iStaff"
+* **Tujuan**: Memberikan mesej error yang lebih jelas dan mesra apabila seseorang cuba log masuk langsung ke i-DAM tanpa melalui iStaff.
+* **Tindakan**:
+  * Mengemaskini [app/Controllers/SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php): menukar mesej error daripada `'Akses ditolak: Sumber SSO tidak dikenal pasti.'` kepada `'Sila log masuk melalui iStaff.'`
+* **Commit**: `43521d9`
+
+---
+
+### RBM-92: Tukar 7 laluan GET ubah-data kepada POST + token CSRF
+* **Tujuan**: Melindungi laluan yang mengubah data dari serangan CSRF melalui GET, kerana filter CSRF CI4 hanya memeriksa POST/PUT/DELETE, bukan GET.
+* **Laluan yang ditukar**:
+  * `GET role/approve/(:num)` → `POST role/approve/(:num)`
+  * `GET role/restore/(:num)` → `POST role/restore/(:num)`
+  * `GET role/changeRole/(:num)/(:num)` → `POST role/changeRole/(:num)/(:num)`
+  * `GET role/changeStatus/(:num)/(:num)` → `POST role/changeStatus/(:num)/(:num)`
+  * `GET role/changeUnit/(:num)/(:num)` → `POST role/changeUnit/(:num)/(:num)`
+  * `GET profile/refreshSession` → `POST profile/refreshSession`
+  * `GET specimen/requestDisposeAll` → `POST specimen/requestDisposeAll`
+* **Tindakan**:
+  * Mengemaskini [app/Config/Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): tukar semua 7 laluan daripada `get` kepada `post`.
+  * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php): `requestDisposeAll()` baca parameter daripada `getPost` bukan `getGet`.
+  * Mengemaskini [app/Views/tables/role.php](file:///c:/xampp/htdocs/idam/app/Views/tables/role.php): tukar 4 pemanggilan `$.get` kepada `$.post` dengan token CSRF (`approve`, `restore`, `changeRole`, `changeStatus`).
+  * Mengemaskini [app/Views/layout/page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php): tukar `refreshSession` daripada `$.getJSON` kepada `$.post` dengan token CSRF.
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): tukar `requestDisposeAll` daripada GET link kepada POST form dengan `<?= csrf_field() ?>`.
+* **Commit**: `f67de7f`, `f99f206`, `2040b0e`, `e46d1ce`, `c1e49ae`
+
+---
+
+### RBM-93: create_db.php baca DB credentials daripada environment variables (tiada hardcode)
+* **Tujuan**: Menghapuskan kod cakera keras (`root`/`kosong`) dari skrip inisialisasi pangkalan data dan guna environment variables sebagai gantinya.
+* **Tindakan**:
+  * Mengemaskini [create_db.php](file:///c:/xampp/htdocs/idam/create_db.php): menambah pembolehubah `$host`, `$user`, `$pass`, `$dbName` yang baca daripada `getenv('DB_HOST')`, `getenv('DB_USERNAME')`, `getenv('DB_PASSWORD')`, `getenv('DB_DATABASE')` dengan fallback kepada nilai asal.
+* **Kesan**: Credentials pangkalan data tidak lagi tersimpan dalam kod sumber. Tetapkan melalui environment variables di server pelbagai.
+* **Commit**: `56f9797`
+
+---
+
+### RBM-94: Buat migration pertama `create_schema` (snapshot skema asal)
+* **Tujuan**: Mewujudkan fail migration pertama sebagai dokumen versi skema pangkalan data asal, memulakan version control skema bagi deploy dan rollback di masa hadapan.
+* **Tindakan**:
+  * Mencipta [app/Database/Migrations/2026-12-13-000001_create_schema.php](file:///c:/xampp/htdocs/idam/app/Database/Migrations/2026-12-13-000001_create_schema.php): snapshot semua 6 jadual asas (`system_settings`, `units`, `users`, `storages`, `containers`, `specimens`) dengan method `up()` dan `down()`.
+  * `app/Config/Migrations.php` sudah `$enabled = true` (tiada perubahan diperlukan).
+* **Catatan**: Migration ini hanya dokumen skema. Jangan jalankan `spark migrate` pada produksi tanpa backup pangkalan data terlebih dahulu, kerana jadual sudah wujud.
+* **Commit**: `eeaebd8`
+
+---
+
+### RBM-95: Aktifkan secureheaders filter untuk perlindungan header keselamatan
+* **Tujuan**: Menambah header keselamatan HTTP standard kepada setiap respons sistem untuk melindungi daripada clickjacking, XSS reflected, dan MIME-sniffing.
+* **Tindakan**:
+  * Mengemaskini [app/Config/Filters.php](file:///c:/xampp/htdocs/idam/app/Config/Filters.php): buang komen pada `'secureheaders'` dalam `$globals['after']`.
+* **Header yang ditambah**:
+  * `X-Frame-Options: SAMEORIGIN` — elak clickjacking.
+  * `X-XSS-Protection: 1; mode=block` — elak XSS reflected.
+  * `X-Content-Type-Options: nosniff` — elak MIME-sniffing.
+  * `Referrer-Policy: same-origin` — kurangkan leak rujukan.
+* **Catatan**: i-DAM dibuka dalam tab baharu (bukan iframe iStaff), maka `SAMEORIGIN` tidak akan memblok paparan. Jika iStaff embed i-DAM dalam iframe cross-domain di masa hadapan, header ini perlu disemak semula.
+* **Commit**: `708f9ed`
+
+---
+
+### RBM-96: Fase 1 AI: FAQ Chatbot Statis pada Dashboard
+* **Tujuan**: Meningkatkan widget AI Assistant semasa kepada chatbot soalan lazim (FAQ) statis — penambahbaikan antaramuka sahaja, tiada backend AI, tiada data keluar sistem.
+* **Latar Belakang**: AI Assistant semasa hanya paparkan statistik dalam bentuk teks berputar. Tidak terdapat mekanisme untuk pengguna bertanya soalan umum tentang sistem.
+* **Tindakan**:
+  * Mengemaskini [app/Views/dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * Menambah panel FAQ dengan 12 soalan lazim (pelupusan, avatar, wallpaper, status specimen, login SSO, pendaftaran pengguna baharu, unit, statistik, sokongan).
+    * Setiap soalan boleh diklik untuk memaparkan jawapan statis dengan efek menaip (typewriter).
+    * Terdapat butang "Kembali" untuk kembali kepada senarai soalan.
+    * Sapaan ikut masa (Good Morning/Afternoon/Evening/Night) ditampilkan terlebih dahulu sebelum senarai FAQ.
+    * Panel hilang secara automatik selepas 6 saat atau boleh ditutup manual.
+* **Kesan Keselamatan**: Tiada data yang dihantar kepada perkhidmatan AI luaran. Semua jawapan adalah teks statis dalam kod. Tidak ada risiko kebocoran data.
+* **Commit**: `4579e65`
 
 ---
 
