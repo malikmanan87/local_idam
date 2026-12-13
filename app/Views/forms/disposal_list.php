@@ -75,7 +75,7 @@
                                     $tableId    = $q['tableId'];
                                     $days       = $q['days'];
                                     $label      = $q['label'];
-                                    $requestUrl = site_url('specimen/requestDisposeAll') . "?days={$days}";
+                                    $requestUrl = site_url('specimen/requestDisposeAll');
                                 ?>
                                 <div class="tab-pane fade <?= $idx === 0 ? 'show active' : '' ?>" 
                                     id="queue<?= $days ?>-pane" 
@@ -90,13 +90,18 @@
 
                                         <div class="d-flex flex-wrap gap-2 align-items-center">
                                             <?php if (in_array($role, [1, 2, 3], true)): ?>
-                                                <a href="<?= $requestUrl ?>" class="btn btn-sm glow-button"
-                                                    data-days="<?= $days ?>"
-                                                    id="requestBtn_<?= $tableId ?>"
-                                                    data-bs-toggle="tooltip" data-bs-placement="top"
-                                                    title="Submit a disposal approval request for all mature specimens in this queue">
-                                                    Request to Dispose
-                                                </a>
+                                                <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="days" value="<?= $days ?>">
+                                                    <input type="hidden" name="reason" value="Bulk disposal request for <?= esc($label) ?> queue">
+                                                    <button type="submit" class="btn btn-sm glow-button"
+                                                        data-days="<?= $days ?>"
+                                                        id="requestBtn_<?= $tableId ?>"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Submit a disposal approval request for all mature specimens in this queue">
+                                                        Request to Dispose
+                                                    </button>
+                                                </form>
                                             <?php endif; ?>
 
                                             <?php if (in_array($role, [2, 3], true)): ?>
