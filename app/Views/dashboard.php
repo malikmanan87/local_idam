@@ -713,12 +713,12 @@
     <!-- FAQ List View -->
     <div id="aiFaqListView">
         <div id="aiFaqList"></div>
-        <div id="aiEmptyState" style="display:none;">Tiada soalan untuk dipaparkan.</div>
+        <div id="aiEmptyState" style="display:none;">No questions to display.</div>
     </div>
 
     <!-- Answer View -->
     <div id="aiAnswerView">
-        <button type="button" id="aiBackBtn"><i class="fa-solid fa-arrow-left me-1"></i> Kembali</button>
+        <button type="button" id="aiBackBtn"><i class="fa-solid fa-arrow-left me-1"></i> Back</button>
         <div id="aiAnswerContent"></div>
     </div>
 </div>
@@ -733,67 +733,67 @@
         const answerContent = document.getElementById('aiAnswerContent');
         const backBtn = document.getElementById('aiBackBtn');
 
-        // Fase 1: FAQ statis — tiada backend AI, tiada data keluar sistem
+        // Phase 1: Static FAQ — no backend AI, no data leaving the system
         const aiFaqs = [
             {
-                q: 'Cara buat pelupusan specimen?',
-                hint: 'Jadual pelupusan',
-                a: 'Pergi ke <b>Disposal Management</b> di sidebar. Pilih specimen yang matang, klik <b>Dispose Selected</b> atau <b>Dispose All Queue</b>. Specimen akan dipindahkan ke status DISPOSED.'
+                q: 'How to dispose specimens?',
+                hint: 'Disposal queue',
+                a: 'Go to <b>Disposal Management</b> in the sidebar. Select mature specimens, click <b>Dispose Selected</b> or <b>Dispose All Queue</b>. Specimens will be moved to DISPOSED status.'
             },
             {
-                q: 'Cara muat naik gambar profil (avatar)?',
-                hint: 'Profil pengguna',
-                a: 'Klik ikon profil di sidebar → <b>Upload Avatar</b>. Pilih fail imej (JPG/PNG/WEBP, maksimum 2MB) dan simpan.'
+                q: 'How to upload profile picture (avatar)?',
+                hint: 'User profile',
+                a: 'Click the profile icon in the sidebar → <b>Upload Avatar</b>. Choose an image file (JPG/PNG/WEBP, max 2MB) and save.'
             },
             {
-                q: 'Cara tukar latar belakang (wallpaper)?',
-                hint: 'Profil pengguna',
-                a: 'Di panel profil, pilih salah satu dari 12 preset wallpaper atau gunakan video asal. Klik <b>Simpan</b> untuk apply.'
+                q: 'How to change background (wallpaper)?',
+                hint: 'User profile',
+                a: 'In the profile panel, choose one of 12 preset wallpapers or use the default video. Click <b>Save</b> to apply.'
             },
             {
-                q: 'Mana saya dapat lihat specimen yang tamat simpanan?',
+                q: 'Where can I view specimens that have reached expiry?',
                 hint: 'Dashboard / Disposal',
-                a: 'Dashboard menunjukkan <b>Ready to Dispose</b> di carta pertama. Atau pergi ke <b>Disposal Management</b> untuk senarai penuh specimen yang matang.'
+                a: 'The dashboard shows <b>Ready to Dispose</b> in the first chart. Or go to <b>Disposal Management</b> for the full list of mature specimens.'
             },
             {
-                q: 'Apa maksud status specimen?',
-                hint: 'Status lifecycle',
-                a: '<b>Active</b> = sedang disimpan. <b>Disposed</b> = sudah dilupuskan. <b>Cancelled</b> = dibatalkan sebelum pelupusan.'
+                q: 'What does specimen status mean?',
+                hint: 'Lifecycle status',
+                a: '<b>Active</b> = currently stored. <b>Disposed</b> = already disposed. <b>Cancelled</b> = cancelled before disposal.'
             },
             {
-                q: 'Saya lupa kata laluan i-DAM, apa yang perlu buat?',
-                hint: 'Akses iStaff',
-                a: 'i-DAM menggunakan login SSO iStaff. Sila log masuk melalui iStaff dan klik ikon i-DAM. Tiada kata laluan terasing untuk i-DAM.'
+                q: 'I forgot my i-DAM password, what should I do?',
+                hint: 'iStaff access',
+                a: 'i-DAM uses iStaff SSO login. Please log in via iStaff and click the i-DAM icon. There is no separate password for i-DAM.'
             },
             {
-                q: 'Cara daftar akaun pengguna baharu?',
+                q: 'How to register a new user account?',
                 hint: 'New User',
-                a: 'Pergi ke <b>New User</b> di sidebar dan isi borang pendaftaran. Admin akanulus permintaan anda.'
+                a: 'Go to <b>New User</b> in the sidebar and fill in the registration form. The admin will approve your request.'
             },
             {
-                q: 'Specimen saya ada di unit mana?',
+                q: 'Which unit is my specimen in?',
                 hint: 'Unit workspace',
-                a: 'Unit anda ditetapkan oleh admin semasa login. Lihat di panel profil bawah halaman login, atau tanya admin unit anda.'
+                a: 'Your unit is assigned by admin during login. Check under the profile panel on the login page, or ask your unit admin.'
             },
             {
-                q: 'Berapa specimen yang daftar hari ini?',
-                hint: 'Statistik',
-                a: '<b><?= (int)($dailyRegistrations[date("d M")] ?? 0) ?></b> specimen telah didaftarkan hari ini.'
+                q: 'How many specimens registered today?',
+                hint: 'Statistics',
+                a: '<b><?= (int)($dailyRegistrations[date("d M")] ?? 0) ?></b> specimens have been registered today.'
             },
             {
-                q: 'Berapa specimen yang dilupuskan hari ini?',
-                hint: 'Statistik',
-                a: '<b><?= (int)($disposedToday ?? 0) ?></b> specimen telah dilupuskan hari ini.'
+                q: 'How many specimens disposed today?',
+                hint: 'Statistics',
+                a: '<b><?= (int)($disposedToday ?? 0) ?></b> specimens have been disposed today.'
             },
             {
-                q: 'Jumlah specimen tahun ini?',
-                hint: 'Statistik',
-                a: '<b><?= (int)($totalSpecimensThisYear ?? 0) ?></b> specimen telah direkodkan tahun ini.'
+                q: 'Total specimens this year?',
+                hint: 'Statistics',
+                a: '<b><?= (int)($totalSpecimensThisYear ?? 0) ?></b> specimens have been recorded this year.'
             },
             {
-                q: 'Saya perlu bantuan lebih lanjut, mana saya dapat hubungi?',
-                hint: 'Sokongan',
-                a: 'Sila hubungi administrator unit anda atau unit ICT UniSZA untuk sokongan teknikal i-DAM.'
+                q: 'I need further help, who can I contact?',
+                hint: 'Support',
+                a: 'Please contact your unit administrator or UniSZA ICT Unit for technical support on i-DAM.'
             }
         ];
 
