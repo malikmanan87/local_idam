@@ -104,6 +104,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     </div>
 
                     <form method="post" action="<?= base_url('specimen/save') ?>" id="specimenForm" class="p-3">
+                        <?= csrf_field() ?>
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Unit Workspace Selection</label>
                             <div id="unitButtons" class="btn-group d-flex flex-wrap" role="group">

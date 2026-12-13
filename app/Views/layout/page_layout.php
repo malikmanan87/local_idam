@@ -45,6 +45,7 @@ $wallpaperCatalog = [
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>iDam HoSZA</title>
+    <meta name="csrf-token" content="<?= csrf_hash() ?>">
 
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
@@ -318,6 +319,17 @@ $wallpaperCatalog = [
     </div>
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        // RBM-88: Global CSRF header for all jQuery AJAX (DataTables, $.post, $.ajax)
+        (function () {
+            if (!window.jQuery) return;
+            var meta  = document.querySelector('meta[name="csrf-token"]');
+            var token = meta ? meta.getAttribute('content') : '';
+            if (token) {
+                jQuery.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
+            }
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
