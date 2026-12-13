@@ -14,6 +14,16 @@ class SessionController extends BaseController
 
     public function set()
     {
+        // RBM-90: Semak header Referer — hanya terima SSO daripada iStaff
+        $referer = $this->request->getServer('HTTP_REFERER') ?? '';
+
+        if (empty($referer) || !str_contains($referer, 'istaff.unisza.edu.my')) {
+            $clientIp = $this->request->getIPAddress();
+            log_message('warning', '[SSO] Referer tidak sah: IP=' . $clientIp . ' Referer=' . $referer);
+            return redirect()->to(base_url('forms/session'))
+                ->with('error', 'Akses ditolak: Sumber SSO tidak dikenal pasti.');
+        }
+
         $rawInput = trim($this->request->getVar('idpengguna') ?? '');
 
         if (empty($rawInput)) {
