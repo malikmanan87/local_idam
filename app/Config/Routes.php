@@ -30,7 +30,7 @@ $routes->group('profile', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->post('uploadAvatar', 'SessionController::uploadAvatar');
     $routes->post('removeAvatar', 'SessionController::removeAvatar');
     $routes->post('setWallpaper', 'SessionController::setWallpaper');
-    $routes->get('refreshSession', 'SessionController::refreshSession');
+    $routes->post('refreshSession', 'SessionController::refreshSession');
 });
 
 /* ----------------- MAINTENANCE ----------------- */
@@ -53,12 +53,12 @@ $routes->group('', ['filter' => 'role:2,3'], function ($routes) {
     $routes->get('users', 'UserController::users');
 
     $routes->get('role', 'RoleController::index');
-    $routes->get('role/approve/(:num)', 'RoleController::approve/$1');
+    $routes->post('role/approve/(:num)', 'RoleController::approve/$1');
     $routes->post('role/reject/(:num)', 'RoleController::reject/$1');
-    $routes->get('role/restore/(:num)', 'RoleController::restore/$1');
-    $routes->get('role/changeRole/(:num)/(:num)', 'RoleController::changeRole/$1/$2');
-    $routes->get('role/changeStatus/(:num)/(:num)', 'RoleController::changeStatus/$1/$2');
-    $routes->get('role/changeUnit/(:num)/(:num)', 'RoleController::changeUnit/$1/$2');
+    $routes->post('role/restore/(:num)', 'RoleController::restore/$1');
+    $routes->post('role/changeRole/(:num)/(:num)', 'RoleController::changeRole/$1/$2');
+    $routes->post('role/changeStatus/(:num)/(:num)', 'RoleController::changeStatus/$1/$2');
+    $routes->post('role/changeUnit/(:num)/(:num)', 'RoleController::changeUnit/$1/$2');
     $routes->post('role/changeUnitMultiple', 'RoleController::changeUnitMultiple');
 });
 
@@ -85,7 +85,7 @@ $routes->group('specimen', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->post('disposeSelectedAjax', 'SpecimenController::disposeSelectedAjax');
     $routes->post('disposeAllQueueAjax', 'SpecimenController::disposeAllQueueAjax');
     $routes->post('disposalAjax', 'SpecimenController::disposalAjax');
-    $routes->get('requestDisposeAll', 'SpecimenController::requestDisposeAll');
+    $routes->post('requestDisposeAll', 'SpecimenController::requestDisposeAll');
     $routes->get('disposal/details', 'SpecimenController::getReadyToDispose');
 });
 
