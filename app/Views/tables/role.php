@@ -386,7 +386,9 @@
         // Approve
         $(document).on('click', '.approve-btn', function() {
             let id = $(this).data('id');
-            $.get(`<?= base_url('role/approve') ?>/${id}`, () => location.reload());
+            let data = {};
+            data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+            $.post(`<?= base_url('role/approve') ?>/${id}`, data, () => location.reload());
         });
 
         // Reject with Reason
@@ -411,19 +413,25 @@
         // Restore
         $(document).on('click', '.restore-btn', function() {
             let id = $(this).data('id');
-            $.get(`<?= base_url('role/restore') ?>/${id}`, () => location.reload());
+            let data = {};
+            data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+            $.post(`<?= base_url('role/restore') ?>/${id}`, data, () => location.reload());
         });
 
         // Change Role
         $(document).on('click', '.role-btn', function() {
             let id = $(this).data('id'), role = $(this).data('role');
-            $.get(`<?= base_url('role/changeRole') ?>/${id}/${role}`, () => location.reload());
+            let data = {};
+            data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+            $.post(`<?= base_url('role/changeRole') ?>/${id}/${role}`, data, () => location.reload());
         });
 
         // Change Status
         $(document).on('click', '.status-btn', function() {
             let id = $(this).data('id'), status = $(this).data('status');
-            $.get(`<?= base_url('role/changeStatus') ?>/${id}/${status}`, () => location.reload());
+            let data = {};
+            data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+            $.post(`<?= base_url('role/changeStatus') ?>/${id}/${status}`, data, () => location.reload());
         });
     });
 
