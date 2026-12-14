@@ -218,6 +218,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-98** | Tukar butang Request to Dispose kepada Request to Dispose All pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `1168d79` |
 | **RBM-99** | Tambah butang Request to Dispose Selected untuk Role 1 di disposal management | `app/Config/Routes.php`, `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `1fdb903` |
 | **RBM-100** | Butang Request to Dispose Selected juga boleh dilihat oleh Role 2 dan Role 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `1b17636` |
+| **RBM-101** | Tukar kedudukan butang Request to Dispose Selected kepada kiri Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f0bd6ca` |
 
 ---
 
@@ -1097,6 +1098,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): menukar syarat paparan butang daripada `if ($role === 1)` kepada `if (in_array($role, [1, 2, 3], true))` supaya Role 1, 2, dan 3 semua boleh melihat butang ini.
 * **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang ini menggunakan method `requestDisposeSelected()` yang sedia ada dengan perlindungan CSRF, unit scoping, dan status `Active` check.
 * **Commit**: `1b17636`
+
+---
+
+### RBM-101: Tukar kedudukan butang Request to Dispose Selected kepada kiri Request to Dispose All
+* **Tujuan**: Menukar susunan butang di menu disposal management supaya butang "Request to Dispose Selected" muncul di sebelah kiri butang "Request to Dispose All".
+* **Latar Belakang**: Sebelum ini, butang "Request to Dispose All" muncul di sebelah kiri, diikuti oleh "Request to Dispose Selected". Dengan perubahan ini, butang selektif (Request to Dispose Selected) muncul terlebih dahulu di sebelah kiri, diikuti oleh butang keseluruhan (Request to Dispose All).
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): menukar susunan butang dalam div `flex-wrap gap-2` supaya "Request to Dispose Selected" dipaparkan sebelum "Request to Dispose All".
+* **Kesan Keselamatan**: Tiada perubahan pada fungsi atau logik. Hanya perubahan susunan visual butang sahaja.
+* **Commit**: `f0bd6ca`
 
 ---
 
