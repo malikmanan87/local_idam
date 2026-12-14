@@ -224,6 +224,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-104** | Susun butang disposal berdasarkan peranan (Role 1: 3 butang, Role 2&3: 3 butang) | `app/Views/forms/disposal_list.php` | **SELESAI** | `39b6549` |
 | **RBM-105** | Role 1 butang susunan Untick All > Request to Dispose Selected > Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f9dc3ff` |
 | **RBM-106** | Kemaskini Disposal Operations Guide berdasarkan peranan dan butang baharu | `app/Views/forms/disposal_list.php` | **SELESAI** | `b4f3bf1` |
+| **RBM-107** | Tetapkan remark kepada 'Aged Sample' selepas disposeSelectedAjax | `app/Controllers/SpecimenController.php` | **SELESAI** | `b2c3f51` |
 
 ---
 
@@ -1174,6 +1175,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menambah lebar popup daripada 520px kepada 560px untuk menyertakan maklumat tambahan.
 * **Kesan Keselamatan**: Tiada perubahan pada fungsi atau kod AJAX. Hanya maklumat panduan untuk pengguna.
 * **Commit**: `b4f3bf1`
+
+---
+
+### RBM-107: Tetapkan remark kepada 'Aged Sample' selepas disposeSelectedAjax
+* **Tujuan**: Memastikan remark specimen ditetapkan kepada "Aged Sample" selepas dispose melalui `disposeSelectedAjax()`.
+* **Latar Belakang**: Selepas RBM-99 menambah `requestDisposeSelected()` yang menetapkan remark kepada "Request to Dispose Selected via user selection", method `disposeSelectedAjax()` asal tidak menimpa bidang `remark`. Akibatnya, specimen yang direquest kemudian dispose akan mempunyai remark yang salah.
+* **Tindakan**:
+  * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php):
+    * Dalam method `disposeSelectedAjax()`, tambah `'remark' => 'Aged Sample'` dalam array `update()` selepas dispose specimen.
+* **Kesan Keselamatan**: Specimen yang dispose melalui `disposeSelectedAjax()` akan mempunyai remark "Aged Sample" yang konsisten, sama seperti `requestDisposeAll()` dan `disposeAllQueueAjax()`.
+* **Commit**: `b2c3f51`
 
 ---
 
