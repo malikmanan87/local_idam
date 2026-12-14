@@ -1143,6 +1143,85 @@ class SpecimenController extends BaseController
     }
 
     /**
+     * REQUEST DISPOSAL FOR SELECTED SPECIMENS (Role 1)
+     * Set request_to_dispose_at & by for selected specimen codes only.
+     * Does NOT change status to Disposed — only marks request timestamp.
+     */
+    public function requestDisposeSelected()
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Direct script access validation failed.']);
+        }
+
+        $specimenCodes = $this->request->getPost('specimen_codes');
+
+        if (empty($specimenCodes) || !is_array($specimenCodes)) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Tiada specimen yang dipilih untuk permintaan pelupusan.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        }
+
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $currentUserId = session()->get('user_email') ?? session()->get('email');
+            $currentDateTime = date('Y-m-d H:i:s');
+            $reason = 'Request to Dispose Selected via user selection';
+
+            foreach ($specimenCodes as $code) {
+                $db->table('specimens')
+                    ->where('specimens_code', $code)
+                    ->where('status', 1) // Hanya specimen Active
+                    ->where('request_to_dispose_at', null) // Belum pernah direquest
+                    ->update([
+                        'request_to_dispose_at' => $currentDateTime,
+                        'request_to_dispose_by' => $currentUserId,
+                        'remark'                => $reason
+                    ]);
+            }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Ralat transaksi pangkalan data.',
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash()
+                ]);
+            }
+
+            $db->transCommit();
+
+            AuditTrailService::log(
+                'DISPOSAL',
+                'REQUEST_DISPOSE_SELECTED',
+                'Permintaan pelupusan untuk ' . count($specimenCodes) . ' specimen yang dipilih',
+                implode(',', array_slice($specimenCodes, 0, 5))
+            );
+
+            return $this->response->setJSON([
+                'success'    => true,
+                'message'    => 'Permintaan pelupusan telah dihantar untuk ' . count($specimenCodes) . ' specimen.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[requestDisposeSelected] ' . $e->getMessage());
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Ralat server: ' . $e->getMessage(),
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        }
+    }
+
+    /**
      * PROCESS BULK BATCH DISPOSAL DESTRUCTION VIA AJAX POST (SET STATUS = 2)
      * KEMASKINI: Mengekalkan remark asal (Aged Sample), tiada overwrite berlaku.
      */

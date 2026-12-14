@@ -86,6 +86,7 @@ $routes->group('specimen', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->post('disposeAllQueueAjax', 'SpecimenController::disposeAllQueueAjax');
     $routes->post('disposalAjax', 'SpecimenController::disposalAjax');
     $routes->post('requestDisposeAll', 'SpecimenController::requestDisposeAll');
+    $routes->post('requestDisposeSelected', 'SpecimenController::requestDisposeSelected');
     $routes->get('disposal/details', 'SpecimenController::getReadyToDispose');
 });
 

@@ -102,6 +102,20 @@
                                                         Request to Dispose All
                                                     </button>
                                                 </form>
+
+                                                <?php if ($role === 1): ?>
+                                                    <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
+                                                        <?= csrf_field() ?>
+                                                        <input type="hidden" name="days" value="<?= $days ?>">
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
+                                                        data-table="#<?= esc($tableId) ?>"
+                                                        data-days="<?= $days ?>"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Request disposal approval for only the checked specimens on this table">
+                                                        <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
+                                                    </button>
+                                                <?php endif; ?>
                                             <?php endif; ?>
 
                                             <?php if (in_array($role, [2, 3], true)): ?>
@@ -415,6 +429,78 @@
                         },
                         error: function() {
                             Swal.fire('Network Fault', 'Server data sync dropped out during command validation. Token security synchronized.', 'error');
+                        }
+                    });
+                }
+            });
+        });
+
+        // =========================================================================
+        // 2A. REQUEST DISPOSE SELECTED — Request approval for selected specimens only (Role 1)
+        // =========================================================================
+        $(document).on('click', '.request-dispose-selected-btn', function() {
+            var btn           = $(this);
+            var tableSelector = btn.data('table');
+            var selectedCodes = [];
+
+            $(tableSelector + ' tbody .dispose-checkbox:checked').each(function() {
+                var code = $(this).val();
+                if (code) selectedCodes.push(code);
+            });
+
+            if (selectedCodes.length === 0) {
+                Swal.fire('Selection Refused', 'Please make sure to check/tick at least one specimen checkbox before clicking this button.', 'info');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Request Disposal for Selected?',
+                text: 'Request disposal approval for ' + selectedCodes.length + ' selected specimen(s)? This will mark them for disposal approval but will NOT dispose them immediately.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#ffc107',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Request',
+                cancelButtonText: 'Cancel'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    var postPayload = { specimen_codes: selectedCodes };
+                    postPayload[currentCsrfTokenName] = currentCsrfHashValue;
+
+                    $.ajax({
+                        url: '<?= base_url("specimen/requestDisposeSelected") ?>',
+                        method: 'POST',
+                        dataType: 'json',
+                        data: postPayload,
+                        success: function(res) {
+                            if (res.csrf_token) currentCsrfTokenName = res.csrf_token;
+                            if (res.csrf_hash)  currentCsrfHashValue  = res.csrf_hash;
+
+                            if (res.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Request Submitted',
+                                    text: res.message,
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+
+                                // Uncheck the selected checkboxes after successful request
+                                $(tableSelector + ' tbody .dispose-checkbox:checked').each(function() {
+                                    $(this).prop('checked', false);
+                                });
+
+                                // Update toggle button state
+                                var toggleBtn = $('.toggle-all-checkboxes-btn[data-table="' + tableSelector + '"]');
+                                toggleBtn.data('state', 'unchecked')
+                                         .html('<i class="fa-solid fa-square-check me-1"></i> Select All')
+                                         .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
+                            } else {
+                                Swal.fire('Request Refused', res.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Network Fault', 'Server error during request submission.', 'error');
                         }
                     });
                 }
