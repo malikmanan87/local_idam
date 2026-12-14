@@ -225,6 +225,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-105** | Role 1 butang susunan Untick All > Request to Dispose Selected > Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f9dc3ff` |
 | **RBM-106** | Kemaskini Disposal Operations Guide berdasarkan peranan dan butang baharu | `app/Views/forms/disposal_list.php` | **SELESAI** | `b4f3bf1` |
 | **RBM-107** | Tetapkan remark kepada 'Aged Sample' selepas disposeSelectedAjax | `app/Controllers/SpecimenController.php` | **SELESAI** | `b2c3f51` |
+| **RBM-108** | Tambah badge CUSTOM pada butang storage duration_id = 5 | `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `31b2d5a` |
 
 ---
 
@@ -1186,6 +1187,21 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Dalam method `disposeSelectedAjax()`, tambah `'remark' => 'Aged Sample'` dalam array `update()` selepas dispose specimen.
 * **Kesan Keselamatan**: Specimen yang dispose melalui `disposeSelectedAjax()` akan mempunyai remark "Aged Sample" yang konsisten, sama seperti `requestDisposeAll()` dan `disposeAllQueueAjax()`.
 * **Commit**: `b2c3f51`
+
+---
+
+### RBM-108: Tambah badge CUSTOM pada butang storage duration_id = 5
+* **Tujuan**: Membolehkan pengguna membezakan storan Custom Days (duration_id = 5) daripada storan standard (7/14/21 hari) pada borang New Entry.
+* **Latar Belakang**: Selepas RBM-05 (Custom Days Retention), pelbagai storan custom boleh dicipta dengan nama yang hampir sama. Tanpa indikator visual, pengguna tidak tahu mana-mana storan adalah custom days sehingga memilih container.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php):
+    * Tambah `let durationBadge = row.duration_id == 5 ? ' <span class="badge bg-warning text-dark">CUSTOM</span>' : '';` sebelum append butang storage.
+    * Tambah `data-duration="${row.duration_id}"` pada butang storage.
+    * Butang custom storage akan tampil dengan badge "CUSTOM" (warna warning/kuning).
+  * Mengemaskini [app/Views/forms/specimen_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/specimen_registration.php):
+    * Perubahan yang sama seperti bulk_registration.php.
+* **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Hanya tambah badge visual pada butang storage untuk kemudahan pengenalan storan custom days.
+* **Commit**: `31b2d5a`
 
 ---
 
