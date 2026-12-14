@@ -220,6 +220,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-100** | Butang Request to Dispose Selected juga boleh dilihat oleh Role 2 dan Role 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `1b17636` |
 | **RBM-101** | Tukar kedudukan butang Request to Dispose Selected kepada kiri Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f0bd6ca` |
 | **RBM-102** | Role 1 boleh lihat checkbox specimen untuk Request to Dispose Selected | `app/Controllers/SpecimenController.php` | **SELESAI** | `f85a054` |
+| **RBM-103** | Tambah butang Untick All / Select All untuk Role 1 pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `cbdadc8` |
 
 ---
 
@@ -1119,6 +1120,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php): menambah kondisi baru di dalam action column rendering — apabila `$role === 1 && !$isRequested`, paparkan checkbox `<input type="checkbox" class="form-check-input dispose-checkbox">` dengan nilai `specimens_code`, tanpa atribut `disabled`. Specimen yang sudah direquest (`$isRequested`) terus menunjukkan "Awaiting approval" tanpa checkbox.
 * **Kesan Keselamatan**: Hanya specimen dengan status `Active` dan belum pernah direquest yang akan menunjukkan checkbox. Role 1 hanya boleh request, tidak boleh dispose terus (status tetap `Active`). Perlindungan CSRF, unit scoping, dan status check tetap dipatuhi melalui method `requestDisposeSelected()` yang sedia ada.
 * **Commit**: `f85a054`
+
+---
+
+### RBM-103: Tambah butang Untick All / Select All untuk Role 1 pada disposal management
+* **Tujuan**: Memberikan kepada Role 1 (User Biasa) kemudahan untuk select atau untick semua specimen checkbox secara bersarpadan, bukan perlu klik satu-satu.
+* **Latar Belakang**: Sistem auto-tick semua checkbox secara default melalui `createdRow` DataTables. Selepas RBM-102, Role 1 boleh melihat checkbox specimen, namun tidak ada butang untuk untick semua sekaligus, menyebabkan pengguna perlu klik satu-satu jika hanya ingin select beberapa specimen.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): menambah butang "Untick All / Select All" (toggle-all-checkboxes-btn, warna secondary) untuk Role 1 sahama, dipaparkan di antara butang "Request to Dispose Selected" dan "Request to Dispose All".
+  * Butang ini menggunakan logic yang sama dengan Role 2 & 3 — klik sekali untuk untick semua, klik lagi untuk select semua, dan status butang berubah secara automatik berdasarkan jumlah checkbox yang di-check.
+* **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang ini menggunakan JavaScript yang sedia ada (`.toggle-all-checkboxes-btn` click handler dan `.dispose-checkbox` change handler) yang telah diuji untuk Role 2 & 3.
+* **Commit**: `cbdadc8`
 
 ---
 
