@@ -89,7 +89,8 @@
                                         </h5>
 
                                         <div class="d-flex flex-wrap gap-2 align-items-center">
-                                            <?php if (in_array($role, [1, 2, 3], true)): ?>
+                                            <?php if ($role === 1): ?>
+                                                <!-- Role 1: 3 buttons only -->
                                                 <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
@@ -102,14 +103,12 @@
                                                     <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
                                                 </button>
 
-                                                <?php if ($role === 1): ?>
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
-                                                        data-table="#<?= esc($tableId) ?>" data-state="checked"
-                                                        data-bs-toggle="tooltip" data-bs-placement="top"
-                                                        title="Select or uncheck all specimen checkboxes on the current page">
-                                                        <i class="fa-solid fa-square-minus me-1"></i> Untick All
-                                                    </button>
-                                                <?php endif; ?>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
+                                                    data-table="#<?= esc($tableId) ?>" data-state="checked"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    title="Select or uncheck all specimen checkboxes on the current page">
+                                                    <i class="fa-solid fa-square-minus me-1"></i> Untick All
+                                                </button>
 
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
@@ -123,9 +122,9 @@
                                                         Request to Dispose All
                                                     </button>
                                                 </form>
-                                            <?php endif; ?>
 
-                                            <?php if (in_array($role, [2, 3], true)): ?>
+                                            <?php elseif (in_array($role, [2, 3], true)): ?>
+                                                <!-- Role 2 & 3: 3 buttons only -->
                                                 <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
                                                     data-table="#<?= esc($tableId) ?>" data-state="checked"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
@@ -146,7 +145,7 @@
                                                     data-label="<?= esc($label) ?>"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
                                                     title="Permanently dispose ALL eligible specimens in this entire queue across all pages">
-                                                    <i class="fa-solid fa-dumpster-fire me-1"></i> Dispose All in Queue
+                                                    <i class="fa-solid fa-dumpster-fire me-1"></i> Dispose All
                                                 </button>
                                             <?php endif; ?>
                                         </div>
