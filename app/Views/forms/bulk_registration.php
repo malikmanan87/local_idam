@@ -735,7 +735,8 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     renderedCount++;
                     let badge = row.status == 3 ? ' [Maintenance]' : '';
                     let cls = row.status != 1 ? 'inactive-btn' : '';
-                    $('#storageButtons').append(`<button type="button" class="btn btn-outline-primary m-1 storage-btn ${cls}" data-id="${row.storage_id}" data-name="${row.storage_name}" data-status="${row.status}" data-remark="${row.remark || ''}">${row.storage_name}${badge}</button>`);
+                    let durationBadge = row.duration_id == 5 ? ' <span class="badge bg-warning text-dark">CUSTOM</span>' : '';
+                    $('#storageButtons').append(`<button type="button" class="btn btn-outline-primary m-1 storage-btn ${cls}" data-id="${row.storage_id}" data-name="${row.storage_name}" data-status="${row.status}" data-remark="${row.remark || ''}" data-duration="${row.duration_id}">${row.storage_name}${badge}${durationBadge}</button>`);
                 });
 
                 if (renderedCount === 0) {
