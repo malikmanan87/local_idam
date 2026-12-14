@@ -210,6 +210,11 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-94** | Buat migration pertama `create_schema` (snapshot skema asal) | `app/Database/Migrations/2026-12-13-000001_create_schema.php` | **SELESAI** | `eeaebd8` |
 | **RBM-95** | Aktifkan secureheaders filter untuk perlindungan header keselamatan | `app/Config/Filters.php` | **SELESAI** | `708f9ed` |
 | **RBM-96** | Fase 1 AI: FAQ Chatbot Statis pada Dashboard | `app/Views/dashboard.php` | **SELESAI** | `4579e65` |
+| **RBM-96c** | Tukar kandungan AI Assistant FAQ kepada bahasa Inggeris | `app/Views/dashboard.php` | **SELESAI** | `1acf0e8` |
+| **RBM-96d** | Tukar sokongan teknikal kepada HosZA System Unit dalam AI FAQ | `app/Views/dashboard.php` | **SELESAI** | `3703c72` |
+| **RBM-96e** | Tukar sokongan teknikal kepada JTM dalam AI FAQ | `app/Views/dashboard.php` | **SELESAI** | `7745829` |
+| **RBM-96b** | Betulkan paparan HTML (<b>, <i>) dalam jawapan FAQ AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `8ebe144` |
+| **RBM-97** | Simpan status checkbox disposal dalam sessionStorage elak hilang selepas redraw DataTables | `app/Views/forms/disposal_list.php` | **SELESAI** | `807a95c` |
 
 ---
 
@@ -1004,6 +1009,56 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Panel hilang secara automatik selepas 6 saat atau boleh ditutup manual.
 * **Kesan Keselamatan**: Tiada data yang dihantar kepada perkhidmatan AI luaran. Semua jawapan adalah teks statis dalam kod. Tidak ada risiko kebocoran data.
 * **Commit**: `4579e65`
+
+---
+
+### RBM-96b: Betulkan paparan HTML (<b>, <i>) dalam jawapan FAQ AI Assistant
+* **Tujuan**: Memastikan tag HTML (`<b>`, `<i>`) dalam jawapan FAQ dipaparkan betul sebagai teks tebal/miring, bukan sebagai kod HTML mentah.
+* **Latar Belakang**: Fungsi `typeWriter` menambah setiap karakter satu per satu melalui `innerHTML`, menyebabkan tag HTML pecah kepada `<`, `b`, `>` dan dipaparkan sebagai teks literal semasa menaip.
+* **Tindakan**:
+  * Mengemaskini [app/Views/dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php):
+    * Semasa menaip: guna `textContent += char` supaya tag HTML tidak pecah.
+    * Selepas menaip selesai: tukar kepada `innerHTML = textContent` supaya tag HTML ditafsirkan betul oleh pelayar.
+* **Commit**: `8ebe144`
+
+---
+
+### RBM-96c: Tukar kandungan AI Assistant FAQ kepada bahasa Inggeris
+* **Tujuan**: Menukar semua kandungan FAQ AI Assistant daripada Bahasa Melayu kepada Bahasa Inggeris.
+* **Tindakan**:
+  * Mengemaskini [app/Views/dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar 12 soalan lazim, hint, dan jawapan kepada Bahasa Inggeris.
+  * Menukar butang "Kembali" kepada "Back" dan teks kosong kepada "No questions to display."
+  * Menukar komen kod daripada "Fase 1: FAQ statis..." kepada "Phase 1: Static FAQ..."
+* **Commit**: `1acf0e8`
+
+---
+
+### RBM-96d: Tukar sokongan teknikal kepada HosZA System Unit dalam AI FAQ
+* **Tujuan**: Menukar unit sokongan teknikal dalam jawapan FAQ daripada UniSZA ICT Unit kepada HosZA System Unit.
+* **Tindakan**:
+  * Mengemaskini [app/Views/dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar teks sokongan daripada "UniSZA ICT Unit" kepada "HosZA System Unit".
+* **Commit**: `3703c72`
+
+---
+
+### RBM-96e: Tukar sokongan teknikal kepada JTM dalam AI FAQ
+* **Tujuan**: Menukar unit sokongan teknikal dalam jawapan FAQ daripada HosZA System Unit kepada JTM.
+* **Tindakan**:
+  * Mengemaskini [app/Views/dashboard.php](file:///c:/xampp/htdocs/idam/app/Views/dashboard.php): menukar teks sokongan daripada "HosZA System Unit" kepada "JTM".
+* **Commit**: `7745829`
+
+---
+
+### RBM-97: Simpan status checkbox disposal dalam sessionStorage elak hilang selepas redraw DataTables
+* **Tujuan**: Memastikan manual selection (check/untick) checkbox specimen dalam jadual disposal tidak hilang apabila DataTables di-redraw (tukar halaman, sort, atau search).
+* **Latar Belakang**: Fungsi `createdRow` DataTables auto-check semula semua checkbox layak pada setiap redraw, menyebabkan selection yang dibuat manual oleh pengguna hilang apabila navigasi antara halaman.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * **`createdRow`**: pulihkan status check daripada `sessionStorage` (`dispose_cb_<code>`), default check (`true`) jika tiada data simpanan.
+    * **`toggle-all-checkboxes-btn` click**: simpan status check/unchecked setiap checkbox ke `sessionStorage` sebelum tukar status butang.
+    * **`.dispose-checkbox` change**: simpan status individual setiap checkbox ke `sessionStorage` setiap kali checkbox ditukar.
+* **Kesan Keselamatan**: Hanya JavaScript client-side (sessionStorage), tiada ubah pada controller, model, atau database. Tidak ada data yang dihantar ke server. Default selamat kepada `true` jika `sessionStorage` tidak tersedia.
+* **Commit**: `807a95c`
 
 ---
 
