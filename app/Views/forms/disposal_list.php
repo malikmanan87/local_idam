@@ -90,6 +90,18 @@
 
                                         <div class="d-flex flex-wrap gap-2 align-items-center">
                                             <?php if (in_array($role, [1, 2, 3], true)): ?>
+                                                <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="days" value="<?= $days ?>">
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
+                                                    data-table="#<?= esc($tableId) ?>"
+                                                    data-days="<?= $days ?>"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    title="Request disposal approval for only the checked specimens on this table">
+                                                    <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
+                                                </button>
+
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
@@ -102,20 +114,6 @@
                                                         Request to Dispose All
                                                     </button>
                                                 </form>
-
-                                                <?php if (in_array($role, [1, 2, 3], true)): ?>
-                                                    <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
-                                                        <?= csrf_field() ?>
-                                                        <input type="hidden" name="days" value="<?= $days ?>">
-                                                    </form>
-                                                    <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
-                                                        data-table="#<?= esc($tableId) ?>"
-                                                        data-days="<?= $days ?>"
-                                                        data-bs-toggle="tooltip" data-bs-placement="top"
-                                                        title="Request disposal approval for only the checked specimens on this table">
-                                                        <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
-                                                    </button>
-                                                <?php endif; ?>
                                             <?php endif; ?>
 
                                             <?php if (in_array($role, [2, 3], true)): ?>
