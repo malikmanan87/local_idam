@@ -235,6 +235,7 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 
 <script>
     // =========================================================================
@@ -511,6 +512,38 @@
                     });
                 }
             });
+        });
+
+        // =========================================================================
+        // 2C. BARCODE POPUP — Click specimen tube SVG to show CODE128 barcode
+        // =========================================================================
+        $(document).on('click', '.barcode-tube', function() {
+            var code = $(this).data('specimen');
+            if (!code || code === '-') return;
+
+            // Create or reuse barcode modal
+            let barcodeModal = $('#barcodeModal');
+            if (barcodeModal.length === 0) {
+                barcodeModal = $(`<div class="modal fade" id="barcodeModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content p-4 text-center">
+                            <h5 class="modal-title mb-3">Specimen Barcode</h5>
+                            <div class="modal-body"><svg id="barcodeSvg" width="300" style="max-width:100%; height:auto;"></svg></div>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>`);
+                $('body').append(barcodeModal);
+            }
+
+            JsBarcode("#barcodeSvg", code, {
+                format: "CODE128",
+                width: 2,
+                height: 60,
+                displayValue: true
+            });
+
+            new bootstrap.Modal(document.getElementById('barcodeModal')).show();
         });
 
         // =========================================================================

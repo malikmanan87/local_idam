@@ -997,7 +997,7 @@ class SpecimenController extends BaseController
             $canDispose   = in_array($role, [2, 3], true) && $isRequested && $ageDays >= ($days - 1);
 
             // Specimen tube SVG
-            $svgHtml = '<svg width="120" height="34" viewBox="0 0 120 34" xmlns="http://www.w3.org/2000/svg">'
+            $svgHtml = '<svg width="120" height="34" viewBox="0 0 120 34" xmlns="http://www.w3.org/2000/svg" class="barcode-tube" style="cursor:pointer" data-specimen="' . esc($specimenCode, 'attr') . '">'
                 . '<rect x="4" y="4" rx="14" ry="14" width="108" height="26" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.5"/>'
                 . '<rect x="108" y="6" rx="6" ry="6" width="10" height="22" fill="#6c757d"/>'
                 . '<rect x="6" y="6" rx="12" ry="12" width="90" height="22" fill="' . $tubeColor . '" opacity="0.85"/>'
