@@ -1261,8 +1261,8 @@ class SpecimenController extends BaseController
                     ->update([
                         'status'      => 2,                // Status 2 = Disposed
                         'disposed_at' => $currentDateTime, // 🌟 FIX: Isi tarikh pelupusan untuk Tab 2 Laporan
-                        'disposed_by' => $currentUserId   // 🌟 FIX: Rekod siapa yang melupuskannya
-                        
+                        'disposed_by' => $currentUserId,   // 🌟 FIX: Rekod siapa yang melupuskannya
+                        'remark'      => 'Aged Sample',    // 🌟 FIX: Tetapkan remark kepada Aged Sample selepas dispose
                     ]);
             }
 
