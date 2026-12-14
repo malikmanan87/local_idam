@@ -217,6 +217,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-97** | Simpan status checkbox disposal dalam sessionStorage elak hilang selepas redraw DataTables | `app/Views/forms/disposal_list.php` | **SELESAI** | `807a95c` |
 | **RBM-98** | Tukar butang Request to Dispose kepada Request to Dispose All pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `1168d79` |
 | **RBM-99** | Tambah butang Request to Dispose Selected untuk Role 1 di disposal management | `app/Config/Routes.php`, `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `1fdb903` |
+| **RBM-100** | Butang Request to Dispose Selected juga boleh dilihat oleh Role 2 dan Role 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `1b17636` |
 
 ---
 
@@ -1086,6 +1087,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menambah JavaScript handler untuk butang baru: kumpulkan specimen codes yang di-check, serahkan SweetAlert konfirmasi, hantar AJAX POST kepada `specimen/requestDisposeSelected` dengan token CSRF, dan uncheck checkbox selepas permintaan berjaya.
 * **Kesan Keselamatan**: CSRF token dikemukakan dalam setiap AJAX request. Hanya specimen dengan status `Active` dan belum pernah direquest (`request_to_dispose_at IS NULL`) yang boleh diproses. Unit scoping diurus melalui session yang sedia ada.
 * **Commit**: `1fdb903`
+
+---
+
+### RBM-100: Butang Request to Dispose Selected juga boleh dilihat oleh Role 2 dan Role 3
+* **Tujuan**: Membolehkan Superuser (Role 2) dan Admin (Role 3) juga melihat dan menggunakan butang "Request to Dispose Selected" di menu disposal management, selain Role 1 yang sudah boleh.
+* **Latar Belakang**: Sebelum ini, butang "Request to Dispose Selected" hanya dipaparkan kepada Role 1. Role 2 dan Role 3 hanya melihat "Dispose Selected" (langsung buang) dan "Dispose All in Queue". Dengan perubahan ini, semua peranan (1, 2, 3) boleh menggunakan butang "Request to Dispose Selected" untuk memohon pelupusan secara selektif kepada specimen yang dipilih.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): menukar syarat paparan butang daripada `if ($role === 1)` kepada `if (in_array($role, [1, 2, 3], true))` supaya Role 1, 2, dan 3 semua boleh melihat butang ini.
+* **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang ini menggunakan method `requestDisposeSelected()` yang sedia ada dengan perlindungan CSRF, unit scoping, dan status `Active` check.
+* **Commit**: `1b17636`
 
 ---
 
