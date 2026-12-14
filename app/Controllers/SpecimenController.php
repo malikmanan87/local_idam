@@ -1020,10 +1020,13 @@ class SpecimenController extends BaseController
                 $actionHtml = '<input type="checkbox" class="form-check-input dispose-checkbox"'
                     . ' value="' . esc($specimenCode, 'attr') . '"'
                     . ' style="transform:scale(1.3);cursor:pointer;" checked>';
+            } elseif ($role === 1 && !$isRequested) {
+                // Role 1 can select specimens for request disposal
+                $actionHtml = '<input type="checkbox" class="form-check-input dispose-checkbox"'
+                    . ' value="' . esc($specimenCode, 'attr') . '"'
+                    . ' style="transform:scale(1.3);cursor:pointer;">';
             } elseif ($role === 1 && $isRequested) {
                 $actionHtml = '<span class="text-muted small">Awaiting approval</span>';
-            } elseif ($role === 1 && !$isRequested) {
-                $actionHtml = '<span class="text-success small"><i class="fa-solid fa-circle-check me-1"></i>Eligible</span>';
             } else {
                 $actionHtml = '<input type="checkbox" class="form-check-input" style="transform:scale(1.1);" disabled>';
             }
