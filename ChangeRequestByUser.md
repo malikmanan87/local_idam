@@ -227,6 +227,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-107** | Tetapkan remark kepada 'Aged Sample' selepas disposeSelectedAjax | `app/Controllers/SpecimenController.php` | **SELESAI** | `b2c3f51` |
 | **RBM-108** | Tambah badge CUSTOM pada butang storage duration_id = 5 | `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `31b2d5a` |
 | **RBM-109** | Tambah barcode popup (CODE128) pada specimen icon di disposal management | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `526fe83` |
+| **RBM-110** | Role 2 & 3 juga boleh lihat butang Request to Dispose Selected & All | `app/Views/forms/disposal_list.php` | **SELESAI** | `16b8c38` |
 
 ---
 
@@ -1218,6 +1219,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Bootstrap modal `#barcodeModal` dicipta secara automatik apabila klik specimen tube.
 * **Kesan Keselamatan**: Tiada perubahan pada logik bisnis atau database. Hanya tambah paparan visual barcode untuk kemudahan pemindaian dan verifikasi kod spesimen sebelum pelupusan.
 * **Commit**: `526fe83`
+
+---
+
+### RBM-110: Role 2 & 3 juga boleh lihat butang Request to Dispose Selected & All
+* **Tujuan**: Membolehkan Role 2 (Superuser) dan Role 3 (Admin) juga melihat dan menggunakan butang "Request to Dispose Selected" dan "Request to Dispose All" di menu disposal management.
+* **Latar Belakang**: Sebelum ini, butang "Request to Dispose Selected" dan "Request to Dispose All" hanya dipaparkan kepada Role 1. Role 2 & 3 hanya melihat "Dispose Selected" dan "Dispose All". Dengan perubahan ini, semua peranan (1, 2, 3) boleh menggunakan butang "Request to Dispose Selected" dan "Request to Dispose All" untuk memohon pelupusan secara selektif atau keseluruhan.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menukar syarat paparan borang "Request to Dispose Selected" dan "Request to Dispose All" daripada hanya Role 1 kepada semua role (1, 2, 3).
+    * Role 2 & 3 kini nampaki 5 butang: Untick All / Select All, Request to Dispose Selected, Request to Dispose All, Dispose Selected, Dispose All.
+* **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang "Request to Dispose Selected" menggunakan method `requestDisposeSelected()` yang sedia ada dengan perlindungan CSRF, unit scoping, dan status `Active` check. Butang "Request to Dispose All" menggunakan `requestDisposeAll()` yang sedia ada.
+* **Commit**: `16b8c38`
 
 ---
 
