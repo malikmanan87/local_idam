@@ -222,6 +222,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-102** | Role 1 boleh lihat checkbox specimen untuk Request to Dispose Selected | `app/Controllers/SpecimenController.php` | **SELESAI** | `f85a054` |
 | **RBM-103** | Tambah butang Untick All / Select All untuk Role 1 pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `cbdadc8` |
 | **RBM-104** | Susun butang disposal berdasarkan peranan (Role 1: 3 butang, Role 2&3: 3 butang) | `app/Views/forms/disposal_list.php` | **SELESAI** | `39b6549` |
+| **RBM-105** | Role 1 butang susunan Untick All > Request to Dispose Selected > Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f9dc3ff` |
+| **RBM-106** | Kemaskini Disposal Operations Guide berdasarkan peranan dan butang baharu | `app/Views/forms/disposal_list.php` | **SELESAI** | `b4f3bf1` |
 
 ---
 
@@ -1146,6 +1148,32 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Role 2 & 3: butang Untick All (btn-outline-secondary), Dispose Selected (btn-outline-danger), Dispose All (btn-danger, rename daripada "Dispose All in Queue").
 * **Kesan Keselamatan**: Role 1 hanya boleh request, tidak boleh dispose terus (status tetap `Active`). Role 2 & 3 boleh dispose langsung. Perlindungan CSRF, unit scoping, dan status `Active` check tetap dipatuhi.
 * **Commit**: `39b6549`
+
+---
+
+### RBM-105: Role 1 butang susunan Untick All > Request to Dispose Selected > Request to Dispose All
+* **Tujuan**: Menukar susunan butang untuk Role 1 agar mais teratur dan tukar warna butang "Request to Dispose All" kepada kuning biasa (bukan glowing).
+* **Latar Belakang**: Sebelum ini, susunan butang untuk Role 1 adalah Request to Dispose Selected, Untick All, Request to Dispose All. Butang "Request to Dispose All" juga menggunakan style "glow-button" yang berlebihan.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menukar susunan butang Role 1 kepada: Untick All → Request to Dispose Selected → Request to Dispose All.
+    * Menukar kelas butang "Request to Dispose All" daripada `glow-button` kepada `btn-warning` (kuning biasa, tidak glowing).
+* **Kesan Keselamatan**: Tiada perubahan pada logik atau fungsi. Hanya perubahan susunan visual dan warna butang.
+* **Commit**: `f9dc3ff`
+
+---
+
+### RBM-106: Kemaskini Disposal Operations Guide berdasarkan peranan dan butang baharu
+* **Tujuan**: Mengemaskini panduan operasi pelupusan (Disposal Operations Guide) supaya mencerminkan peranan dan butang baharu.
+* **Latar Belakang**: Panduan lama masih menyebut "Request to Dispose" (satu butang sahaja) dan "Dispose All in Queue" tanpa membezakan peranan Role 1, 2, dan 3.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menambah kandungan Access Rule by Role yang membezakan Role 1 (hanya Request), Role 2 & 3 (hanya Dispose).
+    * Menukar langkah-langkah panduan untuk mencerminkan alur kerja baharu: Role 1 meminta (Request), Role 2 & 3 melupuskan (Dispose).
+    * Menukar nama butang daripada "Dispose All in Queue" kepada "Dispose All".
+    * Menambah lebar popup daripada 520px kepada 560px untuk menyertakan maklumat tambahan.
+* **Kesan Keselamatan**: Tiada perubahan pada fungsi atau kod AJAX. Hanya maklumat panduan untuk pengguna.
+* **Commit**: `b4f3bf1`
 
 ---
 
