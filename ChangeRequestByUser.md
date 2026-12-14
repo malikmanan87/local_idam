@@ -216,6 +216,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-96b** | Betulkan paparan HTML (<b>, <i>) dalam jawapan FAQ AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `8ebe144` |
 | **RBM-97** | Simpan status checkbox disposal dalam sessionStorage elak hilang selepas redraw DataTables | `app/Views/forms/disposal_list.php` | **SELESAI** | `807a95c` |
 | **RBM-98** | Tukar butang Request to Dispose kepada Request to Dispose All pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `1168d79` |
+| **RBM-99** | Tambah butang Request to Dispose Selected untuk Role 1 di disposal management | `app/Config/Routes.php`, `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `1fdb903` |
 
 ---
 
@@ -1071,6 +1072,20 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menukar teks butang daripada "Request to Dispose" kepada "Request to Dispose All".
     * Menukar tooltip daripada "Submit a disposal approval request for all mature specimens in this queue" kepada "Submit a disposal approval request for ALL mature specimens in this entire queue".
 * **Commit**: `1168d79`
+
+---
+
+### RBM-99: Tambah butang Request to Dispose Selected untuk Role 1 di disposal management
+* **Tujuan**: Memberikan kepada pengguna biasa (Role 1) kemampuan untuk memohon pelupusan secara selektif kepada specimen yang mereka pilih sahaja, selaras dengan butang "Request to Dispose All" yang sedia ada.
+* **Latar Belakang**: Sebelum ini, Role 1 hanya ada butang "Request to Dispose All" (meminta pelupusan semua specimen matang dalam antrian). Tidak ada cara untuk meminta pelupusan secara selektif kepada specimen tertentu.
+* **Tindakan**:
+  * Mengemaskini [app/Config/Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php): menambah route `POST specimen/requestDisposeSelected` → `SpecimenController::requestDisposeSelected`.
+  * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php): menambah method `requestDisposeSelected()` yang terima `specimen_codes` array, set `request_to_dispose_at` + `by` pada setiap specimen yang dipilih (hanya status `Active` dan belum pernah direquest), log audit trail, dan return JSON respons.
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menambah butang "Request to Dispose Selected" (icon clipboard-check, warna warning/orange) untuk Role 1 sahama, dipaparkan di sebelah butang "Request to Dispose All".
+    * Menambah JavaScript handler untuk butang baru: kumpulkan specimen codes yang di-check, serahkan SweetAlert konfirmasi, hantar AJAX POST kepada `specimen/requestDisposeSelected` dengan token CSRF, dan uncheck checkbox selepas permintaan berjaya.
+* **Kesan Keselamatan**: CSRF token dikemukakan dalam setiap AJAX request. Hanya specimen dengan status `Active` dan belum pernah direquest (`request_to_dispose_at IS NULL`) yang boleh diproses. Unit scoping diurus melalui session yang sedia ada.
+* **Commit**: `1fdb903`
 
 ---
 
