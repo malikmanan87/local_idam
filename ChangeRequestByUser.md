@@ -215,6 +215,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-96e** | Tukar sokongan teknikal kepada JTM dalam AI FAQ | `app/Views/dashboard.php` | **SELESAI** | `7745829` |
 | **RBM-96b** | Betulkan paparan HTML (<b>, <i>) dalam jawapan FAQ AI Assistant | `app/Views/dashboard.php` | **SELESAI** | `8ebe144` |
 | **RBM-97** | Simpan status checkbox disposal dalam sessionStorage elak hilang selepas redraw DataTables | `app/Views/forms/disposal_list.php` | **SELESAI** | `807a95c` |
+| **RBM-98** | Tukar butang Request to Dispose kepada Request to Dispose All pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `1168d79` |
 
 ---
 
@@ -1059,6 +1060,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * **`.dispose-checkbox` change**: simpan status individual setiap checkbox ke `sessionStorage` setiap kali checkbox ditukar.
 * **Kesan Keselamatan**: Hanya JavaScript client-side (sessionStorage), tiada ubah pada controller, model, atau database. Tidak ada data yang dihantar ke server. Default selamat kepada `true` jika `sessionStorage` tidak tersedia.
 * **Commit**: `807a95c`
+
+---
+
+### RBM-98: Tukar butang Request to Dispose kepada Request to Dispose All pada disposal management
+* **Tujuan**: Menjelaskan secara lebih jelas bahawa butang ini akan menghantar permintaan pelupusan untuk **semua specimen matang dalam seluruh antrian**, bukan hanya specimen yang dipilih secara manual.
+* **Latar Belakang**: Butang asal bertulis "Request to Dispose" boleh ditafsirkan semata-mata sebagai permintaan untuk specimen yang telah ditick sahaja. Nama baharu "Request to Dispose All" selaras dengan fungsi sebenarnya — menghantar borang POST kepada `specimen/requestDisposeAll` untuk semua specimen layak dalam antrian tersebut.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Menukar teks butang daripada "Request to Dispose" kepada "Request to Dispose All".
+    * Menukar tooltip daripada "Submit a disposal approval request for all mature specimens in this queue" kepada "Submit a disposal approval request for ALL mature specimens in this entire queue".
+* **Commit**: `1168d79`
 
 ---
 
