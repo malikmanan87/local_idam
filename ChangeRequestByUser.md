@@ -219,6 +219,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-99** | Tambah butang Request to Dispose Selected untuk Role 1 di disposal management | `app/Config/Routes.php`, `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `1fdb903` |
 | **RBM-100** | Butang Request to Dispose Selected juga boleh dilihat oleh Role 2 dan Role 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `1b17636` |
 | **RBM-101** | Tukar kedudukan butang Request to Dispose Selected kepada kiri Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f0bd6ca` |
+| **RBM-102** | Role 1 boleh lihat checkbox specimen untuk Request to Dispose Selected | `app/Controllers/SpecimenController.php` | **SELESAI** | `f85a054` |
 
 ---
 
@@ -1108,6 +1109,16 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php): menukar susunan butang dalam div `flex-wrap gap-2` supaya "Request to Dispose Selected" dipaparkan sebelum "Request to Dispose All".
 * **Kesan Keselamatan**: Tiada perubahan pada fungsi atau logik. Hanya perubahan susunan visual butang sahaja.
 * **Commit**: `f0bd6ca`
+
+---
+
+### RBM-102: Role 1 boleh lihat checkbox specimen untuk Request to Dispose Selected
+* **Tujuan**: Membolehkan Role 1 (User Biasa) melihat dan men-select checkbox specimen dalam jadual disposal management bagi tujuan "Request to Dispose Selected".
+* **Latar Belakang**: Sebelum ini, kod controller (`SpecimenController::disposalAjax`) hanya menunjukkan checkbox pada column action untuk Role 2 & 3 yang memenuhi syarat `$canDispose`. Untuk Role 1, kod menunjukkan span teks ("Eligible" atau "Awaiting approval") tanpa checkbox, menyebabkan tiada specimen boleh dipilih untuk "Request to Dispose Selected".
+* **Tindakan**:
+  * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php): menambah kondisi baru di dalam action column rendering — apabila `$role === 1 && !$isRequested`, paparkan checkbox `<input type="checkbox" class="form-check-input dispose-checkbox">` dengan nilai `specimens_code`, tanpa atribut `disabled`. Specimen yang sudah direquest (`$isRequested`) terus menunjukkan "Awaiting approval" tanpa checkbox.
+* **Kesan Keselamatan**: Hanya specimen dengan status `Active` dan belum pernah direquest yang akan menunjukkan checkbox. Role 1 hanya boleh request, tidak boleh dispose terus (status tetap `Active`). Perlindungan CSRF, unit scoping, dan status check tetap dipatuhi melalui method `requestDisposeSelected()` yang sedia ada.
+* **Commit**: `f85a054`
 
 ---
 
