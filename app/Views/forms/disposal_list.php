@@ -95,6 +95,13 @@
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
                                                 </form>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
+                                                    data-table="#<?= esc($tableId) ?>" data-state="checked"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    title="Select or uncheck all specimen checkboxes on the current page">
+                                                    <i class="fa-solid fa-square-minus me-1"></i> Untick All
+                                                </button>
+
                                                 <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
                                                     data-table="#<?= esc($tableId) ?>"
                                                     data-days="<?= $days ?>"
@@ -103,18 +110,11 @@
                                                     <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
                                                 </button>
 
-                                                <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
-                                                    data-table="#<?= esc($tableId) ?>" data-state="checked"
-                                                    data-bs-toggle="tooltip" data-bs-placement="top"
-                                                    title="Select or uncheck all specimen checkboxes on the current page">
-                                                    <i class="fa-solid fa-square-minus me-1"></i> Untick All
-                                                </button>
-
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
                                                     <input type="hidden" name="reason" value="Bulk disposal request for <?= esc($label) ?> queue">
-                                                    <button type="submit" class="btn btn-sm glow-button"
+                                                    <button type="submit" class="btn btn-sm btn-warning"
                                                         data-days="<?= $days ?>"
                                                         id="requestBtn_<?= $tableId ?>"
                                                         data-bs-toggle="tooltip" data-bs-placement="top"
