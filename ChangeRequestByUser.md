@@ -221,6 +221,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-101** | Tukar kedudukan butang Request to Dispose Selected kepada kiri Request to Dispose All | `app/Views/forms/disposal_list.php` | **SELESAI** | `f0bd6ca` |
 | **RBM-102** | Role 1 boleh lihat checkbox specimen untuk Request to Dispose Selected | `app/Controllers/SpecimenController.php` | **SELESAI** | `f85a054` |
 | **RBM-103** | Tambah butang Untick All / Select All untuk Role 1 pada disposal management | `app/Views/forms/disposal_list.php` | **SELESAI** | `cbdadc8` |
+| **RBM-104** | Susun butang disposal berdasarkan peranan (Role 1: 3 butang, Role 2&3: 3 butang) | `app/Views/forms/disposal_list.php` | **SELESAI** | `39b6549` |
 
 ---
 
@@ -1131,6 +1132,20 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Butang ini menggunakan logic yang sama dengan Role 2 & 3 — klik sekali untuk untick semua, klik lagi untuk select semua, dan status butang berubah secara automatik berdasarkan jumlah checkbox yang di-check.
 * **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang ini menggunakan JavaScript yang sedia ada (`.toggle-all-checkboxes-btn` click handler dan `.dispose-checkbox` change handler) yang telah diuji untuk Role 2 & 3.
 * **Commit**: `cbdadc8`
+
+---
+
+### RBM-104: Susun butang disposal berdasarkan peranan (Role 1: 3 butang, Role 2&3: 3 butang)
+* **Tujuan**: Menjejaki butang disposal management berdasarkan peranan pengguna bagi elak kebingungan dan menyelaraskan alur kerja.
+* **Latar Belakang**: Sebelum ini, Role 1, 2, 3 nampaki pelbagai butang yang bercanggah (Request to Dispose, Dispose Selected, Dispose All). Dengan perubahan ini, butang disusun berdasarkan peranan:
+  - **Role 1 (User Biasa)**: Hanya 3 butang — Request to Dispose Selected, Untick All / Select All, Request to Dispose All (tidak boleh dispose langsung).
+  - **Role 2 & 3 (Superuser/Admin)**: Hanya 3 butang — Untick All / Select All, Dispose Selected, Dispose All (tidak boleh request, hanya boleh execute dispose langsung).
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Role 1: butang Request to Dispose Selected (btn-outline-warning), Untick All (btn-outline-secondary), Request to Dispose All (glow-button).
+    * Role 2 & 3: butang Untick All (btn-outline-secondary), Dispose Selected (btn-outline-danger), Dispose All (btn-danger, rename daripada "Dispose All in Queue").
+* **Kesan Keselamatan**: Role 1 hanya boleh request, tidak boleh dispose terus (status tetap `Active`). Role 2 & 3 boleh dispose langsung. Perlindungan CSRF, unit scoping, dan status `Active` check tetap dipatuhi.
+* **Commit**: `39b6549`
 
 ---
 
