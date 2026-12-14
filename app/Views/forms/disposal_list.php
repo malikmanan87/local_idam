@@ -103,7 +103,7 @@
                                                     </button>
                                                 </form>
 
-                                                <?php if ($role === 1): ?>
+                                                <?php if (in_array($role, [1, 2, 3], true)): ?>
                                                     <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
                                                         <?= csrf_field() ?>
                                                         <input type="hidden" name="days" value="<?= $days ?>">
