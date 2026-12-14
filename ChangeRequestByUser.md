@@ -226,6 +226,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-106** | Kemaskini Disposal Operations Guide berdasarkan peranan dan butang baharu | `app/Views/forms/disposal_list.php` | **SELESAI** | `b4f3bf1` |
 | **RBM-107** | Tetapkan remark kepada 'Aged Sample' selepas disposeSelectedAjax | `app/Controllers/SpecimenController.php` | **SELESAI** | `b2c3f51` |
 | **RBM-108** | Tambah badge CUSTOM pada butang storage duration_id = 5 | `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `31b2d5a` |
+| **RBM-109** | Tambah barcode popup (CODE128) pada specimen icon di disposal management | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `526fe83` |
 
 ---
 
@@ -1202,6 +1203,21 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Perubahan yang sama seperti bulk_registration.php.
 * **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Hanya tambah badge visual pada butang storage untuk kemudahan pengenalan storan custom days.
 * **Commit**: `31b2d5a`
+
+---
+
+### RBM-109: Tambah barcode popup (CODE128) pada specimen icon di disposal management
+* **Tujuan**: Menambah fungsi scan barcode specimen pada halaman Disposal Management, serupa dengan fungsi yang wujud di halaman All List.
+* **Latar Belakang**: Sebelum ini, specimen icon di jadual disposal hanya menunjukkan kod spesimen sebagai teks sahaja. Pengguna tidak dapat memindai barcode secara langsung dari skrin disposal management.
+* **Tindakan**:
+  * Mengemaskini [app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php):
+    * Tambah `class="barcode-tube"` dan `data-specimen` attribute pada SVG specimen di method `disposalAjax()`.
+  * Mengemaskini [app/Views/forms/disposal_list.php](file:///c:/xampp/htdocs/idam/app/Views/forms/disposal_list.php):
+    * Tambah script JsBarcode library (`https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js`).
+    * Tambah jQuery click handler `.barcode-tube` yang membuka modal popup dengan barcode CODE128.
+    * Bootstrap modal `#barcodeModal` dicipta secara automatik apabila klik specimen tube.
+* **Kesan Keselamatan**: Tiada perubahan pada logik bisnis atau database. Hanya tambah paparan visual barcode untuk kemudahan pemindaian dan verifikasi kod spesimen sebelum pelupusan.
+* **Commit**: `526fe83`
 
 ---
 
