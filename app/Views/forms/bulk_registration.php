@@ -1088,7 +1088,9 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     <div class="p-2 bg-light border border-info rounded mb-2">
                         <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-calendar-plus text-info me-1"></i> Custom Days Retention (CR-05):</div>
                         <div class="small text-muted">
-                            Selecting a container with the <span class="badge bg-info text-dark">Custom</span> badge opens the <b>Target Disposal Date</b> picker (or quick presets <b>+7D to +90D</b>).
+                            Selecting a storage with the <span class="badge bg-warning text-dark">CUSTOM</span> badge opens the <b>Target Disposal Date</b> picker (or quick presets <b>+7D to +90D</b>).<br>
+                            <span class="badge bg-warning text-dark">CUSTOM</span> = expiry date must be manually selected.<br>
+                            Standard badges (7-day / 14-day / 21-day) = expiry auto-calculated from storage date.
                         </div>
                     </div>
 
