@@ -102,6 +102,15 @@
                                                     <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
                                                 </button>
 
+                                                <?php if ($role === 1): ?>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
+                                                        data-table="#<?= esc($tableId) ?>" data-state="checked"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Select or uncheck all specimen checkboxes on the current page">
+                                                        <i class="fa-solid fa-square-minus me-1"></i> Untick All
+                                                    </button>
+                                                <?php endif; ?>
+
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
