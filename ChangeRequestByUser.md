@@ -228,6 +228,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-108** | Tambah badge CUSTOM pada butang storage duration_id = 5 | `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `31b2d5a` |
 | **RBM-109** | Tambah barcode popup (CODE128) pada specimen icon di disposal management | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `526fe83` |
 | **RBM-110** | Role 2 & 3 juga boleh lihat butang Request to Dispose Selected & All | `app/Views/forms/disposal_list.php` | **SELESAI** | `16b8c38` |
+| **RBM-111** | Kemaskini New Entry Operations Guide dengan butang storage Custom Days | `app/Views/forms/bulk_registration.php` | **SELESAI** | `2ecea50` |
 
 ---
 
@@ -1231,6 +1232,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Role 2 & 3 kini nampaki 5 butang: Untick All / Select All, Request to Dispose Selected, Request to Dispose All, Dispose Selected, Dispose All.
 * **Kesan Keselamatan**: Tiada perubahan pada controller atau route. Butang "Request to Dispose Selected" menggunakan method `requestDisposeSelected()` yang sedia ada dengan perlindungan CSRF, unit scoping, dan status `Active` check. Butang "Request to Dispose All" menggunakan `requestDisposeAll()` yang sedia ada.
 * **Commit**: `16b8c38`
+
+---
+
+### RBM-111: Kemaskini New Entry Operations Guide dengan butang storage Custom Days
+* **Tujuan**: Memperbaharui panduan operasi New Entry (Disposal Management / Bulk Registration) supaya mencerminkan butang storage Custom Days (duration_id = 5) yang baru ditambah.
+* **Latar Belakang**: Selepas RBM-108 menambah badge "CUSTOM" pada butang storage duration_id = 5, panduan operasi New Entry perlu dikemasih untuk menunjukkan cara pengguna storage custom days.
+* **Tindakan**:
+  * Mengemaskini [app/Views/forms/bulk_registration.php](file:///c:/xampp/htdocs/idam/app/Views/forms/bulk_registration.php):
+    * Memperbaharui seksyen Custom Days Retention (CR-05) dalam panduan operasi untuk tunjukkan badge `CUSTOM` (warna warning) sebagai indikator storan custom days.
+    * Menambah keterangan: storan custom days memerlukan tarikh expiry (Target Disposal Date) dipilih secara manual, manakala storan standard expiry diraira secara automatik dari tarikh simpanan.
+* **Kesan Keselamatan**: Tiada perubahan pada logik bisnis atau database. Hanya maklumat panduan untuk pengguna.
+* **Commit**: `2ecea50`
 
 ---
 
