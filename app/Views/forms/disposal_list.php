@@ -124,13 +124,38 @@
                                                 </form>
 
                                             <?php elseif (in_array($role, [2, 3], true)): ?>
-                                                <!-- Role 2 & 3: 3 buttons only -->
+                                                <!-- Role 2 & 3: 5 buttons -->
                                                 <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
                                                     data-table="#<?= esc($tableId) ?>" data-state="checked"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
                                                     title="Select or uncheck all specimen checkboxes on the current page">
                                                     <i class="fa-solid fa-square-minus me-1"></i> Untick All
                                                 </button>
+
+                                                <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="days" value="<?= $days ?>">
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
+                                                    data-table="#<?= esc($tableId) ?>"
+                                                    data-days="<?= $days ?>"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    title="Request disposal approval for only the checked specimens on this table">
+                                                    <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
+                                                </button>
+
+                                                <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="days" value="<?= $days ?>">
+                                                    <input type="hidden" name="reason" value="Bulk disposal request for <?= esc($label) ?> queue">
+                                                    <button type="submit" class="btn btn-sm btn-warning"
+                                                        data-days="<?= $days ?>"
+                                                        id="requestBtn_<?= $tableId ?>"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Submit a disposal approval request for ALL mature specimens in this entire queue">
+                                                        Request to Dispose All
+                                                    </button>
+                                                </form>
 
                                                 <button type="button" class="btn btn-sm btn-outline-danger dispose-selected-btn"
                                                     data-table="#<?= esc($tableId) ?>"
