@@ -98,8 +98,8 @@
                                                         data-days="<?= $days ?>"
                                                         id="requestBtn_<?= $tableId ?>"
                                                         data-bs-toggle="tooltip" data-bs-placement="top"
-                                                        title="Submit a disposal approval request for all mature specimens in this queue">
-                                                        Request to Dispose
+                                                        title="Submit a disposal approval request for ALL mature specimens in this entire queue">
+                                                        Request to Dispose All
                                                     </button>
                                                 </form>
                                             <?php endif; ?>
