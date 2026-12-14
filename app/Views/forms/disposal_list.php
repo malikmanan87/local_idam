@@ -648,7 +648,7 @@
         Swal.fire({
             title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-dumpster text-primary me-2"></i>Disposal Operations Guide</div>',
             html: `
-                <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                <div class="text-start p-2 text-secondary" style="font-size: 0.85rem; line-height: 1.5;">
                     <div class="p-2 bg-light border border-primary rounded mb-2">
                         <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-folder-tree text-primary me-1"></i> 4 Retention Queue Tabs:</div>
                         <div class="d-flex flex-wrap gap-1 mb-1">
@@ -665,22 +665,27 @@
 
                     <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
                         <i class="fa-solid fa-building-shield text-warning me-1"></i>
-                        <strong class="text-dark">Access Rule:</strong> <b>Users &amp; Superusers</b> manage assigned units only; <b>Admins</b> have cross-unit clearance.
+                        <strong class="text-dark">Access Rule by Role:</strong>
+                        <div class="small mt-1">
+                            • <b>Role 1 (User):</b> Can only <b>Request</b> disposal — cannot dispose directly.<br>
+                            • <b>Role 2 &amp; 3 (Superuser/Admin):</b> Can <b>Dispose</b> selected or all specimens directly.<br>
+                            • <b>All Roles:</b> Manage assigned units only; <b>Admins (Role 3)</b> have cross-unit clearance.
+                        </div>
                     </div>
 
                     <div class="d-flex flex-column gap-1 mb-2 small text-muted">
                         <div><span class="badge bg-secondary me-1">Step 1</span> Select a <b>Queue Tab</b> and verify specimens in your unit.</div>
-                        <div><span class="badge bg-secondary me-1">Step 2</span> Click <b>Request to Dispose</b> <i>(gold button)</i> to submit a request.</div>
-                        <div><span class="badge bg-secondary me-1">Step 3</span> <b>Superuser/Admin</b> clears items via <b>Dispose Selected</b> or <b>Dispose All in Queue</b>.</div>
+                        <div><span class="badge bg-secondary me-1">Step 2</span> <b>Role 1:</b> Click <b>Request to Dispose Selected</b> or <b>Request to Dispose All</b> to submit a request for approval.</div>
+                        <div><span class="badge bg-secondary me-1">Step 3</span> <b>Role 2 &amp; 3:</b> Click <b>Dispose Selected</b> or <b>Dispose All</b> to permanently dispose specimens.</div>
                     </div>
 
                     <div class="p-2 bg-light border rounded text-muted small">
                         <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
-                        <strong>Notice:</strong> Always verify physical rack &amp; barcode tags before disposal.
+                        <strong>Notice:</strong> Always verify physical rack &amp; barcode tags before disposal. Disposal action is non-reversible.
                     </div>
                 </div>
             `,
-            width: '520px',
+            width: '560px',
             confirmButtonColor: '#0d6efd',
             confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
             customClass: {
