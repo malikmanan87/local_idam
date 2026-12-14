@@ -251,8 +251,11 @@
                 $(row).addClass('specimen-row text-center');
                 var $cb = $(row).find('.dispose-checkbox:not(:disabled)');
                 if ($cb.length) {
-                    $(row).attr('data-code', $cb.val());
-                    $cb.prop('checked', true);
+                    var code = $cb.val();
+                    $(row).attr('data-code', code);
+                    // Pulihkan status check daripada sessionStorage, default check (true)
+                    var saved = sessionStorage.getItem('dispose_cb_' + code);
+                    $cb.prop('checked', saved !== 'false');
                 }
             },
 
@@ -508,23 +511,28 @@
             var btn           = $(this);
             var tableSelector = btn.data('table');
             var currentState  = btn.data('state');
+            var willCheck     = (currentState === 'unchecked');
 
-            if (currentState === 'checked') {
-                $(tableSelector + ' tbody .dispose-checkbox').prop('checked', false);
-                btn.data('state', 'unchecked')
-                   .html('<i class="fa-solid fa-square-check me-1"></i> Select All')
-                   .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
-            } else {
-                $(tableSelector + ' tbody .dispose-checkbox').prop('checked', true);
-                btn.data('state', 'checked')
-                   .html('<i class="fa-solid fa-square-minus me-1"></i> Untick All')
-                   .removeClass('btn-outline-primary').addClass('btn-outline-secondary');
-            }
+            $(tableSelector + ' tbody .dispose-checkbox').each(function() {
+                var $cb = $(this);
+                $cb.prop('checked', willCheck);
+                sessionStorage.setItem('dispose_cb_' + $cb.val(), willCheck);
+            });
+
+            btn.data('state', willCheck ? 'checked' : 'unchecked')
+               .html(willCheck ? '<i class="fa-solid fa-square-minus me-1"></i> Untick All' : '<i class="fa-solid fa-square-check me-1"></i> Select All')
+               .removeClass(willCheck ? 'btn-outline-primary' : 'btn-outline-secondary')
+               .addClass(willCheck ? 'btn-outline-secondary' : 'btn-outline-primary');
         });
 
         // RESET STATUS BUTANG jika user untick mana-mana checkbox secara manual
         $(document).on('change', '.dispose-checkbox', function() {
-            var tableSelector  = '#' + $(this).closest('table').attr('id');
+            var $cb           = $(this);
+            var code          = $cb.val();
+            // Simpan status check/unchecked ke sessionStorage
+            sessionStorage.setItem('dispose_cb_' + code, $cb.is(':checked'));
+
+            var tableSelector  = '#' + $cb.closest('table').attr('id');
             var btn            = $('.toggle-all-checkboxes-btn[data-table="' + tableSelector + '"]');
             var totalCheckboxes = $(tableSelector + ' tbody .dispose-checkbox').length;
             var totalChecked    = $(tableSelector + ' tbody .dispose-checkbox:checked').length;
