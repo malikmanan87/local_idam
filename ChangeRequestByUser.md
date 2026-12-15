@@ -234,7 +234,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-116** | Tambah arahan `php spark idam:install` dan kumpulan sambungan DB `local` | `app/Commands/Install.php`, `app/Config/Database.php` | **SELESAI** | `0d15352` |
 | **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
 | **RBM-118** | Halaman log keluar papar sebab sebenar (manual / timeout / maintenance) | `app/Controllers/SessionController.php`, `app/Filters/RoleFilter.php`, `app/Views/forms/logout.php`, `app/Views/layout/page_layout.php` | **SELESAI** | `291028c` |
-| **RBM-119** | Tab **User Impersonation** dalam Settings — admin boleh log masuk sebagai mana-mana pengguna aktif (Role 1/2) untuk ujian | `app/Controllers/ImpersonationController.php`, `app/Views/admin/settings.php`, `app/Views/layout/page_layout.php`, `app/Filters/RoleFilter.php`, `app/Libraries/AuditTrailService.php`, `app/Config/Routes.php`, `app/Controllers/AdminController.php` | **SELESAI** | `753a1f2`, `47bd343`, `0e82208` |
+| **RBM-119** | Tab **User Impersonation** dalam Settings — admin boleh log masuk sebagai mana-mana pengguna aktif (Role 1/2/3, termasuk admin lain) untuk ujian | `app/Controllers/ImpersonationController.php`, `app/Views/admin/settings.php`, `app/Views/layout/page_layout.php`, `app/Filters/RoleFilter.php`, `app/Libraries/AuditTrailService.php`, `app/Config/Routes.php`, `app/Controllers/AdminController.php` | **SELESAI** | `753a1f2`, `47bd343`, `0e82208`, `308c504` |
 
 ---
 
@@ -1421,7 +1421,15 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | `php -l` semua fail terlibat | ✅ 0 ralat sintaks |
 
 * **Kesan Keselamatan**: Ciri ini memberi kuasa penuh kepada akaun Role 3 untuk bertindak sebagai mana-mana pengguna aktif — risiko penyalahgunaan dalaman wujud dan hanya boleh dikesan melalui audit trail. Suis induk (lalai OFF) membolehkan ciri ini dimatikan serta-merta tanpa deploy. Tindakan yang dilakukan semasa menyamar adalah **sebenar** (bukan simulasi) — untuk ujian berisiko, gunakan pangkalan data ujian.
-* **Commit**: `753a1f2`, `47bd343`, `0e82208`
+
+* **Kemas kini (RBM-119b)**: Sekarang **Administrator (Role 3) boleh impersonate admin lain**. Sekatan yang tinggal hanyalah:
+  * Tidak boleh impersonate diri sendiri.
+  * Akaun `status = 0` (pending) tidak boleh disamar.
+  * Tiada penyamaran berlapis — percubaan kedua ditolak.
+  * Semua tindakan ditanda `[impersonated by <admin>]` dalam audit trail.
+  * Commit tambahan: `308c504`.
+
+* **Commit**: `753a1f2`, `47bd343`, `0e82208`, `308c504`
 * **Tag pemulihan**: `backup/pre-rbm119-2026-12-15` (commit `60a4827`)
 
 ---
