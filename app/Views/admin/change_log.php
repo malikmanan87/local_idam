@@ -18,7 +18,7 @@
                 <tbody id="changeLogBody">
                     <tr>
                         <td colspan="2" class="text-center text-muted py-4">
-                            <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Memuatkan senarai perubahan…
+                            <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Loading changes…
                         </td>
                     </tr>
                 </tbody>
@@ -34,6 +34,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         var tableBody = document.getElementById('changeLogBody');
         var countBadge = document.getElementById('changeLogCount');
+        var dataTable = null;
 
         if (typeof jQuery === 'undefined') {
             tableBody.innerHTML = '<tr><td colspan="2" class="text-center text-danger py-4">jQuery tidak dimuatkan.</td></tr>';
@@ -45,7 +46,7 @@
                 tableBody.innerHTML =
                     '<tr><td colspan="2" class="text-center text-danger py-4">' +
                     '<i class="fa-solid fa-triangle-exclamation me-2"></i>' +
-                    jQuery('<div>').text(data.error || 'Ralat tidak diketahui.').html() +
+                    jQuery('<div>').text(data.error || 'Unknown error.').html() +
                     '</td></tr>';
                 return;
             }
@@ -55,7 +56,7 @@
             if (entries.length === 0) {
                 tableBody.innerHTML =
                     '<tr><td colspan="2" class="text-center text-muted py-4">' +
-                    '<i class="fa-solid fa-inbox me-2"></i>Tiada entri RBM dijumpai.</td></tr>';
+                    '<i class="fa-solid fa-inbox me-2"></i>No RBM entries found.</td></tr>';
                 countBadge.textContent = '0 entri';
                 return;
             }
@@ -71,10 +72,36 @@
 
             tableBody.innerHTML = html;
             countBadge.textContent = entries.length + ' entri';
+
+            // Initialize DataTables with paging, search, and sorting
+            if (typeof jQuery.fn.DataTable !== 'undefined') {
+                dataTable = $('#changeLogTable').DataTable({
+                    paging: true,
+                    searching: true,
+                    ordering: true,
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                    responsive: true,
+                    language: {
+                        search: "Search:",
+                        lengthMenu: "Display _MENU_ entries",
+                        info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                        infoEmpty: "Showing 0 to 0 of 0 entries",
+                        infoFiltered: "(filtered from _MAX_ total entries)",
+                        paginate: {
+                            first: "First",
+                            last: "Last",
+                            next: "Next",
+                            previous: "Previous"
+                        },
+                        emptyTable: "No data available in table"
+                    }
+                });
+            }
         }).fail(function () {
             tableBody.innerHTML =
                 '<tr><td colspan="2" class="text-center text-danger py-4">' +
-                '<i class="fa-solid fa-wifi me-2"></i>Gagal memuatkan entri RBM. Sila cuba lagi.</td></tr>';
+                '<i class="fa-solid fa-wifi me-2"></i>Failed to load RBM entries. Please try again.</td></tr>';
         });
     });
 </script>
