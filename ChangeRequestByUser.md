@@ -229,6 +229,10 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-109** | Tambah barcode popup (CODE128) pada specimen icon di disposal management | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `526fe83` |
 | **RBM-110** | Role 2 & 3 juga boleh lihat butang Request to Dispose Selected & All | `app/Views/forms/disposal_list.php` | **SELESAI** | `16b8c38` |
 | **RBM-111** | Kemaskini New Entry Operations Guide dengan butang storage Custom Days | `app/Views/forms/bulk_registration.php` | **SELESAI** | `2ecea50` |
+| **RBM-114** | Betulkan migration `create_schema` dan jadikan migration `expiry_date` idempotent | `app/Database/Migrations/2026-12-13-000001_create_schema.php`, `app/Database/Migrations/2026-12-15-000002_add_expiry_date.php` | **SELESAI** | `2b2e7c8` |
+| **RBM-115** | Tambah `InitialSeeder` untuk data asas (ganti bahagian seed `create_db.php`) | `app/Database/Seeds/InitialSeeder.php` | **SELESAI** | `9923309` |
+| **RBM-116** | Tambah arahan `php spark idam:install` dan kumpulan sambungan DB `local` | `app/Commands/Install.php`, `app/Config/Database.php` | **SELESAI** | `0d15352` |
+| **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
 
 ---
 
@@ -1244,6 +1248,76 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Menambah keterangan: storan custom days memerlukan tarikh expiry (Target Disposal Date) dipilih secara manual, manakala storan standard expiry diraira secara automatik dari tarikh simpanan.
 * **Kesan Keselamatan**: Tiada perubahan pada logik bisnis atau database. Hanya maklumat panduan untuk pengguna.
 * **Commit**: `2ecea50`
+
+---
+
+### RBM-114: Betulkan migration `create_schema` dan jadikan migration `expiry_date` idempotent
+* **Tujuan**: Memastikan `php spark migrate` boleh dijalankan dengan selamat pada pangkalan data **baharu** (fresh install) dan pada pangkalan data **produksi yang sudah mempunyai jadual** — tanpa ralat dan tanpa mengubah data sedia ada.
+* **Latar Belakang**: Semasa ujian di localhost, `php spark migrate` pada pangkalan data kosong gagal dengan ralat MySQL `Incorrect table definition; there can be only one auto column and it must be defined as a key`. Punca: dalam `create_schema`, panggilan `addKey(['storage_id','container_number','container_day'], 'idx_storage_num_day')` menghantar nama index pada parameter `$primary` (parameter kedua), menyebabkan composite key itu dijadikan PRIMARY KEY dan `container_id` (AUTO_INCREMENT) tidak lagi menjadi key. Migration RBM-113 pula menggunakan jenis `DATE` (produksi: `datetime`) dan tiada semakan kewujudan kolum, jadi ia akan gagal dengan `Duplicate column name 'expiry_date'` pada DB produksi.
+* **Tindakan**:
+  * Mengemaskini [app/Database/Migrations/2026-12-13-000001_create_schema.php](file:///c:/xampp/htdocs/idam/app/Database/Migrations/2026-12-13-000001_create_schema.php): betulkan panggilan `addKey([...], false, false, 'idx_storage_num_day')` supaya composite index dicipta sebagai index biasa.
+  * Menulis semula [app/Database/Migrations/2026-12-15-000002_add_expiry_date.php](file:///c:/xampp/htdocs/idam/app/Database/Migrations/2026-12-15-000002_add_expiry_date.php):
+    * Semakan `fieldExists('expiry_date', 'specimens')` sebelum `addColumn` (elak ralat duplicate).
+    * Jenis kolum ditukar daripada `DATE` kepada `DATETIME` mengikut skema produksi (kod membandingkan dengan `date('Y-m-d H:i:s')`).
+    * Menambah index `idx_specimens_expiry_date` dan `idx_specimens_expiry_status` jika belum wujud.
+    * Menulis penanda `migration_expiry_date_v1` dalam `system_settings` **hanya jika** struktur benar-benar diubah.
+    * `down()` hanya membuang objek yang dicipta oleh migration ini (berdasarkan penanda), jadi rollback di produksi tidak memadam kolum/data sedia ada.
+* **Ujian di localhost** (DB ujian: `idam_db_local` dan `idam_prodsim` — salinan struktur+data `idam_db`):
+  * Fresh DB: migration mencipta 9 jadual (6 asas + 2 audit + `migrations`), `expiry_date` = `datetime`, kedua-dua index wujud.
+  * `idam_prodsim` (sudah ada semua kolum/index): migration selesai **tanpa ralat** dan **tanpa perubahan struktur**; penanda tidak ditulis.
+  * `down()` pada `idam_prodsim`: tiada perubahan (selamat). `down()` pada DB fresh: kolum + 2 index dibuang, penanda dipadam.
+  * Jalankan `idam:install` dua kali berturut-turut: tiada ralat, tiada data berganda.
+* **Kesan Keselamatan**: Tiada perubahan pada kod aplikasi/controller. Hanya fail migration. Di produksi, migration ini bersifat "no-op" kerana semua objek sudah wujud.
+* **Commit**: `2b2e7c8`
+
+---
+
+### RBM-115: Tambah `InitialSeeder` untuk data asas
+* **Tujuan**: Memindahkan logik *seed* daripada `create_db.php` ke dalam seeder CodeIgniter supaya penyediaan data asas menjadi sebahagian daripada aliran pemasangan standard (`spark`), bukan skrip manual.
+* **Latar Belakang**: `create_db.php` sebelum ini mencipta jadual **dan** mengisi data asas. Selepas skema diuruskan oleh migration, bahagian seed masih tiada pengganti.
+* **Tindakan**:
+  * Mencipta [app/Database/Seeds/InitialSeeder.php](file:///c:/xampp/htdocs/idam/app/Database/Seeds/InitialSeeder.php):
+    * Seed `system_settings` (`maintenance_mode`, `maintenance_reason`) — hanya jika belum wujud (tidak menimpa tetapan sedia ada).
+    * Seed 5 unit makmal (HEM, BIO, MIC, BB, HIS).
+    * Seed 2 akaun admin (Role 3) — boleh dioverride melalui `.env`: `IDAM_INSTALL_ADMIN_EMAIL`, `IDAM_INSTALL_ADMIN2_EMAIL`.
+    * Seed 5 storage + 70 container (2 box × 7 hari) — hanya jika jadual `storages` masih kosong.
+    * Memastikan jadual `system_audit_logs` dan `maintenance_audit_logs` wujud sejurus selepas pemasangan (menggunakan `AuditTrailService::ensureTable()` dan `SystemSettingsService::ensureAuditTable()`).
+  * Semua operasi bersifat **idempotent** (semakan kewujudan sebelum insert).
+* **Kesan Keselamatan**: Tiada akaun admin dicipta jika emel sudah wujud. Emel admin lalai boleh ditukar tanpa mengubah kod.
+* **Commit**: `9923309`
+
+---
+
+### RBM-116: Tambah arahan `php spark idam:install` dan kumpulan DB `local`
+* **Tujuan**: Menyediakan satu arahan rasmi untuk pemasangan/penyediaan pangkalan data: cipta DB → jalankan migration → seed data asas.
+* **Tindakan**:
+  * Mencipta [app/Commands/Install.php](file:///c:/xampp/htdocs/idam/app/Commands/Install.php) (`php spark idam:install`):
+    * Langkah 1: `CREATE DATABASE IF NOT EXISTS` (nama DB disahkan dengan regex).
+    * Langkah 2: jalankan semua migration.
+    * Langkah 3: jalankan `InitialSeeder` (boleh dilangkau dengan `--no-seed`).
+    * Perlindungan: **enggan** berjalan pada kumpulan DB lalai (produksi) tanpa `--force`.
+    * Memaparkan ringkasan bilangan baris setiap jadual selepas selesai.
+  * Mengemaskini [app/Config/Database.php](file:///c:/xampp/htdocs/idam/app/Config/Database.php): menambah kumpulan `local` (127.0.0.1, `root`, tanpa kata laluan, DB `idam_db_local`) untuk pembangunan di localhost sahaja. Nilai boleh dioverride melalui `.env` (`database.local.*`). Kumpulan lalai (`default`) tidak diubah.
+* **Nota Teknikal**: `service('migrations')` dan `Database::seeder()` dalam CI4 cenderung membina sambungan pada kumpulan lalai. Arahan ini menggunakan sambungan eksplisit (`Services::migrations(null, $db, false)`) dan menukar `defaultGroup` secara sementara (dipulihkan dalam `finally`) supaya ujian localhost tidak menyentuh kredensial produksi dalam `.env`.
+* **Ujian di localhost**:
+  * `php spark idam:install -g local` pada DB kosong → berjaya (9 jadual, data asas lengkap).
+  * Dijalankan semula → tiada ralat, tiada data berganda.
+  * Dijalankan pada `idam_prodsim` (salinan data produksi) → tiada ralat, data sedia ada tidak bertambah.
+* **Commit**: `0d15352`
+
+---
+
+### RBM-117: Buang `create_db.php` yang telah digantikan oleh `idam:install`
+* **Tujuan**: Menghapuskan sumber skema kedua yang sudah basi (`create_db.php` hanya mempunyai 6 jadual, tiada `expiry_date`, tiada jadual audit) supaya hanya ada satu sumber kebenaran: migration + seeder.
+* **Tindakan**:
+  * Memadam `create_db.php`.
+  * Prosedur pemasangan baharu (didokumenkan di sini):
+    1. Tetapkan kredensial DB dalam `.env` (atau gunakan kumpulan `local` untuk ujian tempatan).
+    2. Jalankan: `php spark idam:install` (produksi) atau `php spark idam:install -g local` (localhost).
+    3. Untuk DB sedia ada, arahan ini selamat dijalankan (migration idempotent, seed menyemak kewujudan data).
+  * **Nota**: RBM-93 (kredensial `create_db.php` melalui env) kini **tidak lagi berkenaan** kerana fail tersebut telah dibuang.
+* **Kesan Keselamatan**: Tiada kredensial hardcoded dalam repo. Pemasangan baharu menggunakan kredensial `.env` yang sama dengan aplikasi (tiada lagi dua sumber kredensial berbeza).
+* **Commit**: `e1358c9`
 
 ---
 
