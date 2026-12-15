@@ -234,6 +234,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-116** | Tambah arahan `php spark idam:install` dan kumpulan sambungan DB `local` | `app/Commands/Install.php`, `app/Config/Database.php` | **SELESAI** | `0d15352` |
 | **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
 | **RBM-118** | Halaman log keluar papar sebab sebenar (manual / timeout / maintenance) | `app/Controllers/SessionController.php`, `app/Filters/RoleFilter.php`, `app/Views/forms/logout.php`, `app/Views/layout/page_layout.php` | **SELESAI** | `291028c` |
+| **RBM-119** | Tab **User Impersonation** dalam Settings — admin boleh log masuk sebagai mana-mana pengguna aktif (Role 1/2) untuk ujian | `app/Controllers/ImpersonationController.php`, `app/Views/admin/settings.php`, `app/Views/layout/page_layout.php`, `app/Filters/RoleFilter.php`, `app/Libraries/AuditTrailService.php`, `app/Config/Routes.php`, `app/Controllers/AdminController.php` | **SELESAI** | `753a1f2`, `47bd343`, `0e82208` |
 
 ---
 
@@ -1367,6 +1368,61 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Kesan Keselamatan**: Tiada perubahan pada pengesahan sesi atau keizinan. View tidak lagi membuat query DB (mengurangkan satu titik kegagalan pada halaman log keluar). Log audit kini merekod sebab log keluar.
 * **Commit**: `291028c`
 * **Tag pemulihan**: `backup/pre-rbm118-2026-12-15` (commit `9332c01`)
+
+---
+
+### RBM-119: Tab User Impersonation dalam Settings (login sebagai pengguna untuk ujian)
+
+* **Tujuan**: Membolehkan Administrator (Role 3) memulakan sesi sementara sebagai mana-mana pengguna aktif (Role 1 atau Role 2) yang wujud dalam jadual `users`, untuk menguji aliran kerja sebenar (paparan, butang, kebenaran unit, pelupusan) tanpa perlu mengetahui/menukar kata laluan pengguna. Selepas ujian, admin boleh kembali ke akaun asal dengan satu klik.
+
+* **Latar Belakang**: Sistem ini menggunakan SSO iStaff — tiada kata laluan tempatan dalam i-DAM. Untuk menguji paparan Role 1/Role 2, admin terpaksa meminta pengguna sebenar log masuk atau menukar `role` di pangkalan data secara manual (berisiko dan tidak diaudit). Ciri ini menyediakan cara terkawal, diaudit dan boleh dibatalkan.
+
+* **Tindakan**:
+  * [app/Controllers/ImpersonationController.php](file:///c:/xampp/htdocs/idam/app/Controllers/ImpersonationController.php) — **baharu**:
+    * `list()` — endpoint AJAX DataTables (server-side) untuk senarai pengguna; menyokong carian emel, tapisan role dan status; menandakan `can_impersonate` (aktif, bukan Role 3, bukan diri sendiri).
+    * `start()` — sahkan Role 3, suis induk ON, pengguna wujud, `status = 1`, role bukan 3, bukan diri sendiri; simpan identiti admin dalam `session('impersonator')`; set sesi pengguna sasaran (sama seperti `SessionController::set()`); `session()->regenerate(true)`; log audit `SECURITY / IMPERSONATION_START`.
+    * `stop()` — pulihkan identiti admin daripada `session('impersonator')`, `regenerate(true)`, log `SECURITY / IMPERSONATION_STOP`, kembali ke tab.
+    * `toggle()` — hidup/matikan suis induk dalam `system_settings` (`impersonation_enabled`), log audit.
+  * [app/Config/Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php) — 4 laluan POST: `admin/impersonate/list|start|toggle` (filter `role:3`) dan `admin/impersonate/stop` (tanpa filter role supaya sesi Role 1/2 boleh kembali ke admin). Semua dilindungi CSRF global.
+  * [app/Views/admin/settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php) — tab baharu **User Impersonation** (antara *System Health* dan *Data Reset*): amaran ujian, suis induk, tapisan role/status, medan *Reason* (pilihan), DataTable + butang **Login as** dengan pengesahan SweetAlert. Panduan Settings turut dikemas kini.
+  * [app/Views/layout/page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php) — banner terapung (bawah kanan) pada **semua** halaman semasa menyamar: e-mel sasaran, role, e-mel admin, tempoh sesi, dan butang **Return to Admin Account**.
+  * [app/Filters/RoleFilter.php](file:///c:/xampp/htdocs/idam/app/Filters/RoleFilter.php) — sesi yang menyamar dikecualikan daripada sekatan Maintenance Mode (supaya tidak dipaksa log keluar dan terkunci), tetapi sekatan peranan biasa masih terpakai.
+  * [app/Libraries/AuditTrailService.php](file:///c:/xampp/htdocs/idam/app/Libraries/AuditTrailService.php) — tindakan yang dibuat semasa menyamar ditambah penanda `[impersonated by <admin>]` pada deskripsi audit.
+  * [app/Controllers/AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php) + [app/Database/Seeds/InitialSeeder.php](file:///c:/xampp/htdocs/idam/app/Database/Seeds/InitialSeeder.php) — hantar status suis ke view; nilai lalai `impersonation_enabled = 0` untuk pemasangan baharu.
+
+* **Kawalan keselamatan**:
+  * Hanya Role 3 boleh mula, menukar suis dan melihat senarai; laluan `stop` hanya berfungsi jika `session('impersonator')` wujud.
+  * Role 3 (admin lain) **tidak boleh** disamar; akaun `status = 0` (pending) juga tidak boleh.
+  * Tiada penyamaran berlapis — percubaan kedua ditolak oleh filter peranan.
+  * Sidang sesi dijana semula (`regenerate(true)`) pada mula dan tamat untuk mengelak session fixation.
+  * Banner sentiasa kelihatan — admin tidak boleh "terlupa" bahawa mereka sedang menyamar.
+  * Jika admin log keluar semasa menyamar, sesi dimusnahkan sepenuhnya (perlu log masuk iStaff semula) — tiada pemulihan automatik.
+  * Tiada had masa (mengikut keputusan pemilik sistem); banner memaparkan tempoh sesi berjalan.
+
+* **Ujian di localhost** (`idam_db_local`; pengguna ujian Role 1, Role 2 dan satu akaun pending ditambah dalam DB ujian):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Tab muncul; suis OFF menunjukkan *Feature Disabled* | ✅ |
+  | `start` semasa suis OFF | ✅ Ditolak: "User impersonation is disabled..." |
+  | Hidupkan suis | ✅ `system_settings.impersonation_enabled = 1`, log audit direkod |
+  | Senarai AJAX (5 akaun) | ✅ `can_impersonate` betul: Role 3 & pending = false |
+  | Tapisan role=1 + status=1 | ✅ Hanya 1 baris (staf.bio) |
+  | Carian emel "staf" | ✅ 1 baris |
+  | Menyamar Role 1 | ✅ Dashboard sebagai Role 1, banner + e-mel sasaran + badge *User* |
+  | Role 1 menyamar cuba buka `/admin/settings` | ✅ Ditolak (redirect ke dashboard) |
+  | Penyamaran berlapis | ✅ Ditolak |
+  | Kembali ke admin (stop) | ✅ Banner hilang, e-mel admin dipulihkan, Settings 200 |
+  | Sasaran Role 3 | ✅ Ditolak: "Administrator accounts cannot be impersonated." |
+  | Sasaran pending | ✅ Ditolak: "Only active user accounts can be impersonated." |
+  | Sasaran tidak wujud | ✅ Ditolak: "User account not found." |
+  | Maintenance ON semasa menyamar | ✅ Dashboard 200 (tidak dipaksa keluar); stop berjaya; Settings admin 200 |
+  | Audit trail | ✅ `IMPERSONATION_START/STOP/ENABLED` dengan pelaku admin; tindakan semasa menyamar ditanda `[impersonated by ...]` |
+  | `php -l` semua fail terlibat | ✅ 0 ralat sintaks |
+
+* **Kesan Keselamatan**: Ciri ini memberi kuasa penuh kepada akaun Role 3 untuk bertindak sebagai mana-mana pengguna aktif — risiko penyalahgunaan dalaman wujud dan hanya boleh dikesan melalui audit trail. Suis induk (lalai OFF) membolehkan ciri ini dimatikan serta-merta tanpa deploy. Tindakan yang dilakukan semasa menyamar adalah **sebenar** (bukan simulasi) — untuk ujian berisiko, gunakan pangkalan data ujian.
+* **Commit**: `753a1f2`, `47bd343`, `0e82208`
+* **Tag pemulihan**: `backup/pre-rbm119-2026-12-15` (commit `60a4827`)
 
 ---
 
