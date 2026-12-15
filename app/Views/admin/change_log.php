@@ -1,6 +1,3 @@
-<?= $this->extend('layout/page_layout') ?>
-<?= $this->section('content') ?>
-
 <div class="card mb-4 shadow-sm">
     <div class="card-header bg-white d-flex align-items-center justify-content-between">
         <h5 class="mb-0"><i class="fa-solid fa-file-invoice-dollar me-2 text-primary"></i>Change Log</h5>
@@ -32,8 +29,6 @@
         Sumber: <code>ChangeRequestByUser.md</code> (Git-tracked, versi terkini).
     </div>
 </div>
-
-<?= $this->endSection() ?>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
