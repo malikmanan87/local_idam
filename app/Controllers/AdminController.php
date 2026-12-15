@@ -469,4 +469,62 @@ class AdminController extends BaseController
 
         return redirect()->to(base_url('admin/settings#tab-reset'))->with('error', 'Backup file not found.');
     }
+
+    /**
+     * RBM-120: Change Log — paparkan view Change Log (data dimuat melalui AJAX).
+     * Role 3 sahaja.
+     */
+    public function changeLog()
+    {
+        if ((int) session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Access Denied: Administrative clearance required.');
+        }
+
+        return view('admin/change_log');
+    }
+
+    /**
+     * RBM-120: Change Log AJAX — baca ChangeRequestByUser.md dan kembali JSON entri RBM.
+     * Role 3 sahaja. Tidak menggunakan shell_exec / git — selamat untuk server live.
+     */
+    public function changeLogAjax()
+    {
+        if ((int) session()->get('role') !== 3) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Access Denied.']);
+        }
+
+        $path = dirname(APPPATH) . DIRECTORY_SEPARATOR . 'ChangeRequestByUser.md';
+        $entries = [];
+        $error   = '';
+
+        if (!is_file($path)) {
+            $error = 'ChangeRequestByUser.md tidak dijumpai.';
+        } else {
+            $content = file_get_contents($path);
+            foreach (explode("\n", $content) as $rawLine) {
+                $line = rtrim($rawLine, "\r");
+                // Format: | **RBM-114** | Tajuan | `modul` | **SELESAI** | `2b2e7c8` |
+                if (preg_match(
+                    '/^\|\s*\*\*RBM-(\d+)\*\*\s*\|(.+?)\|(.+?)\|\s*\*\*([A-Z]+)\*\*\s*\|\s*`(.+?)`\s*\|/',
+                    $line,
+                    $m
+                )) {
+                    $entries[] = [
+                        'rbm'     => 'RBM-' . $m[1],
+                        'title'   => trim(strip_tags($m[2])),
+                        'module'  => trim(strip_tags($m[3])),
+                        'status'  => $m[4],
+                        'commit'  => str_replace('`', '', trim($m[5])), // remove all backticks
+                    ];
+                }
+            }
+            usort($entries, fn($a, $b) => (int) substr($a['rbm'], 4) <=> (int) substr($b['rbm'], 4));
+        }
+
+        return $this->response->setJSON([
+            'success' => empty($error),
+            'error'   => $error,
+            'entries' => $entries,
+        ]);
+    }
 }

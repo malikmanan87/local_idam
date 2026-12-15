@@ -94,6 +94,11 @@
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-change-log-btn" data-bs-toggle="tab" data-bs-target="#tab-change-log" type="button" role="tab" aria-controls="tab-change-log" aria-selected="false">
+                                <i class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>Change Log
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
                             <button class="nav-link fw-bold" id="tab-reset-btn" data-bs-toggle="tab" data-bs-target="#tab-reset" type="button" role="tab" aria-controls="tab-reset" aria-selected="false">
                                 <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Data Reset
                             </button>

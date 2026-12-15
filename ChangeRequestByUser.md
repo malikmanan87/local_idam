@@ -235,6 +235,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
 | **RBM-118** | Halaman log keluar papar sebab sebenar (manual / timeout / maintenance) | `app/Controllers/SessionController.php`, `app/Filters/RoleFilter.php`, `app/Views/forms/logout.php`, `app/Views/layout/page_layout.php` | **SELESAI** | `291028c` |
 | **RBM-119** | Tab **User Impersonation** dalam Settings — admin boleh log masuk sebagai mana-mana pengguna aktif (Role 1/2/3, termasuk admin lain) untuk ujian | `app/Controllers/ImpersonationController.php`, `app/Views/admin/settings.php`, `app/Views/layout/page_layout.php`, `app/Filters/RoleFilter.php`, `app/Libraries/AuditTrailService.php`, `app/Config/Routes.php`, `app/Controllers/AdminController.php` | **SELESAI** | `753a1f2`, `47bd343`, `0e82208`, `308c504` |
+| **RBM-120** | Tab **Change Log** dalam Settings — senarai semua titik perubahan daripada ChangeRequestByUser.md | `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php`, `app/Views/admin/settings.php` | **SELESAI** | (commit akan ditambah selepas push) |
 
 ---
 
