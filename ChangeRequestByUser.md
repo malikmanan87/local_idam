@@ -233,6 +233,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-115** | Tambah `InitialSeeder` untuk data asas (ganti bahagian seed `create_db.php`) | `app/Database/Seeds/InitialSeeder.php` | **SELESAI** | `9923309` |
 | **RBM-116** | Tambah arahan `php spark idam:install` dan kumpulan sambungan DB `local` | `app/Commands/Install.php`, `app/Config/Database.php` | **SELESAI** | `0d15352` |
 | **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
+| **RBM-118** | Halaman log keluar papar sebab sebenar (manual / timeout / maintenance) | `app/Controllers/SessionController.php`, `app/Filters/RoleFilter.php`, `app/Views/forms/logout.php`, `app/Views/layout/page_layout.php` | **SELESAI** | `291028c` |
 
 ---
 
@@ -1318,6 +1319,54 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * **Nota**: RBM-93 (kredensial `create_db.php` melalui env) kini **tidak lagi berkenaan** kerana fail tersebut telah dibuang.
 * **Kesan Keselamatan**: Tiada kredensial hardcoded dalam repo. Pemasangan baharu menggunakan kredensial `.env` yang sama dengan aplikasi (tiada lagi dua sumber kredensial berbeza).
 * **Commit**: `e1358c9`
+
+---
+
+### RBM-118: Halaman log keluar papar sebab sebenar (manual / timeout / maintenance)
+
+* **Tujuan**: Memastikan halaman log keluar memaparkan **satu** mesej yang tepat mengikut sebab pengguna sampai ke situ — bukan notis "Official Maintenance Lockdown" yang muncul walaupun pengguna log keluar secara manual atau sesi tamat tempoh.
+
+* **Latar Belakang (punca pepijat)**:
+  * `app/Views/forms/logout.php` membuat **query DB sendiri** (`system_settings.maintenance_mode`) dan memaparkan notis maintenance **setiap kali** `maintenance_mode = 1`, tanpa mengetahui sebab sebenar pengguna berada di halaman itu.
+  * Halaman yang sama digunakan oleh 5 laluan berbeza: log keluar manual, sesi tamat (biasa), sesi tamat (AJAX 401), dipaksa keluar kerana maintenance, dan maintenance aktif tanpa sesi.
+  * Akibatnya semasa maintenance aktif: pengguna yang sesinya tamat tempoh nampak **dua** mesej bercanggah (*"Session Terminated"* + *"Sesi tamat tempoh"* + *"Maintenance lockdown"*), dan pengguna yang log keluar secara manual pula nampak amaran maintenance.
+  * Notis maintenance juga tidak menggunakan `maintenance_reason` / `maintenance_eta` sebenar daripada DB (teks tetap/hardcoded).
+
+* **Tindakan**:
+  * [app/Controllers/SessionController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SessionController.php) — `logoutPage()`:
+    * Tentukan `$reason` mengikut keutamaan: query `?reason=` (disahkan terhadap senarai putih `manual|timeout|maintenance`) → flash `logout_reason` → kewujudan mesej `info`/`error` (dianggap `timeout`) → lalai `manual`.
+    * Jika `reason = maintenance`, baca `maintenance_reason` dan `maintenance_eta` melalui `SystemSettingsService::getMaintenanceState()` di dalam `try/catch` (jika DB gagal, halaman tetap dipaparkan dengan mesej lalai).
+    * Log audit `AUTH/LOGOUT` kini menyertakan sebab: `User {email} logged out ({reason})`.
+    * Hantar `reason`, `infoMessage`, `maintenanceReason`, `maintenanceEta` ke view.
+  * [app/Views/forms/logout.php](file:///c:/xampp/htdocs/idam/app/Views/forms/logout.php) — ditulis semula:
+    * Query DB di dalam view **dibuang** (view tidak lagi bergantung pada pangkalan data).
+    * Tajuk, ikon, warna dan subtajuk berubah mengikut sebab: *Session Terminated* (hijau), *Session Expired* (kuning), *Maintenance In Progress* (kuning/merah).
+    * Hanya **satu** blok mesej dipaparkan; mesej maintenance menggunakan sebab + ETA sebenar (titik akhir ayat ditambah automatik).
+    * Pengalihan automatik 5 saat ke iStaff dikekalkan.
+  * [app/Filters/RoleFilter.php](file:///c:/xampp/htdocs/idam/app/Filters/RoleFilter.php):
+    * Paksa keluar kerana maintenance → `redirect()->to(base_url('forms/logout?reason=maintenance'))`.
+    * Respons AJAX 401 maintenance menyertakan `logout_reason = maintenance` dan `redirect` berparameter.
+    * Sesi tamat (biasa) → flash `logout_reason = timeout`; respons AJAX 401 menyertakan `logout_reason = timeout` serta `redirect` berparameter.
+    * Mesej sesi tamat ditukar kepada Bahasa Inggeris untuk konsisten dengan UI halaman log keluar.
+  * [app/Views/layout/page_layout.php](file:///c:/xampp/htdocs/idam/app/Views/layout/page_layout.php):
+    * Interceptor AJAX 401 kini membaca `logout_reason` daripada respons: papar *Maintenance In Progress* atau *Session Expired* (English) dan menghala ke `payload.redirect`.
+
+* **Ujian di localhost** (`php spark serve`, kumpulan DB `local`):
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | `GET /forms/logout` | *Session Terminated* — tiada notis lain |
+  | `GET /forms/logout?reason=timeout` | *Session Expired* + mesej Inggeris |
+  | `GET /forms/logout?reason=maintenance` | *Maintenance In Progress* + sebab & ETA sebenar dari DB |
+  | `GET /forms/logout?reason=bogus` | Fallback ke *Session Terminated* |
+  | `GET /` tanpa sesi (maintenance OFF) | 302 → log keluar, halaman *Session Expired* (flash timeout) |
+  | `GET /` tanpa sesi (maintenance ON) | 302 → `forms/logout?reason=maintenance` |
+  | Log keluar manual semasa maintenance ON | *Session Terminated* — **notis maintenance tidak lagi muncul** |
+  | DB gagal disambung ketika maintenance | Halaman tetap dipaparkan dengan mesej lalai (tiada ralat) |
+  | `php -l` 4 fail | 0 ralat sintaks |
+
+* **Kesan Keselamatan**: Tiada perubahan pada pengesahan sesi atau keizinan. View tidak lagi membuat query DB (mengurangkan satu titik kegagalan pada halaman log keluar). Log audit kini merekod sebab log keluar.
+* **Commit**: `291028c`
+* **Tag pemulihan**: `backup/pre-rbm118-2026-12-15` (commit `9332c01`)
 
 ---
 
