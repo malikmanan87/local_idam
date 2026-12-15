@@ -51,6 +51,43 @@ class Database extends Config
         ],
     ];
 
+    /**
+     * Sambungan khas untuk pembangunan/pengujian di localhost.
+     *
+     * Tidak digunakan oleh aplikasi secara lalai (defaultGroup = 'default').
+     * Gunakan dengan arahan: php spark idam:install -g local
+     * Nilai boleh dioverride melalui .env: database.local.hostname, database.local.username,
+     * database.local.password, database.local.database
+     *
+     * @var array<string, mixed>
+     */
+    public array $local = [
+        'DSN'          => '',
+        'hostname'     => '127.0.0.1',
+        'username'     => 'root',
+        'password'     => '',
+        'database'     => 'idam_db_local',
+        'DBDriver'     => 'MySQLi',
+        'DBPrefix'     => '',
+        'pConnect'     => false,
+        'DBDebug'      => true,
+        'charset'      => 'utf8mb4',
+        'DBCollat'     => 'utf8mb4_general_ci',
+        'swapPre'      => '',
+        'encrypt'      => false,
+        'compress'     => false,
+        'strictOn'     => false,
+        'failover'     => [],
+        'port'         => 3306,
+        'numberNative' => false,
+        'foundRows'    => false,
+        'dateFormat'   => [
+            'date'     => 'Y-m-d',
+            'datetime' => 'Y-m-d H:i:s',
+            'time'     => 'H:i:s',
+        ],
+    ];
+
     //    /**
     //     * Sample database connection for SQLite3.
     //     *
