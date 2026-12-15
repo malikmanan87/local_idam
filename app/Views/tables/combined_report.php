@@ -2,7 +2,6 @@
 <?= $this->section('content') ?>
 
 <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.7/dataTables.bootstrap5.min.css') ?>">
-<link rel="stylesheet" href="/js/vendor/flatpickr/flatpickr.min.css">
 
 <style>
     /* Standardisasi Gaya DataTables */
@@ -439,20 +438,6 @@
 
 <script>
     $(document).ready(function() {
-        // Flatpickr range picker
-        if (typeof flatpickr !== 'undefined') {
-            flatpickr("#daterange", {
-                mode: "range",
-                dateFormat: "d-m-Y",
-                allowInput: true
-            });
-            flatpickr("#cancel_daterange", {
-                mode: "range",
-                dateFormat: "d-m-Y",
-                allowInput: true
-            });
-        }
-
         // 1. Stats Table (Client-side DataTables)
         $('#statsTable').DataTable({
             "paging": true,

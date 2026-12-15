@@ -52,7 +52,6 @@ $wallpaperCatalog = [
 
     <script src="<?= base_url('js/vendor/fontawesome/all.js') ?>" crossorigin="anonymous"></script>
     <script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
-    <script src="<?= base_url('js/vendor/flatpickr/flatpickr.min.js') ?>"></script>
 
     <style>
         #bg-video,
@@ -415,11 +414,6 @@ $wallpaperCatalog = [
 
     <script type="text/javascript">
         $(document).ready(function() {
-            flatpickr("#daterange", {
-                mode: "range",
-                dateFormat: "d-m-Y",
-                allowInput: true
-            });
 
             <?php if (!empty($systemState['pre_lockdown_minutes'])): ?>
             const preLockHtml = `<div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between gap-2 mt-3 mb-0" role="alert">
@@ -467,12 +461,6 @@ $wallpaperCatalog = [
                         parentTrigger.removeClass('collapsed');
                     }
                 }
-            });
-
-            flatpickr("#daterange", {
-                mode: "range",
-                dateFormat: "d-m-Y",
-                allowInput: true
             });
         });
 
