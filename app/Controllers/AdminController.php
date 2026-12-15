@@ -20,6 +20,7 @@ class AdminController extends BaseController
         SystemSettingsService::ensureAuditTable($db);
 
         $state = SystemSettingsService::getMaintenanceState($db);
+        $allSettings = SystemSettingsService::getAllSettings($db);
         $auditLogs = $db->table('maintenance_audit_logs')
             ->orderBy('created_at', 'DESC')
             ->limit(100)
@@ -42,6 +43,7 @@ class AdminController extends BaseController
             'audit_logs'           => $auditLogs,
             'system_health'        => SystemSettingsService::getSystemHealth($db),
             'reset_state'          => SystemSettingsService::getDataResetState($db),
+            'impersonation_enabled' => ($allSettings['impersonation_enabled'] ?? '0') === '1',
         ];
 
         return view('admin/settings', $data);

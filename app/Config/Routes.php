@@ -117,3 +117,11 @@ $routes->post('admin/deleteBackup', 'AdminController::deleteBackup', ['filter' =
 // Laluan untuk Audit Trail Log berpusat (Role 2 & 3)
 $routes->get('admin/audit-trail', 'AdminController::auditTrail', ['filter' => 'role:2,3']);
 $routes->post('admin/audit-trail/ajax', 'AdminController::auditTrailAjax', ['filter' => 'role:2,3']);
+
+// RBM-119: User Impersonation (testing) — Role 3 sahaja untuk mula/tutup suis.
+// Laluan "stop" sengaja tiada filter role supaya sesi yang menyamar sebagai
+// pengguna Role 1/2 tetap boleh kembali ke akaun admin.
+$routes->post('admin/impersonate/list', 'ImpersonationController::list', ['filter' => 'role:3']);
+$routes->post('admin/impersonate/start', 'ImpersonationController::start', ['filter' => 'role:3']);
+$routes->post('admin/impersonate/toggle', 'ImpersonationController::toggle', ['filter' => 'role:3']);
+$routes->post('admin/impersonate/stop', 'ImpersonationController::stop');

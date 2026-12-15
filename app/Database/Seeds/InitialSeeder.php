@@ -36,8 +36,9 @@ class InitialSeeder extends Seeder
         }
 
         $defaults = [
-            'maintenance_mode'   => '0',
-            'maintenance_reason' => 'The system is currently undergoing scheduled maintenance optimization.',
+            'maintenance_mode'     => '0',
+            'maintenance_reason'   => 'The system is currently undergoing scheduled maintenance optimization.',
+            'impersonation_enabled' => '0',
         ];
 
         foreach ($defaults as $key => $value) {
