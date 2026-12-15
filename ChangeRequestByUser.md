@@ -1269,7 +1269,10 @@ Bagi memastikan integriti kod dan dokumentasi antara persekitaran tempatan (Loca
    * Lakukan komit dan push fail dokumentasi ke GitHub.
 
 3. **Langkah 3: Paparan Kod Perintah Push rclone ke Live Server**
-   * Sentiasa paparkan kod perintah rasmi `rclone copy` ke Live Server pada penghujung respons:
+   * **SEBELUM** menjalankan command rclone manapun pada live server, anda **WAJIB** mendapatkan kebenaran (YA/TIDAK) daripada saya (pengguna) terlebih dahulu.
+   * Saya akan paparkan kod perintah rasmi `rclone copy` dan anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan.
+   * Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
+   * Sekiranya jawapan adalah **YA**, kod perintah rasmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
      ```powershell
      C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
      ```
