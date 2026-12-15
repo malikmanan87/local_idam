@@ -83,7 +83,7 @@ class CreateSchema extends Migration
         ]);
         $this->forge->addPrimaryKey('container_id');
         $this->forge->addKey('storage_id');
-        $this->forge->addKey(['storage_id', 'container_number', 'container_day'], 'idx_storage_num_day');
+        $this->forge->addKey(['storage_id', 'container_number', 'container_day'], false, false, 'idx_storage_num_day');
         $this->forge->createTable('containers', true);
 
         // 6. specimens
