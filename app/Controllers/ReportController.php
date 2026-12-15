@@ -126,17 +126,17 @@ class ReportController extends BaseController
         // ============================================================
         $unitSelect    = $this->request->getGet('unit') ?? 'all';
         $storageSelect = $this->request->getGet('storage_duration') ?? 'all';
-        $dateRange     = $this->request->getGet('daterange') ?? '';
+        $dateRange     = $this->request->getGet('d_start') ?? '';
         $cancelUnit    = $this->request->getGet('cancel_unit') ?? 'all';
-        $cancelDate    = $this->request->getGet('cancel_daterange') ?? '';
+        $cancelDate    = $this->request->getGet('c_start') ?? '';
 
         // Convert d-m-Y to Y-m-d for HTML5 date input
         if (!empty($dateRange)) {
-            $dt = DateTime::createFromFormat('d-m-Y', $dateRange);
+            $dt = DateTime::createFromFormat('Y-m-d', $dateRange);
             $dateRange = $dt ? $dt->format('Y-m-d') : $dateRange;
         }
         if (!empty($cancelDate)) {
-            $dt = DateTime::createFromFormat('d-m-Y', $cancelDate);
+            $dt = DateTime::createFromFormat('Y-m-d', $cancelDate);
             $cancelDate = $dt ? $dt->format('Y-m-d') : $cancelDate;
         }
 
@@ -178,7 +178,8 @@ class ReportController extends BaseController
 
         $unitSelect    = $this->request->getPost('unit') ?? 'all';
         $storageSelect = $this->request->getPost('storage_duration') ?? 'all';
-        $dateRange     = $this->request->getPost('daterange') ?? '';
+        $d_start       = $this->request->getPost('d_start') ?? '';
+        $d_end         = $this->request->getPost('d_end') ?? '';
 
         $db = \Config\Database::connect();
         $builder = $db->table('specimens s')
@@ -205,10 +206,9 @@ class ReportController extends BaseController
         if ($storageSelect !== 'all' && !empty($storageSelect)) {
             $builder->where('st.storage_id', $storageSelect);
         }
-        if (!empty($dateRange) && strpos($dateRange, ' to ') !== false) {
-            [$startD, $endD] = explode(' to ', $dateRange);
-            $startDate = \DateTime::createFromFormat('Y-m-d', trim($startD));
-            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($endD));
+        if (!empty($d_start) && !empty($d_end)) {
+            $startDate = \DateTime::createFromFormat('Y-m-d', trim($d_start));
+            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($d_end));
             if ($startDate && $endDate) {
                 $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                 $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -319,7 +319,8 @@ class ReportController extends BaseController
         $order       = $this->request->getPost('order') ?? [];
 
         $cancelUnit = $this->request->getPost('cancel_unit') ?? 'all';
-        $cancelDate = $this->request->getPost('cancel_daterange') ?? '';
+        $c_start    = $this->request->getPost('c_start') ?? '';
+        $c_end      = $this->request->getPost('c_end') ?? '';
 
         $db = \Config\Database::connect();
         $builder = $db->table('specimens s')
@@ -343,10 +344,9 @@ class ReportController extends BaseController
         if ($cancelUnit !== 'all' && !empty($cancelUnit)) {
             $builder->where('u.units_code', $cancelUnit);
         }
-        if (!empty($cancelDate) && strpos($cancelDate, ' to ') !== false) {
-            [$cStart, $cEnd] = explode(' to ', $cancelDate);
-            $startDate = \DateTime::createFromFormat('Y-m-d', trim($cStart));
-            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($cEnd));
+        if (!empty($c_start) && !empty($c_end)) {
+            $startDate = \DateTime::createFromFormat('Y-m-d', trim($c_start));
+            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($c_end));
             if ($startDate && $endDate) {
                 $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                 $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -452,7 +452,8 @@ class ReportController extends BaseController
         if ($type === 'disposal') {
             $unitSelect    = $this->request->getPost('unit') ?? 'all';
             $storageSelect = $this->request->getPost('storage_duration') ?? 'all';
-            $dateRange     = $this->request->getPost('daterange') ?? '';
+            $d_start       = $this->request->getPost('d_start') ?? '';
+            $d_end         = $this->request->getPost('d_end') ?? '';
 
             $builder = $db->table('specimens s')
                 ->select('s.*, u.units_name, c.container_label, st.storage_name')
@@ -476,10 +477,9 @@ class ReportController extends BaseController
             if ($storageSelect !== 'all' && !empty($storageSelect)) {
                 $builder->where('st.storage_id', $storageSelect);
             }
-            if (!empty($dateRange) && strpos($dateRange, ' to ') !== false) {
-                [$startD, $endD] = explode(' to ', $dateRange);
-                $startDate = \DateTime::createFromFormat('Y-m-d', trim($startD));
-                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($endD));
+            if (!empty($d_start) && !empty($d_end)) {
+                $startDate = \DateTime::createFromFormat('Y-m-d', trim($d_start));
+                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($d_end));
                 if ($startDate && $endDate) {
                     $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                     $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -517,7 +517,8 @@ class ReportController extends BaseController
             return $this->response->setJSON(['status' => 'success', 'data' => $exportData]);
         } elseif ($type === 'cancel') {
             $cancelUnit = $this->request->getPost('cancel_unit') ?? 'all';
-            $cancelDate = $this->request->getPost('cancel_daterange') ?? '';
+            $c_start    = $this->request->getPost('c_start') ?? '';
+            $c_end      = $this->request->getPost('c_end') ?? '';
 
             $builder = $db->table('specimens s')
                 ->select('s.*, u.units_name, c.container_label, st.storage_name')
@@ -538,10 +539,9 @@ class ReportController extends BaseController
             if ($cancelUnit !== 'all' && !empty($cancelUnit)) {
                 $builder->where('u.units_code', $cancelUnit);
             }
-            if (!empty($cancelDate) && strpos($cancelDate, ' to ') !== false) {
-                [$cStart, $cEnd] = explode(' to ', $cancelDate);
-                $startDate = \DateTime::createFromFormat('Y-m-d', trim($cStart));
-                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($cEnd));
+            if (!empty($c_start) && !empty($c_end)) {
+                $startDate = \DateTime::createFromFormat('Y-m-d', trim($c_start));
+                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($c_end));
                 if ($startDate && $endDate) {
                     $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                     $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');

@@ -315,7 +315,14 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label text-dark small fw-bold">Creation Date Range</label>
-                                        <input type="date" id="daterange" value="<?= esc($selectedDate) ?>" class="form-control bg-white">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="date" id="d_start" value="<?= esc($selectedDate) ?>" class="form-control bg-white" placeholder="Start">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="date" id="d_end" value="" class="form-control bg-white" placeholder="End">
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="col-md-2">
                                         <button type="button" id="filterDisposalBtn" class="btn btn-danger w-100">
@@ -379,7 +386,14 @@
                                     </div>
                                     <div class="col-md-5">
                                         <label class="form-label text-dark small fw-bold">Creation Date Range</label>
-                                        <input type="date" id="cancel_daterange" value="<?= esc($selectedCancelDate) ?>" class="form-control bg-white">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="date" id="c_start" value="<?= esc($selectedCancelDate) ?>" class="form-control bg-white" placeholder="Start">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="date" id="c_end" value="" class="form-control bg-white" placeholder="End">
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="col-md-3">
                                         <button type="button" id="filterCancelBtn" class="btn btn-warning w-100 fw-semibold text-dark">
@@ -459,7 +473,8 @@
                 data: function(d) {
                     d.unit = $('#unit').val();
                     d.storage_duration = $('#storage_duration').val();
-                    d.daterange = $('#daterange').val();
+                    d.d_start = $('#d_start').val();
+                    d.d_end = $('#d_end').val();
                 },
                 error: function(xhr, error, code) {
                     console.error('DataTables disposeTable error:', error, code);
@@ -489,7 +504,8 @@
                 type: "POST",
                 data: function(d) {
                     d.cancel_unit = $('#cancel_unit').val();
-                    d.cancel_daterange = $('#cancel_daterange').val();
+                    d.c_start = $('#c_start').val();
+                    d.c_end = $('#c_end').val();
                 },
                 error: function(xhr, error, code) {
                     console.error('DataTables cancelTable error:', error, code);
@@ -604,7 +620,8 @@
                     type: 'disposal',
                     unit: $('#unit').val(),
                     storage_duration: $('#storage_duration').val(),
-                    daterange: $('#daterange').val()
+                    d_start: $('#d_start').val(),
+                    d_end: $('#d_end').val()
                 },
                 success: function(response) {
                     btn.prop('disabled', false).html(origHtml);
@@ -652,7 +669,7 @@
             });
 
             const selectedUnitText = $('#unit option:selected').text();
-            const selectedDateRange = $('#daterange').val() || 'Semua Tarikh';
+            const selectedDateRange = $('#d_start').val() || 'Semua Tarikh';
             const tarikhJanaan = new Date().toLocaleDateString('ms-MY', {
                 day: '2-digit',
                 month: 'long',
@@ -849,7 +866,8 @@
                 data: {
                     type: 'cancel',
                     cancel_unit: $('#cancel_unit').val(),
-                    cancel_daterange: $('#cancel_daterange').val()
+                    c_start: $('#c_start').val(),
+                    c_end: $('#c_end').val()
                 },
                 success: function(response) {
                     btn.prop('disabled', false).html(origHtml);
@@ -933,7 +951,8 @@
                     type: 'disposal',
                     unit: $('#unit').val(),
                     storage_duration: $('#storage_duration').val(),
-                    daterange: $('#daterange').val()
+                    d_start: $('#d_start').val(),
+                    d_end: $('#d_end').val()
                 },
                 success: function(res) {
                     Swal.close();
@@ -985,7 +1004,8 @@
                 data: {
                     type: 'cancel',
                     cancel_unit: $('#cancel_unit').val(),
-                    cancel_daterange: $('#cancel_daterange').val()
+                    c_start: $('#c_start').val(),
+                    c_end: $('#c_end').val()
                 },
                 success: function(res) {
                     Swal.close();
@@ -1046,7 +1066,8 @@
                     type: 'disposal',
                     unit: $('#unit').val(),
                     storage_duration: $('#storage_duration').val(),
-                    daterange: $('#daterange').val()
+                    d_start: $('#d_start').val(),
+                    d_end: $('#d_end').val()
                 },
                 success: function(res) {
                     Swal.close();
@@ -1097,7 +1118,8 @@
                 data: {
                     type: 'cancel',
                     cancel_unit: $('#cancel_unit').val(),
-                    cancel_daterange: $('#cancel_daterange').val()
+                    c_start: $('#c_start').val(),
+                    c_end: $('#c_end').val()
                 },
                 success: function(res) {
                     Swal.close();
