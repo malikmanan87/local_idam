@@ -60,7 +60,7 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 }
 ?>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.css') ?>">
 
 <style>
     .card-header-tabs .nav-link {
@@ -279,10 +279,10 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
     </main>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/bootstrap/5.3.2/bootstrap.bundle.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jsbarcode/JsBarcode.all.min.js') ?>"></script>
 
 <script>
     var slotSpecimens = <?= json_encode($slotSpecimens ?? []) ?>;

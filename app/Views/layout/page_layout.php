@@ -48,12 +48,12 @@ $wallpaperCatalog = [
     <meta name="csrf-token" content="<?= csrf_hash() ?>">
 
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/dataTables.bootstrap5.min.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('js/vendor/flatpickr/flatpickr.min.css') ?>">
 
-    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="<?= base_url('js/vendor/fontawesome/all.js') ?>" crossorigin="anonymous"></script>
+    <script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
+    <script src="<?= base_url('js/vendor/flatpickr/flatpickr.min.js') ?>"></script>
 
     <style>
         #bg-video,
@@ -318,7 +318,7 @@ $wallpaperCatalog = [
 
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
     <script>
         // RBM-88: Global CSRF header for all jQuery AJAX (DataTables, $.post, $.ajax)
         (function () {
@@ -330,10 +330,10 @@ $wallpaperCatalog = [
             }
         })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="<?= base_url('js/vendor/bootstrap/5.2.3/bootstrap.bundle.min.js') ?>"></script>
+    <script src="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.js') ?>"></script>
+    <script src="<?= base_url('js/vendor/datatables/1.13.6/dataTables.bootstrap5.min.js') ?>"></script>
+    <script src="<?= base_url('js/vendor/jsbarcode/JsBarcode.all.min.js') ?>"></script>
     <script src="<?= base_url('js/scripts.js') ?>"></script>
 
     <script type="text/javascript">

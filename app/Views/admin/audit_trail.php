@@ -1,7 +1,7 @@
 <?= $this->extend('layout/page_layout') ?>
 <?= $this->section('content') ?>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/dataTables.bootstrap5.min.css') ?>">
 
 <div id="layoutSidenav_content">
     <main>
@@ -80,7 +80,7 @@
     </main>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
 <script>
     function showAuditTrailGuide() {
         Swal.fire({

@@ -1,7 +1,7 @@
 <?= $this->extend('layout/page_layout') ?>
 <?= $this->section('content') ?>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.7/dataTables.bootstrap5.min.css') ?>">
 <style>
     /* Kemaskan gaya tetingkap carian dan paging DataTables agar serasi dengan tema anda */
     .dataTables_wrapper .dataTables_paginate .paginate_button {
@@ -130,13 +130,13 @@
     </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="<?= base_url('js/vendor/xlsx/xlsx.full.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jspdf/jspdf.umd.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jspdf-autotable/jspdf.plugin.autotable.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
 
-<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script src="<?= base_url('js/vendor/datatables/1.13.7/jquery.dataTables.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/datatables/1.13.7/dataTables.bootstrap5.min.js') ?>"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {

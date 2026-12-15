@@ -7,8 +7,8 @@
     <title>i-DAM | New User Access Request</title>
 
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="<?= base_url('js/vendor/fontawesome/all.js') ?>" crossorigin="anonymous"></script>
+    <script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
 
     <style>
         body { 
@@ -115,8 +115,8 @@
     </div>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/bootstrap/5.2.3/bootstrap.bundle.min.js') ?>"></script>
 
 <?php if ($msg = session()->getFlashdata('success')): ?>
     <script>

@@ -206,7 +206,7 @@
     </main>
 </div>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.css') ?>">
 <style>
     .card-header-tabs .nav-link {
         color: #495057;
@@ -257,10 +257,10 @@
     }
 </style>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jsbarcode/JsBarcode.all.min.js') ?>"></script>
 
 <script>
     // =========================================================================

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>i-DAM | Maintenance Mode</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="<?= base_url('js/vendor/fontawesome/css/all.min.css') ?>">
     <style>
         body { text-align: center; padding: 100px 20px; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: #fff; }
         h1 { font-size: 40px; color: #ffc107; margin-bottom: 10px; margin-top: 20px; }

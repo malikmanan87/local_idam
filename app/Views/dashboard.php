@@ -143,9 +143,9 @@
     </main>
 </div>
 
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="<?= base_url('js/vendor/highcharts/highcharts.js') ?>"></script>
+<script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
+<script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
 
 <script>
     /* ===============================
