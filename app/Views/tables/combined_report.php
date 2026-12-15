@@ -2,6 +2,7 @@
 <?= $this->section('content') ?>
 
 <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.7/dataTables.bootstrap5.min.css') ?>">
+<link rel="stylesheet" href="<?= base_url('js/vendor/flatpickr/flatpickr.min.css') ?>">
 
 <style>
     /* Standardisasi Gaya DataTables */

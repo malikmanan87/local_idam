@@ -49,7 +49,6 @@ $wallpaperCatalog = [
 
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
     <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/dataTables.bootstrap5.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('js/vendor/flatpickr/flatpickr.min.css') ?>">
 
     <script src="<?= base_url('js/vendor/fontawesome/all.js') ?>" crossorigin="anonymous"></script>
     <script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
