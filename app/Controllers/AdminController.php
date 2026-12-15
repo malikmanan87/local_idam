@@ -516,7 +516,7 @@ class AdminController extends BaseController
                         ];
                     }
                 }
-                usort($entries, fn($a, $b) => (int) substr($a['rbm'], 4) <=> (int) substr($b['rbm'], 4));
+                usort($entries, fn($a, $b) => (int) substr($b['rbm'], 4) <=> (int) substr($a['rbm'], 4));
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }
