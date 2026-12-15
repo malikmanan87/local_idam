@@ -414,7 +414,7 @@
                         <div class="tab-pane fade" id="tab-impersonation" role="tabpanel" aria-labelledby="tab-impersonation-btn">
                             <div class="alert alert-warning border-0 shadow-sm py-2 px-3 mb-4 small">
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                                <strong>Testing Tool:</strong> Start a temporary session as any active non-admin user. Every start and stop is recorded in the Audit Log. Always use <b>Return to Admin Account</b> when finished — never leave a testing session open on an unattended workstation.
+                                <strong>Testing Tool:</strong> Start a temporary session as any active user (including other Administrators). Every start and stop is recorded in the Audit Log. Always use <b>Return to Admin Account</b> when finished — never leave a testing session open on an unattended workstation.
                             </div>
 
                             <form action="<?= base_url('admin/impersonate/toggle') ?>" method="POST" class="p-3 bg-white rounded-3 border mb-4 d-flex align-items-start justify-content-between gap-3">
@@ -482,7 +482,7 @@
                                     </table>
                                 </div>
                                 <div class="form-text text-muted small mt-2">
-                                    <i class="fa-solid fa-circle-info me-1"></i>Administrator (Role 3) and pending accounts cannot be impersonated.
+                                    <i class="fa-solid fa-circle-info me-1"></i>Any active account except yourself can be impersonated (including other Administrators).
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -700,7 +700,7 @@
                         </div>
                         <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
                             <i class="fa-solid fa-user-secret text-warning me-1"></i>
-                            <strong class="text-dark">User Impersonation:</strong> Temporarily log in as any active non-admin user for testing. A floating banner always offers <b>Return to Admin Account</b>, and every start/stop is recorded in the Audit Log.
+                            <strong class="text-dark">User Impersonation:</strong> Temporarily log in as any active user for testing (including other Administrators). A floating banner always offers <b>Return to Admin Account</b>, and every start/stop is recorded in the Audit Log.
                         </div>
                         <div class="p-2 bg-light border rounded mb-2 small text-muted">
                             <i class="fa-solid fa-heart-pulse text-success me-1"></i>

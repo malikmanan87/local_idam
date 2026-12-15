@@ -9,8 +9,9 @@ use App\Libraries\SystemSettingsService;
  * RBM-119: User Impersonation (Admin Role 3 only, testing purpose).
  *
  * Allows an Administrator to start a temporary session as another active
- * non-admin user. The original admin identity is kept in session
- * ('impersonator') so it can be restored at any time via "Return to Admin".
+ * user (including other Administrators). The original admin identity is kept
+ * in session ('impersonator') so it can be restored at any time via
+ * "Return to Admin".
  */
 class ImpersonationController extends BaseController
 {
@@ -86,8 +87,8 @@ class ImpersonationController extends BaseController
                 'units'         => $roleId === 3 ? 'All Units' : (empty($unitNames) ? '-' : implode(', ', $unitNames)),
                 'status'        => $statusId,
                 'status_label'  => $statusId === 1 ? 'Active' : 'Pending',
-                // Role 3 accounts and pending accounts cannot be impersonated.
-                'can_impersonate' => ($statusId === 1 && $roleId !== 3 && $userId !== $currentId),
+                // Any active account except oneself can be impersonated (including other admins).
+                'can_impersonate' => ($statusId === 1 && $userId !== $currentId),
             ];
         }
 
@@ -135,9 +136,6 @@ class ImpersonationController extends BaseController
         }
         if ((int) $target['status'] !== 1) {
             return redirect()->to($tabUrl)->with('error', 'Only active user accounts can be impersonated.');
-        }
-        if ((int) $target['role'] === 3) {
-            return redirect()->to($tabUrl)->with('error', 'Administrator accounts cannot be impersonated.');
         }
         if ($targetId === (int) session()->get('user_id')) {
             return redirect()->to($tabUrl)->with('error', 'You are already logged in as this user.');
