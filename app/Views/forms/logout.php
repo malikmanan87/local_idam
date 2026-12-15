@@ -7,7 +7,7 @@
     <meta http-equiv="refresh" content="5;url=https://istaff.unisza.edu.my/" />
     <title>i-DAM | Logged Out Successfully</title>
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+    <script src="<?= base_url('js/vendor/fontawesome/all.js') ?>" crossorigin="anonymous"></script>
     <style>
         body { 
             background-color: #1a1a1a; 
