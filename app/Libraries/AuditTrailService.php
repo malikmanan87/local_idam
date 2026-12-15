@@ -56,6 +56,15 @@ class AuditTrailService
                 ? $actorOverride['user_role']
                 : ($session->get('role') !== null ? (int)$session->get('role') : null);
 
+            // RBM-119: Tandakan tindakan yang dibuat semasa sesi impersonation
+            // supaya akaun pengguna sasaran tidak disalah anggap sebagai pelaku.
+            if ($actorOverride === null) {
+                $impersonator = $session->get('impersonator');
+                if (is_array($impersonator) && ! empty($impersonator['email'])) {
+                    $description .= ' [impersonated by ' . $impersonator['email'] . ']';
+                }
+            }
+
             $db->table('system_audit_logs')->insert([
                 'module'       => strtoupper(trim($module)),
                 'action'       => strtoupper(trim($action)),

@@ -318,6 +318,84 @@ $wallpaperCatalog = [
 
     </div>
 
+    <?php
+    // RBM-119: Pemberitahuan sesi impersonation (ujian admin) — sentiasa kelihatan
+    $impersonator = session('impersonator');
+    ?>
+    <?php if (is_array($impersonator) && ! empty($impersonator['email'])): ?>
+        <?php
+        $impRole      = (int) session('role');
+        $impRoleLabel = $impRole === 1 ? 'User' : ($impRole === 2 ? 'Superuser' : 'Admin');
+        $impStartedAt = (int) ($impersonator['started_at'] ?? time());
+        ?>
+        <style>
+            #impersonationFloat {
+                position: fixed;
+                right: 20px;
+                bottom: 20px;
+                z-index: 1080;
+                width: 340px;
+                max-width: calc(100vw - 40px);
+                background: #fff8e1;
+                border: 1px solid #ffc107;
+                border-left: 5px solid #ffc107;
+                border-radius: 10px;
+                padding: 14px 16px 12px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            }
+            @media (max-width: 576px) {
+                #impersonationFloat {
+                    right: 10px;
+                    left: 10px;
+                    bottom: 10px;
+                    width: auto;
+                }
+            }
+        </style>
+
+        <div id="impersonationFloat">
+            <div class="d-flex align-items-start gap-2 mb-2">
+                <i class="fa-solid fa-user-secret text-warning fs-5 mt-1"></i>
+                <div class="flex-grow-1">
+                    <div class="fw-bold small text-dark">Impersonation session active</div>
+                    <div class="small text-secondary">
+                        Logged in as <b><?= esc(session('email') ?? 'unknown') ?></b>
+                        <span class="badge bg-secondary ms-1"><?= esc($impRoleLabel) ?></span>
+                    </div>
+                    <div class="small text-muted">
+                        Admin: <?= esc($impersonator['email']) ?>
+                        · Elapsed: <span id="impersonationElapsed">0m 00s</span>
+                    </div>
+                </div>
+            </div>
+
+            <form action="<?= base_url('admin/impersonate/stop') ?>" method="POST" class="m-0">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-sm btn-dark w-100 fw-semibold">
+                    <i class="fa-solid fa-rotate-left me-1"></i>Return to Admin Account
+                </button>
+            </form>
+        </div>
+
+        <script>
+            (function () {
+                const startedAt = <?= (int) $impStartedAt ?> * 1000;
+                const el = document.getElementById('impersonationElapsed');
+                if (!el) return;
+
+                function render() {
+                    const total = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+                    const mins = Math.floor(total / 60);
+                    const secs = total % 60;
+                    el.textContent = mins + 'm ' + String(secs).padStart(2, '0') + 's';
+                }
+
+                render();
+                setInterval(render, 1000);
+            })();
+        </script>
+    <?php endif; ?>
+
     <script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
     <script>
         // RBM-88: Global CSRF header for all jQuery AJAX (DataTables, $.post, $.ajax)

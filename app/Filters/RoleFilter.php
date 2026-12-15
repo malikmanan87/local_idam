@@ -29,7 +29,13 @@ class RoleFilter implements FilterInterface
         $db = \Config\Database::connect();
         $maintenanceState = \App\Libraries\SystemSettingsService::getMaintenanceState($db);
 
-        if ($maintenanceState['is_active']) {
+        // RBM-119: Sesi yang sedang menyamar (impersonation) dikecualikan daripada
+        // sekatan Maintenance Mode supaya admin boleh menamatkan penyamaran
+        // (Return to Admin) walaupun sistem dikunci. Sekatan peranan biasa
+        // di bawah masih terpakai.
+        $isImpersonating = $session->has('impersonator');
+
+        if ($maintenanceState['is_active'] && ! $isImpersonating) {
             $userRole = (int)($session->get('role') ?? 0);
 
             // Hanya Admin (Role 3) dibenarkan akses sistem semasa Maintenance Mode aktif
