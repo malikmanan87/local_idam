@@ -315,7 +315,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label text-dark small fw-bold">Creation Date Range</label>
-                                        <input type="text" id="daterange" value="<?= esc($selectedDate) ?>" class="form-control bg-white" placeholder="All Dates">
+                                        <input type="date" id="daterange" value="<?= esc($selectedDate) ?>" class="form-control bg-white">
                                     </div>
                                     <div class="col-md-2">
                                         <button type="button" id="filterDisposalBtn" class="btn btn-danger w-100">
@@ -379,7 +379,7 @@
                                     </div>
                                     <div class="col-md-5">
                                         <label class="form-label text-dark small fw-bold">Creation Date Range</label>
-                                        <input type="text" id="cancel_daterange" value="<?= esc($selectedCancelDate) ?>" class="form-control bg-white" placeholder="All Dates">
+                                        <input type="date" id="cancel_daterange" value="<?= esc($selectedCancelDate) ?>" class="form-control bg-white">
                                     </div>
                                     <div class="col-md-3">
                                         <button type="button" id="filterCancelBtn" class="btn btn-warning w-100 fw-semibold text-dark">

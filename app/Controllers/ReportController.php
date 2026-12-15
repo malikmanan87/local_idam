@@ -130,6 +130,16 @@ class ReportController extends BaseController
         $cancelUnit    = $this->request->getGet('cancel_unit') ?? 'all';
         $cancelDate    = $this->request->getGet('cancel_daterange') ?? '';
 
+        // Convert d-m-Y to Y-m-d for HTML5 date input
+        if (!empty($dateRange)) {
+            $dt = DateTime::createFromFormat('d-m-Y', $dateRange);
+            $dateRange = $dt ? $dt->format('Y-m-d') : $dateRange;
+        }
+        if (!empty($cancelDate)) {
+            $dt = DateTime::createFromFormat('d-m-Y', $cancelDate);
+            $cancelDate = $dt ? $dt->format('Y-m-d') : $cancelDate;
+        }
+
         return view('tables/combined_report', [
             'title'              => 'Centralized Reports',
             'units'              => $unitsData,
@@ -197,8 +207,8 @@ class ReportController extends BaseController
         }
         if (!empty($dateRange) && strpos($dateRange, ' to ') !== false) {
             [$startD, $endD] = explode(' to ', $dateRange);
-            $startDate = \DateTime::createFromFormat('d-m-Y', trim($startD));
-            $endDate   = \DateTime::createFromFormat('d-m-Y', trim($endD));
+            $startDate = \DateTime::createFromFormat('Y-m-d', trim($startD));
+            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($endD));
             if ($startDate && $endDate) {
                 $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                 $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -335,8 +345,8 @@ class ReportController extends BaseController
         }
         if (!empty($cancelDate) && strpos($cancelDate, ' to ') !== false) {
             [$cStart, $cEnd] = explode(' to ', $cancelDate);
-            $startDate = \DateTime::createFromFormat('d-m-Y', trim($cStart));
-            $endDate   = \DateTime::createFromFormat('d-m-Y', trim($cEnd));
+            $startDate = \DateTime::createFromFormat('Y-m-d', trim($cStart));
+            $endDate   = \DateTime::createFromFormat('Y-m-d', trim($cEnd));
             if ($startDate && $endDate) {
                 $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                 $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -468,8 +478,8 @@ class ReportController extends BaseController
             }
             if (!empty($dateRange) && strpos($dateRange, ' to ') !== false) {
                 [$startD, $endD] = explode(' to ', $dateRange);
-                $startDate = \DateTime::createFromFormat('d-m-Y', trim($startD));
-                $endDate   = \DateTime::createFromFormat('d-m-Y', trim($endD));
+                $startDate = \DateTime::createFromFormat('Y-m-d', trim($startD));
+                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($endD));
                 if ($startDate && $endDate) {
                     $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                     $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
@@ -530,8 +540,8 @@ class ReportController extends BaseController
             }
             if (!empty($cancelDate) && strpos($cancelDate, ' to ') !== false) {
                 [$cStart, $cEnd] = explode(' to ', $cancelDate);
-                $startDate = \DateTime::createFromFormat('d-m-Y', trim($cStart));
-                $endDate   = \DateTime::createFromFormat('d-m-Y', trim($cEnd));
+                $startDate = \DateTime::createFromFormat('Y-m-d', trim($cStart));
+                $endDate   = \DateTime::createFromFormat('Y-m-d', trim($cEnd));
                 if ($startDate && $endDate) {
                     $builder->where('s.created_at >=', $startDate->format('Y-m-d') . ' 00:00:00');
                     $builder->where('s.created_at <=', $endDate->format('Y-m-d') . ' 23:59:59');
