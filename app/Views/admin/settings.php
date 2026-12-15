@@ -86,6 +86,14 @@
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-impersonation-btn" data-bs-toggle="tab" data-bs-target="#tab-impersonation" type="button" role="tab" aria-controls="tab-impersonation" aria-selected="false">
+                                <i class="fa-solid fa-user-secret text-warning me-2"></i>User Impersonation
+                                <?php if (!empty($impersonation_enabled)): ?>
+                                    <span class="badge bg-warning text-dark rounded-pill ms-1">ON</span>
+                                <?php endif; ?>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
                             <button class="nav-link fw-bold" id="tab-reset-btn" data-bs-toggle="tab" data-bs-target="#tab-reset" type="button" role="tab" aria-controls="tab-reset" aria-selected="false">
                                 <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Data Reset
                             </button>
@@ -401,7 +409,86 @@
                         </div>
 
                         <!-- ========================================== -->
-                        <!-- TAB 5: CONDITIONAL DATA RESET (PRE-PROD)   -->
+                        <!-- TAB 5: USER IMPERSONATION (TESTING)         -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-impersonation" role="tabpanel" aria-labelledby="tab-impersonation-btn">
+                            <div class="alert alert-warning border-0 shadow-sm py-2 px-3 mb-4 small">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                <strong>Testing Tool:</strong> Start a temporary session as any active non-admin user. Every start and stop is recorded in the Audit Log. Always use <b>Return to Admin Account</b> when finished — never leave a testing session open on an unattended workstation.
+                            </div>
+
+                            <form action="<?= base_url('admin/impersonate/toggle') ?>" method="POST" class="p-3 bg-white rounded-3 border mb-4 d-flex align-items-start justify-content-between gap-3">
+                                <?= csrf_field() ?>
+                                <div>
+                                    <label class="form-check-label fw-bold text-dark d-block mb-1" for="impersonationEnabledSwitch" style="cursor: pointer;">
+                                        Enable User Impersonation
+                                    </label>
+                                    <div class="form-text text-muted small">
+                                        Master switch stored in <code>system_settings</code>. When disabled, no impersonation session can be started.
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="form-check form-switch pt-1">
+                                        <input class="form-check-input" type="checkbox" name="impersonation_enabled" id="impersonationEnabledSwitch" value="1"
+                                            style="width: 2.8em; height: 1.5em; cursor: pointer;"
+                                            <?= !empty($impersonation_enabled) ? 'checked' : '' ?>>
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">Save</button>
+                                </div>
+                            </form>
+
+                            <?php if (empty($impersonation_enabled)): ?>
+                                <div class="alert alert-secondary border-0 shadow-sm mb-0 small">
+                                    <i class="fa-solid fa-lock me-2"></i>
+                                    <strong>Feature Disabled:</strong> Turn on the master switch above to enable testing sessions.
+                                </div>
+                            <?php else: ?>
+                                <div class="row g-3 align-items-end mb-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold text-secondary mb-1" for="impersonationRoleFilter">Role</label>
+                                        <select id="impersonationRoleFilter" class="form-select form-select-sm">
+                                            <option value="0">All roles</option>
+                                            <option value="1">User (Role 1)</option>
+                                            <option value="2">Superuser (Role 2)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold text-secondary mb-1" for="impersonationStatusFilter">Status</label>
+                                        <select id="impersonationStatusFilter" class="form-select form-select-sm">
+                                            <option value="1" selected>Active</option>
+                                            <option value="0">Pending</option>
+                                            <option value="">All</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold text-secondary mb-1" for="impersonationReason">Reason (optional)</label>
+                                        <input type="text" class="form-control form-control-sm" id="impersonationReason" maxlength="255"
+                                            placeholder="e.g. Testing disposal workflow for Role 1">
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table id="impersonationUsersTable" class="table table-striped table-bordered align-middle w-100 small">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Units</th>
+                                                <th>Status</th>
+                                                <th class="text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div class="form-text text-muted small mt-2">
+                                    <i class="fa-solid fa-circle-info me-1"></i>Administrator (Role 3) and pending accounts cannot be impersonated.
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 6: CONDITIONAL DATA RESET (PRE-PROD)   -->
                         <!-- ========================================== -->
                         <div class="tab-pane fade" id="tab-reset" role="tabpanel" aria-labelledby="tab-reset-btn">
                             <?php $rs = $reset_state ?? []; ?>
@@ -610,6 +697,10 @@
                         <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
                             <i class="fa-solid fa-bullhorn text-primary me-1"></i>
                             <strong class="text-dark">Global Announcement:</strong> Broadcast a dismissible banner across all pages without locking down the system.
+                        </div>
+                        <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-user-secret text-warning me-1"></i>
+                            <strong class="text-dark">User Impersonation:</strong> Temporarily log in as any active non-admin user for testing. A floating banner always offers <b>Return to Admin Account</b>, and every start/stop is recorded in the Audit Log.
                         </div>
                         <div class="p-2 bg-light border rounded mb-2 small text-muted">
                             <i class="fa-solid fa-heart-pulse text-success me-1"></i>
@@ -928,6 +1019,128 @@
                         });
                     }
                 });
+            });
+        });
+    });
+</script>
+
+<script>
+    // RBM-119: User Impersonation tab — server-side DataTable + start session
+    document.addEventListener('DOMContentLoaded', function () {
+        const tableEl = document.getElementById('impersonationUsersTable');
+        if (!tableEl || typeof jQuery === 'undefined') {
+            return;
+        }
+
+        const $ = jQuery;
+
+        function escapeHtml(value) {
+            return $('<div>').text(String(value || '')).html();
+        }
+
+        const dt = $('#impersonationUsersTable').DataTable({
+            processing: true,
+            serverSide: true,
+            pageLength: 10,
+            ajax: {
+                url: '<?= base_url('admin/impersonate/list') ?>',
+                type: 'POST',
+                data: function (d) {
+                    d.role = $('#impersonationRoleFilter').val();
+                    d.status = $('#impersonationStatusFilter').val();
+                }
+            },
+            columns: [
+                { data: 'email' },
+                { data: 'role_label' },
+                { data: 'units' },
+                {
+                    data: 'status_label',
+                    render: function (_v, _t, row) {
+                        return Number(row.status) === 1
+                            ? '<span class="badge bg-success">Active</span>'
+                            : '<span class="badge bg-secondary">Pending</span>';
+                    }
+                },
+                {
+                    data: 'can_impersonate',
+                    orderable: false,
+                    className: 'text-center',
+                    render: function (_v, _t, row) {
+                        if (!row.can_impersonate) {
+                            return '<span class="text-muted small">Not allowed</span>';
+                        }
+
+                        return '<button type="button" class="btn btn-sm btn-warning fw-semibold btn-impersonate"'
+                            + ' data-user-id="' + Number(row.user_id) + '"'
+                            + ' data-email="' + escapeHtml(row.email) + '">'
+                            + '<i class="fa-solid fa-right-to-bracket me-1"></i>Login as</button>';
+                    }
+                }
+            ],
+            order: [[0, 'asc']],
+            language: {
+                emptyTable: 'No user accounts match the selected filter.',
+                zeroRecords: 'No user accounts match the selected filter.'
+            }
+        });
+
+        $('#impersonationRoleFilter, #impersonationStatusFilter').on('change', function () {
+            dt.ajax.reload();
+        });
+
+        $('#impersonationUsersTable').on('click', '.btn-impersonate', function () {
+            const userId = $(this).data('user-id');
+            const email = String($(this).data('email') || '');
+            const reason = String($('#impersonationReason').val() || '').trim();
+
+            const submitForm = function () {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '<?= base_url('admin/impersonate/start') ?>';
+                form.style.display = 'none';
+
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '<?= csrf_token() ?>';
+                csrfInput.value = '<?= csrf_hash() ?>';
+
+                const idInput = document.createElement('input');
+                idInput.type = 'hidden';
+                idInput.name = 'user_id';
+                idInput.value = userId;
+
+                const reasonInput = document.createElement('input');
+                reasonInput.type = 'hidden';
+                reasonInput.name = 'reason';
+                reasonInput.value = reason;
+
+                form.appendChild(csrfInput);
+                form.appendChild(idInput);
+                form.appendChild(reasonInput);
+                document.body.appendChild(form);
+                form.submit();
+            };
+
+            if (typeof Swal === 'undefined') {
+                if (window.confirm('Start impersonation as ' + email + '?')) {
+                    submitForm();
+                }
+                return;
+            }
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Start Impersonation?',
+                text: 'You will be logged in as ' + email + '. All actions are recorded in the audit log.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, log in as this user',
+                confirmButtonColor: '#ffc107',
+                cancelButtonText: 'Cancel'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    submitForm();
+                }
             });
         });
     });
