@@ -47,10 +47,11 @@ class RoleFilter implements FilterInterface
                         if ($request->isAJAX()) {
                             return service('response')->setStatusCode(401)->setJSON([
                                 'session_expired' => true,
-                                'redirect' => base_url('forms/logout')
+                                'logout_reason'   => 'maintenance',
+                                'redirect' => base_url('forms/logout?reason=maintenance')
                             ]);
                         }
-                        return redirect()->to(base_url('forms/logout'));
+                        return redirect()->to(base_url('forms/logout?reason=maintenance'));
                     }
 
                     return;
@@ -88,13 +89,15 @@ class RoleFilter implements FilterInterface
                     ->setStatusCode(401)
                     ->setJSON([
                         'session_expired' => true,
-                        'message' => 'Sesi anda telah tamat tempoh kerana tiada aktiviti. Sila log masuk semula.',
-                        'redirect' => base_url('forms/logout')
+                        'logout_reason' => 'timeout',
+                        'message' => 'Your session expired due to inactivity. Please log in again.',
+                        'redirect' => base_url('forms/logout?reason=timeout')
                     ]);
             }
 
             return redirect()->to(base_url('forms/logout'))
-                ->with('info', 'Sesi anda telah tamat tempoh kerana tiada aktiviti. Sila log masuk semula.');
+                ->with('logout_reason', 'timeout')
+                ->with('info', 'Your session expired due to inactivity. Please log in again.');
         }
 
         // 5. Sekatan jika akaun masih pending (Status 0)

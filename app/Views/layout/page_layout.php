@@ -408,15 +408,22 @@ $wallpaperCatalog = [
         $(document).ajaxError(function(event, jqXHR) {
             if (jqXHR.status === 401 && !isSessionExpiredModalOpen) {
                 isSessionExpiredModalOpen = true;
+
+                const payload       = jqXHR.responseJSON || {};
+                const isMaintenance = payload.logout_reason === 'maintenance';
+                const targetUrl     = payload.redirect || "<?= base_url('forms/logout?reason=timeout') ?>";
+
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Sesi Tamat Tempoh',
-                    text: 'Sesi anda telah tamat tempoh kerana tiada aktiviti. Anda akan dialihkan ke halaman log keluar.',
+                    title: isMaintenance ? 'Maintenance In Progress' : 'Session Expired',
+                    text: isMaintenance
+                        ? 'The system is currently under maintenance. You will be redirected to the logout page.'
+                        : 'Your session expired due to inactivity. You will be redirected to the logout page.',
                     confirmButtonText: 'OK',
                     confirmButtonColor: '#0d6efd',
                     allowOutsideClick: false
                 }).then(function() {
-                    window.location.href = "<?= base_url('forms/logout') ?>";
+                    window.location.href = targetUrl;
                 });
             }
         });

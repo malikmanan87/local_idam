@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
+use App\Libraries\SystemSettingsService;
 use App\Models\UsersModel;
 
 class SessionController extends BaseController
@@ -93,14 +94,55 @@ class SessionController extends BaseController
     public function logoutPage()
     {
         $session = session();
-        if ($session->has('user_id')) {
-            AuditTrailService::log('AUTH', 'LOGOUT', 'User logged out: ' . ($session->get('email') ?? 'unknown'), 'user:' . $session->get('user_id'));
-        }
+
         $infoMessage = $session->getFlashdata('info') ?? $session->getFlashdata('error');
+        $flashReason = $session->getFlashdata('logout_reason');
+        $queryReason = $this->request->getGet('reason');
+
+        // Tentukan sebab sebenar pengguna sampai ke halaman ini supaya mesej
+        // yang dipaparkan tepat (manual / timeout / maintenance).
+        $allowedReasons = ['manual', 'timeout', 'maintenance'];
+        $reason         = 'manual';
+
+        if (is_string($queryReason) && in_array($queryReason, $allowedReasons, true)) {
+            $reason = $queryReason;
+        } elseif (is_string($flashReason) && in_array($flashReason, $allowedReasons, true)) {
+            $reason = $flashReason;
+        } elseif (! empty($infoMessage)) {
+            $reason = 'timeout';
+        }
+
+        if ($session->has('user_id')) {
+            AuditTrailService::log(
+                'AUTH',
+                'LOGOUT',
+                'User ' . ($session->get('email') ?? 'unknown') . ' logged out (' . $reason . ')',
+                'user:' . $session->get('user_id')
+            );
+        }
+
+        $maintenanceReason = '';
+        $maintenanceEta    = '';
+
+        if ($reason === 'maintenance') {
+            try {
+                $state = SystemSettingsService::getMaintenanceState(\Config\Database::connect());
+                $maintenanceReason = $state['reason'] ?? '';
+                $maintenanceEta    = $state['eta'] ?? '';
+            } catch (\Throwable $e) {
+                log_message('error', 'logoutPage: gagal membaca state maintenance: ' . $e->getMessage());
+            }
+        }
+
         $session->destroy(); // 🌟 Memusnahkan semua data sesi (role, user_id dll)
 
-        // Paparkan halaman logout dengan mesej sesi tamat jika ada
-        return view('forms/logout', ['infoMessage' => $infoMessage]);
+        // Paparkan halaman logout dengan mesej mengikut sebab sebenar
+        return view('forms/logout', [
+            'reason'            => $reason,
+            'infoMessage'       => $infoMessage,
+            'maintenanceReason' => $maintenanceReason,
+            'maintenanceEta'    => $maintenanceEta,
+        ]);
     }
 
     /**
