@@ -239,6 +239,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-131** | Add RBM-128, RBM-129, RBM-130 to idamlogs.md summary table | `idamlogs.md` | **SELESAI** | `dff3f0d` |
 | **RBM-132** | Ubah Peraturan Tetap kepada Iron Rule (Dokumentasi dulu, kebenaran rclone, baru deploy) | `idamlogs.md` | **SELESAI** | `b4aa946` |
 | **RBM-133** | Ubah Peraturan Tetap kepada Iron Rule (5 langkah: localhost test -> git push -> dokumentasi rbm -> kebenaran rclone -> deploy) | `idamlogs.md` | **SELESAI** | `5e20dc0` |
+| **RBM-134** | Rename ChangeRequestByUser.md to idamlogs.md, remove RequestByUser/RequestByMe references | `idamlogs.md` | **SELESAI** | `47c7409` |
+| **RBM-135** | Tambah butang "Muat Semula Logs" pada tab Change Log (refresh AJAX tanpa reload halaman) | `app/Views/admin/change_log.php` | **SELESAI** | (akan ditambah selepas push) |
 
 ---
 
