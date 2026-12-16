@@ -162,8 +162,6 @@
                                                 </form>
 
                                                 <!-- Kumpulan 2: DISPOSE (tindakan permanen, tidak boleh dibatalkan) -->
-                                                <span class="badge bg-dark text-light border border-light small px-2 py-1 align-middle" style="font-size:0.75rem;">DISPOSE</span>
-
                                                 <button type="button" class="btn btn-sm btn-outline-danger dispose-selected-btn"
                                                     data-table="#<?= esc($tableId) ?>"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
