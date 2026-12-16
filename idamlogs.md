@@ -264,6 +264,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-156** | Kemaskini footer — tambah 'Best viewed with Microsoft Edge / Google Chrome' di sebelah kredit sistem | `app/Views/layout/page_layout.php` | **SELESAI** | `131f552` |
 | **RBM-157** | Tambah modul Relocate Samples untuk storage — butang 'Relocate' pada baris storage, modal pilih storage tujuan, hanya specimen aktif & belum request disposal dipindah, audit trail direkod; Superuser Disposal Guide dikemas kini dengan info Sample Relocation | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Config/Routes.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `807186b`, `3207d33`, `4164b86` |
 | **RBM-158** | Suselaraskan butang Relocate dalam btn-group (sama baris dengan butang status Active/Inactive/Maintenance) — tiada `mt-2` yang mendorong butang ke bawah | `app/Views/tables/maintenance.php` | **SELESAI** | `4164b86` |
+| **RBM-159** | Tambah panduan Sample Relocation dalam Equipment Maintenance Panel Operations Guide — syarat kelayakan specimen, aliran pemindahan, reason wajib, audit trail | `app/Views/tables/maintenance.php` | **SELESAI** | `823fa1a` |
 
 ---
 
