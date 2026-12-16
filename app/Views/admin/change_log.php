@@ -55,8 +55,8 @@
                         '<i class="fa-solid fa-triangle-exclamation me-2"></i>' +
                         jQuery('<div>').text(data.error || 'Unknown error.').html() +
                         '</td></tr>';
-                    refreshBtn.prop('disabled', false);
-                    refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
+                    refreshBtn.disabled = false;
+                    refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
                     return;
                 }
 
@@ -71,8 +71,8 @@
                         dataTable.clear().destroy();
                         dataTable = null;
                     }
-                    refreshBtn.prop('disabled', false);
-                    refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
+                    refreshBtn.disabled = false;
+                    refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
                     return;
                 }
 
@@ -117,14 +117,14 @@
                         }
                     });
                 }
-                refreshBtn.prop('disabled', false);
-                refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
             }).fail(function () {
                 tableBody.innerHTML =
                     '<tr><td colspan="2" class="text-center text-danger py-4">' +
                     '<i class="fa-solid fa-wifi me-2"></i>Failed to load RBM entries. Please try again.</td></tr>';
-                refreshBtn.prop('disabled', false);
-                refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
             });
         }
 
@@ -133,8 +133,8 @@
 
         // Refresh button click handler
         refreshBtn.addEventListener('click', function () {
-            refreshBtn.prop('disabled', true)
-                .html('<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Refreshing…');
+            refreshBtn.disabled = true;
+            refreshBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Refreshing…';
             loadChangeLogData();
         });
     });
