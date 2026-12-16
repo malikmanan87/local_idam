@@ -316,17 +316,26 @@
             drawCallback: function(settings) {
                 var tableSelector = '#' + $(this).attr('id');
                 var $btn   = $('.toggle-all-checkboxes-btn[data-table="' + tableSelector + '"]');
+                var $reqBtn = $('.request-dispose-selected-btn[data-table="' + tableSelector + '"]');
                 var total  = $(tableSelector + ' tbody .dispose-checkbox').length;
                 var checked = $(tableSelector + ' tbody .dispose-checkbox:checked').length;
 
-                if (total > 0 && checked === total) {
-                    $btn.data('state', 'checked')
-                        .html('<i class="fa-solid fa-square-minus me-1"></i> Untick All')
-                        .removeClass('btn-outline-primary').addClass('btn-outline-secondary');
+                // Sembunyikan butang toggle dan Request Selected jika tiada sample dalam jadual
+                if (total === 0) {
+                    $btn.hide();
+                    $reqBtn.hide();
                 } else {
-                    $btn.data('state', 'unchecked')
-                        .html('<i class="fa-solid fa-square-check me-1"></i> Select All')
-                        .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
+                    $btn.show();
+                    $reqBtn.show();
+                    if (checked === total) {
+                        $btn.data('state', 'checked')
+                            .html('<i class="fa-solid fa-square-minus me-1"></i> Untick All')
+                            .removeClass('btn-outline-primary').addClass('btn-outline-secondary');
+                    } else {
+                        $btn.data('state', 'unchecked')
+                            .html('<i class="fa-solid fa-square-check me-1"></i> Select All')
+                            .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
+                    }
                 }
 
                 // Semak unrequestedCount dari AJAX response untuk show/hide glow-button
