@@ -81,16 +81,16 @@
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-bold" id="tab-health-btn" data-bs-toggle="tab" data-bs-target="#tab-health" type="button" role="tab" aria-controls="tab-health" aria-selected="false">
-                                <i class="fa-solid fa-heart-pulse text-success me-2"></i>System Health
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
                             <button class="nav-link fw-bold" id="tab-impersonation-btn" data-bs-toggle="tab" data-bs-target="#tab-impersonation" type="button" role="tab" aria-controls="tab-impersonation" aria-selected="false">
                                 <i class="fa-solid fa-user-secret text-warning me-2"></i>User Impersonation
                                 <?php if (!empty($impersonation_enabled)): ?>
                                     <span class="badge bg-warning text-dark rounded-pill ms-1">ON</span>
                                 <?php endif; ?>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-health-btn" data-bs-toggle="tab" data-bs-target="#tab-health" type="button" role="tab" aria-controls="tab-health" aria-selected="false">
+                                <i class="fa-solid fa-heart-pulse text-success me-2"></i>System Health
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
@@ -356,66 +356,6 @@
                         <!-- ========================================== -->
                         <!-- TAB 4: SYSTEM HEALTH & DIAGNOSTICS         -->
                         <!-- ========================================== -->
-                        <div class="tab-pane fade" id="tab-health" role="tabpanel" aria-labelledby="tab-health-btn">
-                            <?php $h = $system_health ?? []; ?>
-                            <div class="row g-3">
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-solid fa-database text-primary me-1"></i>Database Connection</div>
-                                        <div class="fs-5 fw-bold <?= !empty($h['db_connected']) ? 'text-success' : 'text-danger' ?>">
-                                            <?= !empty($h['db_connected']) ? 'Connected' : 'Disconnected' ?>
-                                        </div>
-                                        <div class="small text-secondary mt-1">MySQL: <?= esc($h['db_version'] ?? 'N/A') ?></div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-brands fa-php text-indigo me-1"></i>Runtime Environment</div>
-                                        <div class="fs-5 fw-bold text-dark">PHP <?= esc($h['php_version'] ?? PHP_VERSION) ?></div>
-                                        <div class="small text-secondary mt-1">CI4 Env: <span class="badge bg-dark"><?= esc($h['ci_environment'] ?? 'production') ?></span></div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-solid fa-hard-drive text-warning me-1"></i>Storage &amp; Writable</div>
-                                        <div class="fs-5 fw-bold text-dark">
-                                            <?= isset($h['disk_free_gb']) ? esc($h['disk_free_gb']) . ' GB Free' : 'N/A' ?>
-                                        </div>
-                                        <div class="small text-secondary mt-1">
-                                            <code>writable/</code>:
-                                            <span class="badge <?= !empty($h['writable_ok']) ? 'bg-success' : 'bg-danger' ?>">
-                                                <?= !empty($h['writable_ok']) ? 'Writable' : 'Read-Only' ?>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-solid fa-users text-info me-1"></i>Registered Users</div>
-                                        <div class="fs-5 fw-bold text-dark"><?= (int)($h['total_users'] ?? 0) ?></div>
-                                        <div class="small text-secondary mt-1">Pending Approval: <strong><?= (int)($h['pending_users'] ?? 0) ?></strong></div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-solid fa-vials text-success me-1"></i>Active Specimens</div>
-                                        <div class="fs-5 fw-bold text-dark"><?= number_format((int)($h['active_specimens'] ?? 0)) ?></div>
-                                        <div class="small text-secondary mt-1">Currently stored in racks</div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="p-3 bg-light rounded-3 border h-100">
-                                        <div class="small text-muted mb-1"><i class="fa-regular fa-clock text-secondary me-1"></i>Server Time</div>
-                                        <div class="fs-6 fw-bold text-dark"><?= esc($h['server_time'] ?? date('d M Y, H:i:s')) ?></div>
-                                        <div class="small text-secondary mt-1">Timezone: <?= esc(date_default_timezone_get()) ?></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- ========================================== -->
-                        <!-- TAB 5: USER IMPERSONATION (TESTING)         -->
-                        <!-- ========================================== -->
                         <div class="tab-pane fade" id="tab-impersonation" role="tabpanel" aria-labelledby="tab-impersonation-btn">
                             <div class="alert alert-warning border-0 shadow-sm py-2 px-3 mb-4 small">
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i>
@@ -494,6 +434,66 @@
 
                         <!-- ========================================== -->
                         <!-- TAB 6: CHANGE LOG                          -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-health" role="tabpanel" aria-labelledby="tab-health-btn">
+                            <?php $h = $system_health ?? []; ?>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-database text-primary me-1"></i>Database Connection</div>
+                                        <div class="fs-5 fw-bold <?= !empty($h['db_connected']) ? 'text-success' : 'text-danger' ?>">
+                                            <?= !empty($h['db_connected']) ? 'Connected' : 'Disconnected' ?>
+                                        </div>
+                                        <div class="small text-secondary mt-1">MySQL: <?= esc($h['db_version'] ?? 'N/A') ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-brands fa-php text-indigo me-1"></i>Runtime Environment</div>
+                                        <div class="fs-5 fw-bold text-dark">PHP <?= esc($h['php_version'] ?? PHP_VERSION) ?></div>
+                                        <div class="small text-secondary mt-1">CI4 Env: <span class="badge bg-dark"><?= esc($h['ci_environment'] ?? 'production') ?></span></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-hard-drive text-warning me-1"></i>Storage &amp; Writable</div>
+                                        <div class="fs-5 fw-bold text-dark">
+                                            <?= isset($h['disk_free_gb']) ? esc($h['disk_free_gb']) . ' GB Free' : 'N/A' ?>
+                                        </div>
+                                        <div class="small text-secondary mt-1">
+                                            <code>writable/</code>:
+                                            <span class="badge <?= !empty($h['writable_ok']) ? 'bg-success' : 'bg-danger' ?>">
+                                                <?= !empty($h['writable_ok']) ? 'Writable' : 'Read-Only' ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-users text-info me-1"></i>Registered Users</div>
+                                        <div class="fs-5 fw-bold text-dark"><?= (int)($h['total_users'] ?? 0) ?></div>
+                                        <div class="small text-secondary mt-1">Pending Approval: <strong><?= (int)($h['pending_users'] ?? 0) ?></strong></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-vials text-success me-1"></i>Active Specimens</div>
+                                        <div class="fs-5 fw-bold text-dark"><?= number_format((int)($h['active_specimens'] ?? 0)) ?></div>
+                                        <div class="small text-secondary mt-1">Currently stored in racks</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <div class="small text-muted mb-1"><i class="fa-regular fa-clock text-secondary me-1"></i>Server Time</div>
+                                        <div class="fs-6 fw-bold text-dark"><?= esc($h['server_time'] ?? date('d M Y, H:i:s')) ?></div>
+                                        <div class="small text-secondary mt-1">Timezone: <?= esc(date_default_timezone_get()) ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 5: USER IMPERSONATION (TESTING)         -->
                         <!-- ========================================== -->
                         <div class="tab-pane fade" id="tab-change-log" role="tabpanel" aria-labelledby="tab-change-log-btn">
                             <?= view('admin/change_log') ?>
