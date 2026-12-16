@@ -27,9 +27,33 @@ class MaintenanceController extends BaseController
         $data['units'] = $this->unitsModel->orderBy('units_code', 'ASC')->findAll();
         $data['storages'] = $this->storagesModel->orderBy('units_code', 'ASC')->findAll();
 
-        // Allowed unit codes for relocate dropdown — frontend shows all storage;
-        // backend relocateStorage() enforces unit scope for Role 2 security
-        $data['allowedUnitCodes'] = [];
+        // Allowed unit codes for relocate dropdown (Role 2 restricted to own units; Role 3 sees all)
+        $role = (int)(session()->get('role') ?? 0);
+        $allowedUnitCodes = [];
+        
+        if ($role !== 3) {
+            // Use same pattern as relocateStorage() for consistency
+            $rawSessionUnits = session()->get('unit_id') ?? [];
+            
+            if (is_string($rawSessionUnits)) {
+                $sessionUnitIds = explode(',', $rawSessionUnits);
+            } elseif (is_numeric($rawSessionUnits)) {
+                $sessionUnitIds = [(int)$rawSessionUnits];
+            } else {
+                $sessionUnitIds = (array)$rawSessionUnits;
+            }
+            
+            $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+            
+            if (!empty($sessionUnitIds)) {
+                $allowedUnitCodes = $this->unitsModel
+                    ->whereIn('units_id', $sessionUnitIds)
+                    ->pluck('units_code')
+                    ->toArray();
+            }
+        }
+        
+        $data['allowedUnitCodes'] = $allowedUnitCodes;
 
         // Containers with storage info
         $builder = $this->containersModel
