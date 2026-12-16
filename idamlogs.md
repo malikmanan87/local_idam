@@ -255,6 +255,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-147** | Dispose All hanya dispose specimen yang sudah dimitra — `disposeAllQueueAjax` lewaki specimen yang belum mempunyai `request_to_dispose_at` (tidak tolak keseluruhan); jika tiada sudah dimitra → ditolak; audit log + mesej catat disposed_count + skipped_count; SweetAlert ditambah | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `5457a29` |
 | **RBM-148** | Pisah butang guid mengikut peranan — 'Operations Guide' kelihatan untuk Role 1, 2 dan 3; 'Superuser Disposal Guide' hanya Role 2 & 3; kedua-dua guide boleh dilihat oleh Role 2 & 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `f8d36ac` |
 | **RBM-149** | Operations Guide dikembalikan ke semua role (1, 2, 3) — Role 2 & 3 boleh lihat kedua-dua guide (Operations Guide dan Superuser Disposal Guide) | `app/Views/forms/disposal_list.php` | **SELESAI** | `bc44eae` |
+| **RBM-150** | Buang badge separator 'DISPOSE' (span bg-dark) di antara kumpulan butang REQUEST dan DISPOSE pada disposal management Role 2 & 3 — vista butang lebih bersih tanpa pemisah visual | `app/Views/forms/disposal_list.php` | **SELESAI** | `e6565f7` |
 
 ---
 
