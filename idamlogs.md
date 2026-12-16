@@ -258,6 +258,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-150** | Buang badge separator 'DISPOSE' (span bg-dark) di antara kumpulan butang REQUEST dan DISPOSE pada disposal management Role 2 & 3 — vista butang lebih bersih tanpa pemisah visual | `app/Views/forms/disposal_list.php` | **SELESAI** | `e6565f7` |
 | **RBM-151** | Gantikan badge separator 'DISPOSE' dengan simbol pemisah '|' (text-secondary mx-2) di antara kumpulan butang REQUEST dan DISPOSE pada disposal management Role 2 & 3 | `app/Views/forms/disposal_list.php` | **SELESAI** | `7e91f66` |
 | **RBM-152** | Sembunyikan butang 'Untick All / Select All' dan 'Request to Dispose Selected' jika tiada sample dalam jadual disposal (total checkbox = 0) — butang 'Request to Dispose All' tetap disembunyikan jika unrequestedCount = 0 | `app/Views/forms/disposal_list.php` | **SELESAI** | `835d205` |
+| **RBM-153** | Sembunyikan butang 'Dispose Selected' dan 'Dispose All' jika tiada sample dalam jadual disposal (Role 2 & 3) — semua butang tindakan hilang pada tab kosong, elak klik percuma | `app/Views/forms/disposal_list.php` | **SELESAI** | `aac9aed` |
 
 ---
 
