@@ -239,6 +239,9 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-128** | Change Log table dengan DataTables paging, search, sorting | `app/Views/admin/change_log.php` | **SELESAI** | `b78242a` |
 | **RBM-129** | Change Log fix — wrap view in tab-pane div so it only shows on its tab | `app/Views/admin/settings.php` | **SELESAI** | `05d0c14` |
 | **RBM-130** | Change Log DataTables default order descending (newest RBM first) | `app/Views/admin/change_log.php` | **SELESAI** | `96b9930` |
+| **RBM-131** | Add RBM-128, RBM-129, RBM-130 to ChangeRequestByUser.md summary table | `ChangeRequestByUser.md` | **SELESAI** | `dff3f0d` |
+| **RBM-132** | Ubah Peraturan Tetap kepada Iron Rule (Dokumentasi dulu, kebenaran rclone, baru deploy) | `ChangeRequestByUser.md` | **SELESAI** | `b4aa946` |
+| **RBM-133** | Ubah Peraturan Tetap kepada Iron Rule (5 langkah: localhost test -> git push -> dokumentasi rbm -> kebenaran rclone -> deploy) | `ChangeRequestByUser.md` | **SELESAI** | `5e20dc0` |
 
 ---
 
