@@ -823,6 +823,17 @@
                         <i class="fa-solid fa-circle-info me-1"></i>
                         <strong>Note:</strong> Every action is recorded in the system audit log (who, when, which specimens).
                     </div>
+
+                    <div class="p-2 bg-light border border-info rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-arrow-right text-info me-1"></i> Sample Relocation (Maintenance):</div>
+                        <div class="small mt-1">
+                            • <b>Storage Maintenance:</b> Before setting a storage to <b>Inactive</b> or <b>Maintenance</b>, relocate active specimens first.<br>
+                            • <b>Relocate button:</b> Click <b>Relocate</b> on the storage row in Maintenance → Storage tab.<br>
+                            • <b>Eligible specimens:</b> Only <b>Active</b> specimens that have <b>NOT</b> been requested for disposal can be relocated.<br>
+                            • <b>Destination:</b> Choose another <b>Active</b> storage in your unit scope.<br>
+                            • <b>Already requested:</b> Specimens with an existing disposal request cannot be relocated — complete or cancel the disposal request first.
+                        </div>
+                    </div>
                 </div>
             `,
             width: '620px',
