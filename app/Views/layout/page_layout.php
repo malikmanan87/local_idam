@@ -778,6 +778,13 @@ $wallpaperCatalog = [
             });
         });
     </script>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER — Sistem Kredit                                      -->
+    <!-- ========================================================= -->
+    <footer class="text-center text-muted py-3 border-top small">
+        Developed by <strong>JTM HoSZA</strong> &copy; 2026 &nbsp;|&nbsp; i-DAM System
+    </footer>
 </body>
 
 </html>
