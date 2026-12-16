@@ -126,6 +126,6 @@ $routes->post('admin/impersonate/start', 'ImpersonationController::start', ['fil
 $routes->post('admin/impersonate/toggle', 'ImpersonationController::toggle', ['filter' => 'role:3']);
 $routes->post('admin/impersonate/stop', 'ImpersonationController::stop');
 
-// RBM-127: Change Log tab — Role 3 sahaja, baca ChangeRequestByUser.md via AJAX
+// RBM-127: Change Log tab — Role 3 sahaja, baca idamlogs.md via AJAX
 $routes->get('admin/change-log', 'AdminController::changeLog', ['filter' => 'role:3']);
 $routes->get('admin/change-log/ajax', 'AdminController::changeLogAjax', ['filter' => 'role:3']);

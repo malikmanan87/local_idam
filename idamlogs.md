@@ -1,13 +1,10 @@
-# DOKUMEN PERMINTAAN PERUBAHAN SISTEM (CHANGE REQUEST DOCUMENT)
+# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
 **Tarikh Dikemaskini:** 24 November 2026  
-**Klasifikasi Permintaan:**  
-1. **RequestByUser (CR)**: Permintaan keperluan bisnes & fungsi aliran kerja daripada pengguna makmal.
-2. **RequestByMe (RBM)**: Permintaan penambahbaikan teknikal, UI/UX, penyeragaman antaramuka, keselamatan & operasi oleh Pentadbir Sistem (Malik Manan).
 
 ---
 
-# BAHAGIAN 1: PERMINTAAN OLEH PENGGUNA MAKMAL (REQUEST BY USER)
+# BAHAGIAN 1: PERMINTAAN OLEH PENGGUNA MAKMAL
 
 ## 1.1 Ringkasan Status Permintaan Bisnes Pengguna
 
@@ -119,11 +116,11 @@ Pengguna boleh memilih saiz grid yang sesuai sebelum memulakan imbasan/pendaftar
 
 ---
 
-# BAHAGIAN 2: PERMINTAAN & PENYELARASAN OLEH PENTADBIR (REQUEST BY ME - MALIK MANAN)
+# BAHAGIAN 2: PERMINTAAN & PENYELARASAN OLEH PENTADBIR (MALIK MANAN)
 
 Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyelarasan antaramuka (UI/UX), pembersihan kod, kawalan sesi, dan penyelarasan gaya yang dipohon secara langsung oleh Malik Manan. **Semua tugasan di bawah telah berjaya disiapkan dan di-push ke GitHub.**
 
-## 2.1 Ringkasan Status Permintaan Pentadbir (RequestByMe Overview)
+## 2.1 Ringkasan Status Permintaan Pentadbir
 
 | No. RBM | Tajuk Permintaan & Penambahbaikan | Modul / Fail Terlibat | Status Pelaksanaan | No. Commit Git |
 | :--- | :--- | :--- | :--- | :--- |
@@ -235,17 +232,17 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-117** | Buang `create_db.php` yang telah digantikan oleh `idam:install` | `create_db.php` | **SELESAI** | `e1358c9` |
 | **RBM-118** | Halaman log keluar papar sebab sebenar (manual / timeout / maintenance) | `app/Controllers/SessionController.php`, `app/Filters/RoleFilter.php`, `app/Views/forms/logout.php`, `app/Views/layout/page_layout.php` | **SELESAI** | `291028c` |
 | **RBM-119** | Tab **User Impersonation** dalam Settings — admin boleh log masuk sebagai mana-mana pengguna aktif (Role 1/2/3, termasuk admin lain) untuk ujian | `app/Controllers/ImpersonationController.php`, `app/Views/admin/settings.php`, `app/Views/layout/page_layout.php`, `app/Filters/RoleFilter.php`, `app/Libraries/AuditTrailService.php`, `app/Config/Routes.php`, `app/Controllers/AdminController.php` | **SELESAI** | `753a1f2`, `47bd343`, `0e82208`, `308c504` |
-| **RBM-127** | Tab **Change Log** dalam Settings — senarai semua titik perubahan daripada ChangeRequestByUser.md (AJAX, simple view) | `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php`, `app/Views/admin/settings.php` | **SELESAI** | `a51f956` |
+| **RBM-127** | Tab **Change Log** dalam Settings — senarai semua titik perubahan daripada idamlogs.md (AJAX, simple view) | `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php`, `app/Views/admin/settings.php` | **SELESAI** | `a51f956` |
 | **RBM-128** | Change Log table dengan DataTables paging, search, sorting | `app/Views/admin/change_log.php` | **SELESAI** | `b78242a` |
 | **RBM-129** | Change Log fix — wrap view in tab-pane div so it only shows on its tab | `app/Views/admin/settings.php` | **SELESAI** | `05d0c14` |
 | **RBM-130** | Change Log DataTables default order descending (newest RBM first) | `app/Views/admin/change_log.php` | **SELESAI** | `96b9930` |
-| **RBM-131** | Add RBM-128, RBM-129, RBM-130 to ChangeRequestByUser.md summary table | `ChangeRequestByUser.md` | **SELESAI** | `dff3f0d` |
-| **RBM-132** | Ubah Peraturan Tetap kepada Iron Rule (Dokumentasi dulu, kebenaran rclone, baru deploy) | `ChangeRequestByUser.md` | **SELESAI** | `b4aa946` |
-| **RBM-133** | Ubah Peraturan Tetap kepada Iron Rule (5 langkah: localhost test -> git push -> dokumentasi rbm -> kebenaran rclone -> deploy) | `ChangeRequestByUser.md` | **SELESAI** | `5e20dc0` |
+| **RBM-131** | Add RBM-128, RBM-129, RBM-130 to idamlogs.md summary table | `idamlogs.md` | **SELESAI** | `dff3f0d` |
+| **RBM-132** | Ubah Peraturan Tetap kepada Iron Rule (Dokumentasi dulu, kebenaran rclone, baru deploy) | `idamlogs.md` | **SELESAI** | `b4aa946` |
+| **RBM-133** | Ubah Peraturan Tetap kepada Iron Rule (5 langkah: localhost test -> git push -> dokumentasi rbm -> kebenaran rclone -> deploy) | `idamlogs.md` | **SELESAI** | `5e20dc0` |
 
 ---
 
-## 2.2 Perincian Lengkap Setiap Permintaan Pentadbir (RequestByMe Details)
+## 2.2 Perincian Lengkap Setiap Permintaan Pentadbir
 
 ### RBM-01: Auto-Redirect & Pembersihan Butang Manual Logout
 * **Tujuan**: Memastikan staf makmal yang mendaftar keluar dialihkan secara automatik kembali ke portal rasmi iStaff UniSZA tanpa memerlukan klik tambahan.
@@ -1461,10 +1458,8 @@ Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terleb
   ```
 * Pastikan tag pemulihan (recovery tag) dicipta di GitHub sebelum sebarang deploy, untuk memungkinkan revert dengan cepat jika berlaku error pada live.
 
-### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail ChangeRequestByUser.md
-* Rakamkan setiap perubahan/permintaan ke dalam fail ChangeRequestByUser.md mengikut format asal **RBM-XXX**.
-* Masukkan ke dalam **RequestByUser** jika melibatkan fungsi bisnes/makmal.
-* Masukkan ke dalam **RequestByMe** jika melibatkan penambahbaikan teknikal, UI/UX, sekuriti atau operasi pentadbir.
+### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail idamlogs.md
+* Rakamkan setiap perubahan/permintaan ke dalam fail idamlogs.md mengikut format asal **RBM-XXX**.
 * Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
 * Lakukan komit dan push fail dokumentasi ke GitHub.
 

@@ -26,7 +26,7 @@
         </div>
     </div>
     <div class="card-footer bg-light text-muted small">
-        Sumber: <code>ChangeRequestByUser.md</code> (Git-tracked, versi terkini).
+        Sumber: <code>idamlogs.md</code> (Git-tracked, versi terkini).
     </div>
 </div>
 

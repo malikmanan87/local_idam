@@ -484,7 +484,7 @@ class AdminController extends BaseController
     }
 
     /**
-     * RBM-127: Change Log AJAX — baca ChangeRequestByUser.md dan balik JSON entri RBM.
+     * RBM-127: Change Log AJAX — baca idamlogs.md dan balik JSON entri RBM.
      * Role 3 sahaja. Tidak menggunakan shell_exec / git — selamat untuk server live.
      */
     public function changeLogAjax()
@@ -493,12 +493,12 @@ class AdminController extends BaseController
             return $this->response->setStatusCode(403)->setJSON(['error' => 'Access Denied.']);
         }
 
-        $path = dirname(APPPATH) . DIRECTORY_SEPARATOR . 'ChangeRequestByUser.md';
+        $path = dirname(APPPATH) . DIRECTORY_SEPARATOR . 'idamlogs.md';
         $entries = [];
         $error   = '';
 
         if (!is_file($path)) {
-            $error = 'ChangeRequestByUser.md tidak dijumpai.';
+            $error = 'idamlogs.md tidak dijumpai.';
         } else {
             try {
                 $content = file_get_contents($path);
