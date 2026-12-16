@@ -13,9 +13,11 @@
                     </ol>
                 </div>
                 <div>
+                    <?php if ($role === 1): ?>
                     <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowDisposalGuide">
                         <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
                     </button>
+                    <?php endif; ?>
                     <?php if (in_array($role, [2, 3], true)): ?>
                     <button type="button" class="btn btn-outline-warning btn-sm fw-semibold shadow-sm" id="btnShowSuperuserDisposalGuide">
                         <i class="fa-solid fa-circle-info me-1"></i> Superuser Disposal Guide
