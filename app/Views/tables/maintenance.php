@@ -197,6 +197,13 @@
                                                             </button>
                                                         <?php endforeach; ?>
                                                     </div>
+                                                    <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage mt-2"
+                                                        data-id="<?= $s['storage_id'] ?>"
+                                                        data-name="<?= esc($s['storage_name'], 'attr') ?>"
+                                                        data-active-count="<?= $activeByStorage[(int)$s['storage_id']] ?? 0 ?>"
+                                                        title="Relocate active specimens to another storage">
+                                                        <i class="fa-solid fa-arrow-right me-1"></i> Relocate
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -298,6 +305,8 @@
 
 <script>
     $(function() {
+        const allStorages = <?= json_encode($storages ?? []) ?>;
+
         const dtUnits = $('#unitTable').DataTable({ responsive: true, autoWidth: false });
         const dtStorages = $('#storageTable').DataTable({ responsive: true, autoWidth: false });
         const dtContainers = $('#containerTable').DataTable({ responsive: true, autoWidth: false });
@@ -442,6 +451,101 @@
                     if (r.isConfirmed) updateStatus('storage', id, status, row);
                 });
             }
+        });
+
+        // STORAGES Relocate Samples
+        $(document).on('click', '.btnRelocateStorage', function() {
+            const btn       = $(this);
+            const sourceId  = btn.data('id');
+            const sourceName= btn.data('name');
+            const activeCnt = parseInt(btn.data('active-count') || 0, 10);
+
+            if (activeCnt === 0) {
+                Swal.fire('No Active Specimens', 'This storage has no active specimens to relocate.', 'info');
+                return;
+            }
+
+            // Fetch active storages for destination dropdown
+            $.get('<?= base_url("maintenance/nextContainerNumber") ?>/' + 0, function() {}); // placeholder to ensure CSRF loaded
+
+            Swal.fire({
+                title: 'Relocate Samples from ' + sourceName + '?',
+                html: `
+                    <div class="text-start small">
+                        <p class="text-secondary mb-2">
+                            This storage has <b>${activeCnt} active specimen(s)</b> that have not been requested for disposal.
+                        </p>
+                        <select id="relocateDestStorage" class="form-select form-select-sm mb-2">
+                            <option value="">-- Select destination storage --</option>
+                        </select>
+                        <div class="mb-2">
+                            <label class="form-label">Reason / Remark</label>
+                            <textarea id="relocateReason" class="form-control form-control-sm" rows="2" placeholder="Enter reason for relocation..."></textarea>
+                        </div>
+                        <div class="alert alert-warning text-start small border border-warning mb-0" style="font-size: 0.8rem;">
+                            <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
+                            Only specimens <b>not yet requested for disposal</b> will be relocated.
+                        </div>
+                    </div>
+                `,
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Relocate',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#0d6efd',
+                didOpen: () => {
+                    const $sel = $('#relocateDestStorage');
+                    $sel.empty().append('<option value="">-- Select destination storage --</option>');
+                    allStorages.forEach(s => {
+                        if (s.status === 1 && s.storage_id != sourceId) {
+                            $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
+                        }
+                    });
+                },
+                preConfirm: () => {
+                    const destId   = $('#relocateDestStorage').val();
+                    const reason   = $('#relocateReason').val().trim();
+                    if (!destId) {
+                        Swal.showValidationMessage('Please select a destination storage.');
+                        return false;
+                    }
+                    if (!reason) {
+                        Swal.showValidationMessage('Reason is required.');
+                        return false;
+                    }
+                    return { dest_id: destId, reason: reason };
+                }
+            }).then(result => {
+                if (result.isConfirmed) {
+                    const dataPayload = {
+                        source_storage_id: sourceId,
+                        dest_storage_id:   result.value.dest_id,
+                        reason:            result.value.reason
+                    };
+                    dataPayload['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+
+                    Swal.fire({
+                        title: 'Relocating...',
+                        text: 'Please wait while specimens are being moved.',
+                        allowOutsideClick: false,
+                        didOpen: () => { Swal.showLoading(); }
+                    });
+
+                    $.post('<?= base_url("maintenance/relocateStorage") ?>', dataPayload, function(res) {
+                        Swal.close();
+                        if (res.success) {
+                            Swal.fire('Success', res.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Failed', res.message, 'error');
+                        }
+                    }).fail(function() {
+                        Swal.close();
+                        Swal.fire('Network Fault', 'Server did not respond.', 'error');
+                    });
+                }
+            });
         });
 
         // CONTAINERS Update Status

@@ -44,6 +44,7 @@ $routes->group('maintenance', ['filter' => 'role:2,3'], function ($routes) {
     $routes->post('updateUnit/(:num)', 'MaintenanceController::updateUnit/$1');
     $routes->post('createStorage', 'MaintenanceController::createStorage');
     $routes->post('updateStorage/(:num)', 'MaintenanceController::updateStorage/$1');
+    $routes->post('relocateStorage', 'MaintenanceController::relocateStorage');
     $routes->post('createContainer', 'MaintenanceController::createContainer');
     $routes->post('updateContainer/(:num)', 'MaintenanceController::updateContainer/$1');
 });

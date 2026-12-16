@@ -354,6 +354,156 @@ class MaintenanceController extends BaseController
         }
     }
 
+    /* ===================== RELOCATE SAMPLES BETWEEN STORAGE ===================== */
+    public function relocateStorage()
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Direct script access validation failed.']);
+        }
+
+        $role = (int)(session()->get('role') ?? 0);
+        if (!in_array($role, [2, 3], true)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Unauthorized access.']);
+        }
+
+        $sourceStorageId = (int)($this->request->getPost('source_storage_id') ?? 0);
+        $destStorageId   = (int)($this->request->getPost('dest_storage_id') ?? 0);
+        $reason          = trim($this->request->getPost('reason') ?? '');
+
+        if ($sourceStorageId <= 0 || $destStorageId <= 0) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Invalid storage selection.']);
+        }
+
+        if ($sourceStorageId === $destStorageId) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Source and destination storage must be different.']);
+        }
+
+        if (empty($reason)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Reason is required.']);
+        }
+
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            // Validate source storage exists
+            $sourceStorage = $db->table('storages')->where('storage_id', $sourceStorageId)->first();
+            if (!$sourceStorage) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'Source storage not found.']);
+            }
+
+            // Validate destination storage exists and is active
+            $destStorage = $db->table('storages')->where('storage_id', $destStorageId)->where('status', 1)->first();
+            if (!$destStorage) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'Destination storage not found or not active.']);
+            }
+
+            // Unit scope check for Role 2
+            $rawSessionUnits = session()->get('unit_id') ?? [];
+            if (is_string($rawSessionUnits)) {
+                $sessionUnitIds = explode(',', $rawSessionUnits);
+            } elseif (is_numeric($rawSessionUnits)) {
+                $sessionUnitIds = [(int)$rawSessionUnits];
+            } else {
+                $sessionUnitIds = (array)$rawSessionUnits;
+            }
+            $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+
+            if ($role !== 3 && !empty($sessionUnitIds)) {
+                $sourceUnit = $db->table('storages s')
+                    ->join('units u', 'st.units_code = u.units_code')
+                    ->where('s.storage_id', $sourceStorageId)
+                    ->whereIn('u.units_id', $sessionUnitIds)
+                    ->first();
+                if (!$sourceUnit) {
+                    $db->transRollback();
+                    return $this->response->setJSON(['success' => false, 'message' => 'Source storage outside your unit scope.']);
+                }
+                $destUnit = $db->table('storages s')
+                    ->join('units u', 'st.units_code = u.units_code')
+                    ->where('s.storage_id', $destStorageId)
+                    ->whereIn('u.units_id', $sessionUnitIds)
+                    ->first();
+                if (!$destUnit) {
+                    $db->transRollback();
+                    return $this->response->setJSON(['success' => false, 'message' => 'Destination storage outside your unit scope.']);
+                }
+            }
+
+            // Get active containers in destination storage
+            $destContainers = $db->table('containers')->where('storage_id', $destStorageId)->where('status', 1)->get()->getResultArray();
+            if (empty($destContainers)) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'No active containers in destination storage.']);
+            }
+
+            // Get source storage containers
+            $sourceContainers = $db->table('containers')->where('storage_id', $sourceStorageId)->get()->getResultArray();
+            $sourceContainerIds = array_column($sourceContainers, 'container_id');
+
+            if (empty($sourceContainerIds)) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'No containers in source storage.']);
+            }
+
+            // Get active, unrequested specimens in source storage containers
+            $specimens = $db->table('specimens')
+                ->whereIn('container_id', $sourceContainerIds)
+                ->where('status', 1)
+                ->where('request_to_dispose_at', null)
+                ->get()->getResultArray();
+
+            if (empty($specimens)) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'No active, unrequested specimens to relocate.']);
+            }
+
+            // Relocate all to first available active container in destination storage
+            $targetContainerId = $destContainers[0]['container_id'];
+            $currentDateTime   = date('Y-m-d H:i:s');
+            $currentUserId     = session()->get('user_email') ?? session()->get('email');
+
+            $relocatedCount = 0;
+            foreach ($specimens as $spec) {
+                $db->table('specimens')
+                    ->where('specimens_id', $spec['specimens_id'])
+                    ->update([
+                        'container_id' => $targetContainerId,
+                        'remark'       => 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason)),
+                    ]);
+                $relocatedCount++;
+            }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'Database transaction error.']);
+            }
+
+            $db->transCommit();
+
+            AuditTrailService::log(
+                'MAINTENANCE',
+                'STORAGE_RELOCATE',
+                "Relocated {$relocatedCount} specimen(s) from storage {$sourceStorage['storage_name']} (#{$sourceStorageId}) to storage {$destStorage['storage_name']} (#{$destStorageId})",
+                "storage:{$sourceStorageId}:{$destStorageId}"
+            );
+
+            return $this->response->setJSON([
+                'success'         => true,
+                'message'         => "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.",
+                'relocated_count' => $relocatedCount,
+            ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
     /* ===================== UPDATE CONTAINER ===================== */
     public function updateContainer($id)
     {
