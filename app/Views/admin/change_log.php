@@ -3,11 +3,11 @@
         <h5 class="mb-0"><i class="fa-solid fa-file-invoice-dollar me-2 text-primary"></i>Change Log</h5>
         <div class="d-flex align-items-center gap-2">
             <button type="button" id="btnRefreshLogs" class="btn btn-sm btn-outline-secondary">
-                <i class="fa-solid fa-rotate-right me-1"></i>Muat Semula
+                <i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs
             </button>
             <span class="badge bg-secondary rounded-pill" id="changeLogCount">
                 <i class="fa-solid fa-database me-1"></i>
-                0 entri
+                0 entries
             </span>
         </div>
     </div>
@@ -17,7 +17,7 @@
                 <thead class="table-light">
                     <tr>
                         <th style="width: 15%;">RBM</th>
-                        <th style="width: 85%;">Tajuan Perkara</th>
+                        <th style="width: 85%;">Title</th>
                     </tr>
                 </thead>
                 <tbody id="changeLogBody">
@@ -31,7 +31,7 @@
         </div>
     </div>
     <div class="card-footer bg-light text-muted small">
-        Sumber: <code>idamlogs.md</code> (Git-tracked, versi terkini).
+        Source: <code>idamlogs.md</code> (Git-tracked, latest version).
     </div>
 </div>
 
@@ -43,18 +43,20 @@
         var dataTable = null;
 
         if (typeof jQuery === 'undefined') {
-            tableBody.innerHTML = '<tr><td colspan="2" class="text-center text-danger py-4">jQuery tidak dimuatkan.</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="2" class="text-center text-danger py-4">jQuery not loaded.</td></tr>';
             return;
         }
 
         function loadChangeLogData() {
-            return jQuery.getJSON('<?= base_url('admin/change-log/ajax') ?>', function (data) {
+            jQuery.getJSON('<?= base_url('admin/change-log/ajax') ?>', function (data) {
                 if (!data.success) {
                     tableBody.innerHTML =
                         '<tr><td colspan="2" class="text-center text-danger py-4">' +
                         '<i class="fa-solid fa-triangle-exclamation me-2"></i>' +
                         jQuery('<div>').text(data.error || 'Unknown error.').html() +
                         '</td></tr>';
+                    refreshBtn.prop('disabled', false);
+                    refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
                     return;
                 }
 
@@ -64,11 +66,13 @@
                     tableBody.innerHTML =
                         '<tr><td colspan="2" class="text-center text-muted py-4">' +
                         '<i class="fa-solid fa-inbox me-2"></i>No RBM entries found.</td></tr>';
-                    countBadge.textContent = '0 entri';
+                    countBadge.textContent = '0 entries';
                     if (dataTable) {
                         dataTable.clear().destroy();
                         dataTable = null;
                     }
+                    refreshBtn.prop('disabled', false);
+                    refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
                     return;
                 }
 
@@ -82,7 +86,7 @@
                 });
 
                 tableBody.innerHTML = html;
-                countBadge.textContent = entries.length + ' entri';
+                countBadge.textContent = entries.length + ' entries';
 
                 // Initialize or reinitialize DataTables with paging, search, and sorting
                 if (typeof jQuery.fn.DataTable !== 'undefined') {
@@ -113,10 +117,14 @@
                         }
                     });
                 }
+                refreshBtn.prop('disabled', false);
+                refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
             }).fail(function () {
                 tableBody.innerHTML =
                     '<tr><td colspan="2" class="text-center text-danger py-4">' +
                     '<i class="fa-solid fa-wifi me-2"></i>Failed to load RBM entries. Please try again.</td></tr>';
+                refreshBtn.prop('disabled', false);
+                refreshBtn.html('<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs');
             });
         }
 
@@ -125,16 +133,9 @@
 
         // Refresh button click handler
         refreshBtn.addEventListener('click', function () {
-            var btn = jQuery(this);
-            var originalHtml = btn.html();
-            btn.prop('disabled', true)
-               .html('<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Memuat semula…');
-
-            loadChangeLogData().then(function () {
-                btn.prop('disabled', false).html(originalHtml);
-            }).catch(function () {
-                btn.prop('disabled', false).html(originalHtml);
-            });
+            refreshBtn.prop('disabled', true)
+                .html('<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Refreshing…');
+            loadChangeLogData();
         });
     });
 </script>
