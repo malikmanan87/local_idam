@@ -465,9 +465,6 @@
                 return;
             }
 
-            // Fetch active storages for destination dropdown
-            $.get('<?= base_url("maintenance/nextContainerNumber") ?>/' + 0, function() {}); // placeholder to ensure CSRF loaded
-
             Swal.fire({
                 title: 'Relocate Samples from ' + sourceName + '?',
                 html: `
