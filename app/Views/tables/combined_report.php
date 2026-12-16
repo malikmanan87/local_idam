@@ -626,14 +626,14 @@
                 success: function(response) {
                     btn.prop('disabled', false).html(origHtml);
                     if (!response || response.status !== 'success' || !response.data || response.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada data pelupusan untuk dijana bagi tapisan ini.', 'info');
+                        Swal.fire('No Data', 'No disposal data available for the selected filters.', 'info');
                         return;
                     }
                     generateDisposePDF(response.data);
                 },
                 error: function() {
                     btn.prop('disabled', false).html(origHtml);
-                    Swal.fire('Ralat', 'Gagal memuat turun data pelupusan dari pelayan.', 'error');
+                    Swal.fire('Error', 'Failed to download disposal data from the server.', 'error');
                 }
             });
         });
@@ -655,7 +655,7 @@
             const logoBase64 = "<?= $base64Data ?>";
 
             if (!logoBase64) {
-                alert("Fail imej gagal ditemui di laluan sistem: public/assets/img/logohoszaunisza.png.");
+                alert("Image file not found at system path: public/assets/img/logohoszaunisza.png.");
                 return;
             }
 
@@ -872,14 +872,14 @@
                 success: function(response) {
                     btn.prop('disabled', false).html(origHtml);
                     if (!response || response.status !== 'success' || !response.data || response.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada data pembatalan untuk dijana bagi tapisan ini.', 'info');
+                        Swal.fire('No Data', 'No cancellation data available for the selected filters.', 'info');
                         return;
                     }
                     generateCancelPDF(response.data);
                 },
                 error: function() {
                     btn.prop('disabled', false).html(origHtml);
-                    Swal.fire('Ralat', 'Gagal memuat turun data pembatalan dari pelayan.', 'error');
+                    Swal.fire('Error', 'Failed to download cancellation data from the server.', 'error');
                 }
             });
         });
@@ -957,7 +957,7 @@
                 success: function(res) {
                     Swal.close();
                     if (!res || res.status !== 'success' || !res.data || res.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada rekod untuk dicetak.', 'info');
+                        Swal.fire('No Data', 'No records to print.', 'info');
                         return;
                     }
                     let rowsHtml = '';
@@ -985,7 +985,7 @@
                 },
                 error: function() {
                     Swal.close();
-                    Swal.fire('Ralat', 'Gagal memuat turun data cetakan.', 'error');
+                    Swal.fire('Error', 'Failed to download print data.', 'error');
                 }
             });
         });
@@ -1010,7 +1010,7 @@
                 success: function(res) {
                     Swal.close();
                     if (!res || res.status !== 'success' || !res.data || res.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada rekod untuk dicetak.', 'info');
+                        Swal.fire('No Data', 'No records to print.', 'info');
                         return;
                     }
                     let rowsHtml = '';
@@ -1036,7 +1036,7 @@
                 },
                 error: function() {
                     Swal.close();
-                    Swal.fire('Ralat', 'Gagal memuat turun data cetakan.', 'error');
+                    Swal.fire('Error', 'Failed to download print data.', 'error');
                 }
             });
         });
@@ -1072,7 +1072,7 @@
                 success: function(res) {
                     Swal.close();
                     if (!res || res.status !== 'success' || !res.data || res.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada data untuk dieksport.', 'info');
+                        Swal.fire('No Data', 'No data to export.', 'info');
                         return;
                     }
                     let excelRows = [
@@ -1101,7 +1101,7 @@
                 },
                 error: function() {
                     Swal.close();
-                    Swal.fire('Ralat', 'Gagal memuat turun data untuk Excel.', 'error');
+                    Swal.fire('Error', 'Failed to download Excel data.', 'error');
                 }
             });
         } else if (tableID === 'cancelTable') {
@@ -1124,7 +1124,7 @@
                 success: function(res) {
                     Swal.close();
                     if (!res || res.status !== 'success' || !res.data || res.data.length === 0) {
-                        Swal.fire('Makluman', 'Tiada data untuk dieksport.', 'info');
+                        Swal.fire('No Data', 'No data to export.', 'info');
                         return;
                     }
                     let excelRows = [
@@ -1151,7 +1151,7 @@
                 },
                 error: function() {
                     Swal.close();
-                    Swal.fire('Ralat', 'Gagal memuat turun data untuk Excel.', 'error');
+                    Swal.fire('Error', 'Failed to download Excel data.', 'error');
                 }
             });
         }

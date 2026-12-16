@@ -498,7 +498,7 @@ class AdminController extends BaseController
         $error   = '';
 
         if (!is_file($path)) {
-            $error = 'idamlogs.md tidak dijumpai.';
+            $error = 'idamlogs.md not found.';
         } else {
             try {
                 $content = file_get_contents($path);
