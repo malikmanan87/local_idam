@@ -27,6 +27,41 @@ class MaintenanceController extends BaseController
         $data['units'] = $this->unitsModel->orderBy('units_code', 'ASC')->findAll();
         $data['storages'] = $this->storagesModel->orderBy('units_code', 'ASC')->findAll();
 
+        // Allowed unit codes for relocate dropdown (Role 2 restricted to own units; Role 3 sees all)
+        $role = (int)session('role');
+        $allowedUnitCodes = [];
+        if ($role !== 3) {
+            try {
+                $rawSessionUnits = session('unit_id') ?? [];
+                $sessionUnitIds = [];
+
+                if (is_array($rawSessionUnits)) {
+                    $sessionUnitIds = $rawSessionUnits;
+                } elseif (is_string($rawSessionUnits) && trim($rawSessionUnits) !== '') {
+                    $sessionUnitIds = explode(',', $rawSessionUnits);
+                } elseif (is_numeric($rawSessionUnits)) {
+                    $sessionUnitIds = [(int)$rawSessionUnits];
+                }
+
+                $sessionUnitIds = array_map(function ($v) {
+                    return (int)trim($v);
+                }, array_filter($sessionUnitIds, function ($v) {
+                    return $v !== '' && $v !== null;
+                }));
+
+                if (!empty($sessionUnitIds)) {
+                    $allowedUnitCodes = $this->unitsModel
+                        ->whereIn('units_id', $sessionUnitIds)
+                        ->pluck('units_code')
+                        ->toArray();
+                }
+            } catch (\Throwable $e) {
+                log_message('error', '[MaintenanceController] Allowed unit codes error: ' . $e->getMessage());
+                $allowedUnitCodes = [];
+            }
+        }
+        $data['allowedUnitCodes'] = $allowedUnitCodes;
+
         // Containers with storage info
         $builder = $this->containersModel
             ->select('containers.*, storages.storage_name, storages.units_code')

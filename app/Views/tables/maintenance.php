@@ -306,6 +306,8 @@
 <script>
     $(function() {
         const allStorages = <?= json_encode($storages ?? []) ?>;
+        const isAdmin = <?= (int)session('role') === 3 ? 'true' : 'false' ?>;
+        const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
 
         const dtUnits = $('#unitTable').DataTable({ responsive: true, autoWidth: false });
         const dtStorages = $('#storageTable').DataTable({ responsive: true, autoWidth: false });
@@ -495,7 +497,9 @@
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     allStorages.forEach(s => {
                         if (parseInt(s.status) === 1 && parseInt(s.storage_id) !== parseInt(sourceId)) {
-                            $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
+                            if (isAdmin || allowedUnitCodes.includes(s.units_code)) {
+                                $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
+                            }
                         }
                     });
                 },
