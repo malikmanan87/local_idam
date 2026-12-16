@@ -512,6 +512,7 @@ class AdminController extends BaseController
                     )) {
                         $entries[] = [
                             'rbm'   => 'RBM-' . $m[1],
+                            'num'   => (int) $m[1],
                             'title' => trim(strip_tags($m[2])),
                         ];
                     }

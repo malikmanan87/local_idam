@@ -100,9 +100,15 @@
 
                 var html = '';
                 entries.forEach(function (e) {
+                    // data-order mesti nombor: jika tidak DataTables susun "RBM-99"
+                    // sebagai lebih besar daripada "RBM-137" (susunan teks).
+                    var num = (e.num !== undefined && e.num !== null)
+                        ? parseInt(e.num, 10)
+                        : (parseInt(String(e.rbm || '').replace(/\D+/g, ''), 10) || 0);
+
                     html +=
                         '<tr>' +
-                        '<td>' + jQuery('<div>').text(e.rbm || '—').html() + '</td>' +
+                        '<td data-order="' + num + '">' + jQuery('<div>').text(e.rbm || '—').html() + '</td>' +
                         '<td>' + jQuery('<div>').text(e.title || '—').html() + '</td>' +
                         '</tr>';
                 });
