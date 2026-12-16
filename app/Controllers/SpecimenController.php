@@ -1594,21 +1594,33 @@ class SpecimenController extends BaseController
                 ]);
             }
 
+            // RBM-145: Semua specimen dalam antrean mesti sudah direquest dahulu
+            $unrequestedSpecimens = array_filter($eligibleSpecimens, function ($s) {
+                return empty($s['request_to_dispose_at']);
+            });
+            $unrequestedCount = count($unrequestedSpecimens);
+
+            if ($unrequestedCount > 0) {
+                $db->transRollback();
+                $sampleCode = $unrequestedSpecimens[0]['specimens_code'] ?? 'N/A';
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Rejected: ' . $unrequestedCount . ' of ' . $totalEligible
+                        . ' specimen(s) in this queue have not been requested for disposal yet (e.g. ' . $sampleCode . '). '
+                        . 'Request disposal for all specimens first, then dispose.',
+                    'rejected_count' => $unrequestedCount,
+                    'eligible_count' => $totalEligible,
+                    'sample_code' => $sampleCode,
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash()
+                ]);
+            }
+
             $specimenIds = array_column($eligibleSpecimens, 'specimens_id');
 
             // 3. Batch update status to 2 (Disposed), fill disposed_at & disposed_by
             $chunkSize = 500;
             foreach (array_chunk($specimenIds, $chunkSize) as $chunk) {
-                // Populate request_to_dispose_at for unrequested items to ensure full audit logs
-                $db->table('specimens')
-                    ->whereIn('specimens_id', $chunk)
-                    ->where('request_to_dispose_at', null)
-                    ->update([
-                        'request_to_dispose_at' => $currentDateTime,
-                        'request_to_dispose_by' => $currentUserId,
-                        'remark'                => 'Aged Sample',
-                    ]);
-
                 // Update status to 2 (Disposed)
                 $db->table('specimens')
                     ->whereIn('specimens_id', $chunk)
