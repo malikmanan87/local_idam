@@ -497,7 +497,7 @@
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     allStorages.forEach(s => {
                         if (parseInt(s.status) === 1 && parseInt(s.storage_id) !== parseInt(sourceId)) {
-                            if (isAdmin || allowedUnitCodes.includes(s.units_code)) {
+                            if (isAdmin || allowedUnitCodes.length === 0 || allowedUnitCodes.includes(s.units_code)) {
                                 $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
                             }
                         }
