@@ -783,7 +783,8 @@ $wallpaperCatalog = [
     <!-- FOOTER — Sistem Kredit                                      -->
     <!-- ========================================================= -->
     <footer class="text-center text-muted py-3 border-top small">
-        Developed by <strong>JTM HoSZA</strong> &copy; 2026 &nbsp;|&nbsp; i-DAM System
+        Developed by <strong>JTM HoSZA</strong> &copy; 2026 &nbsp;|&nbsp; i-DAM System &nbsp;|&nbsp;
+        <small>Best viewed with Microsoft Edge / Google Chrome</small>
     </footer>
 </body>
 
