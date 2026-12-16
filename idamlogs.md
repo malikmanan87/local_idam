@@ -262,7 +262,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-154** | Standardkan performed_by dalam sistem_audit_logs — guna username sahaja (tanpa @unisza.edu.my), lowercase selalunya, konsisten bagi semua peranan | `app/Libraries/AuditTrailService.php` | **SELESAI** | `c4e0903` |
 | **RBM-155** | Tambah footer kredit 'Developed by JTM HoSZA 2026' dalam page_layout.php — dipaparkan pada semua halaman, di sebelah bawah badan kandungan | `app/Views/layout/page_layout.php` | **SELESAI** | `5768d18` |
 | **RBM-156** | Kemaskini footer — tambah 'Best viewed with Microsoft Edge / Google Chrome' di sebelah kredit sistem | `app/Views/layout/page_layout.php` | **SELESAI** | `131f552` |
-| **RBM-157** | Tambah modul Relocate Samples untuk storage — butang 'Relocate' pada baris storage, modal pilih storage tujuan, hanya specimen aktif & belum request disposal dipindah, audit trail direkod | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Config\Routes.php` | **SELESAI** | `807186b` |
+| **RBM-157** | Tambah modul Relocate Samples untuk storage — butang 'Relocate' pada baris storage, modal pilih storage tujuan, hanya specimen aktif & belum request disposal dipindah, audit trail direkod; Superuser Disposal Guide dikemas kini dengan info Sample Relocation | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Config/Routes.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `807186b`, `3207d33` |
 
 ---
 
