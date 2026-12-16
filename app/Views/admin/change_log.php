@@ -79,6 +79,7 @@
                     paging: true,
                     searching: true,
                     ordering: true,
+                    order: [[0, 'desc']],
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                     responsive: true,
