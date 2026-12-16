@@ -161,7 +161,8 @@
                                                     </button>
                                                 </form>
 
-                                                <!-- Kumpulan 2: DISPOSE (tindakan permanen, tidak boleh dibatalkan) -->
+                                                <span class="text-secondary mx-2 align-middle" style="font-size:1.1rem;">|</span>
+
                                                 <button type="button" class="btn btn-sm btn-outline-danger dispose-selected-btn"
                                                     data-table="#<?= esc($tableId) ?>"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
