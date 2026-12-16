@@ -196,14 +196,14 @@
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
+                                                        <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage"
+                                                            data-id="<?= $s['storage_id'] ?>"
+                                                            data-name="<?= esc($s['storage_name'], 'attr') ?>"
+                                                            data-active-count="<?= $activeByStorage[(int)$s['storage_id']] ?? 0 ?>"
+                                                            title="Relocate active specimens to another storage">
+                                                            <i class="fa-solid fa-arrow-right me-1"></i> Relocate
+                                                        </button>
                                                     </div>
-                                                    <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage mt-2"
-                                                        data-id="<?= $s['storage_id'] ?>"
-                                                        data-name="<?= esc($s['storage_name'], 'attr') ?>"
-                                                        data-active-count="<?= $activeByStorage[(int)$s['storage_id']] ?? 0 ?>"
-                                                        title="Relocate active specimens to another storage">
-                                                        <i class="fa-solid fa-arrow-right me-1"></i> Relocate
-                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
