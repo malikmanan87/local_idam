@@ -245,6 +245,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-137** | Fix butang "Refresh Logs" tidak berfungsi — `destroy()` DataTables mesti dipanggil SEBELUM tulis semula `tbody` (baris baru terpadam), tambah no-cache pada AJAX + header `Cache-Control: no-store` | `app/Views/admin/change_log.php`, `app/Controllers/AdminController.php` | **SELESAI** | `c777788` |
 | **RBM-138** | Fix susunan Change Log — `data-order` numerik pada kolum RBM supaya RBM terbaru (cth. RBM-137) di atas, bukan disusun sebagai teks ("RBM-99" > "RBM-137") | `app/Views/admin/change_log.php`, `app/Controllers/AdminController.php` | **SELESAI** | `763850c` |
 | **RBM-139** | Tab Settings kekal selepas refresh — simpan tab aktif dalam `sessionStorage` (`active_settings_tab`) pada `shown.bs.tab`; restore dengan keutamaan hash URL > sessionStorage > lalai Maintenance Mode; `columns.adjust()` untuk DataTable dalam tab tersembunyi | `app/Views/admin/settings.php` | **SELESAI** | `5bea120` |
+| **RBM-140** | Susun semula tab Settings ikut kekerapan/keutamaan — Maintenance → Announcement → Audit Log → **User Impersonation** → System Health → Change Log → Data Reset (nav + pane diselaraskan, tiada perubahan id) | `app/Views/admin/settings.php` | **SELESAI** | `ff01f78` |
 
 ---
 
