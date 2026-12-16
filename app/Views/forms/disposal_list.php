@@ -16,6 +16,11 @@
                     <button type="button" class="btn btn-outline-light btn-sm fw-semibold shadow-sm" id="btnShowDisposalGuide">
                         <i class="fa-solid fa-circle-question me-1"></i> Operations Guide
                     </button>
+                    <?php if (in_array($role, [2, 3], true)): ?>
+                    <button type="button" class="btn btn-outline-warning btn-sm fw-semibold shadow-sm" id="btnShowSuperuserDisposalGuide">
+                        <i class="fa-solid fa-circle-info me-1"></i> Superuser Disposal Guide
+                    </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -747,6 +752,73 @@
         });
     }
 
+    // =========================================================================
+    // SUPERUSER DISPOSAL GUIDE — Modal untuk Role 2 & 3 (aliran Request → Dispose)
+    // =========================================================================
+    function showSuperuserDisposalGuide() {
+        Swal.fire({
+            title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-circle-info text-warning me-2"></i>Superuser / Admin Disposal Guide</div>',
+            html: `
+                <div class="text-start p-2 text-secondary" style="font-size: 0.85rem; line-height: 1.6;">
+                    <div class="p-2 bg-light border border-warning rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-user-shield text-warning me-1"></i> Who Can Use:</div>
+                        <div class="small mt-1">
+                            • <b>Role 2 (SuperUser)</b> and <b>Role 3 (Admin)</b> can both <b>Request</b> and <b>Dispose</b> disposal.<br>
+                            • <b>Role 2:</b> limited to your assigned unit(s).<br>
+                            • <b>Role 3:</b> cross-unit clearance (all units).
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-light border border-primary rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-layer-group text-primary me-1"></i> 5 Buttons in 2 Groups:</div>
+                        <div class="small mb-1"><b>REQUEST group (like Role 1):</b></div>
+                        <div class="small mt-1">• <b>Untick All / Select All</b> — tick specimens on current page.<br>
+                            • <b>Request to Dispose Selected</b> — request approval for checked specimens only.<br>
+                            • <b>Request to Dispose All</b> — request approval for ALL mature specimens in this queue.</div>
+                        <div class="small mb-1 mt-1"><b>DISPOSE group (Role 2 & 3 only):</b></div>
+                        <div class="small mt-1">• <b>Dispose Selected</b> — permanently dispose checked specimens.<br>
+                            • <b>Dispose All</b> — permanently dispose ALL eligible specimens in the queue (all pages).</div>
+                    </div>
+
+                    <div class="p-2 bg-light border border-success rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-arrows-right text-success me-1"></i> Standard Flow (Recommended):</div>
+                        <div class="small mt-1">
+                            1. Select a <b>Queue Tab</b> (7 / 14 / 21 / Custom).<br>
+                            2. Verify specimens in your unit.<br>
+                            3. Tick specimen(s) → click <b>Request to Dispose Selected</b>.<br>
+                            4. Specimen status changes to <b>Requested</b> (awaiting approval).<br>
+                            5. Click <b>Dispose Selected</b> to permanently dispose.<br>
+                            <strong>OR</strong> use <b>Request to Dispose All</b> then <b>Dispose All</b> for the whole queue.
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-light border border-danger rounded mb-2">
+                        <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> Important Rules:</div>
+                        <div class="small mt-1">
+                            • <b>All specimens must be Requested first</b> before you can Dispose them.<br>
+                            • <b>Dispose Selected:</b> if you tick a mix of Requested and Not-Requested specimens, the whole batch is <strong>rejected</strong>. Untick ineligible ones first.<br>
+                            • <b>Dispose All:</b> rejects if any specimen in the queue has not been Requested yet.<br>
+                            • Disposal is <strong>non-reversible</strong> — status becomes <b>Disposed (2)</b>.<br>
+                            • Always verify physical rack &amp; barcode tags before disposing.
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-light border rounded text-muted small">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        <strong>Note:</strong> Every action is recorded in the system audit log (who, when, which specimens).
+                    </div>
+                </div>
+            `,
+            width: '620px',
+            confirmButtonColor: '#0d6efd',
+            confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
+            customClass: {
+                popup: 'shadow-lg border-0 rounded-3',
+                actions: 'mt-1'
+            }
+        });
+    }
+
     $(document).ready(function() {
         if (!sessionStorage.getItem('disposal_list_guide_shown')) {
             sessionStorage.setItem('disposal_list_guide_shown', 'true');
@@ -755,6 +827,10 @@
 
         $(document).on('click', '#btnShowDisposalGuide', function() {
             showDisposalOperationsGuide();
+        });
+
+        $(document).on('click', '#btnShowSuperuserDisposalGuide', function() {
+            showSuperuserDisposalGuide();
         });
     });
 </script>
