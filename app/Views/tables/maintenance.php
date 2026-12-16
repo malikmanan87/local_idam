@@ -309,6 +309,13 @@
         const isAdmin = <?= (int)session('role') === 3 ? 'true' : 'false' ?>;
         const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
 
+        // DEBUG: Output session values to browser console for troubleshooting
+        console.log('=== RBM-161 DEBUG ===');
+        console.log('isAdmin:', isAdmin);
+        console.log('allowedUnitCodes:', allowedUnitCodes);
+        console.log('allStorages count:', allStorages.length);
+        console.log('allStorages:', allStorages);
+
         const dtUnits = $('#unitTable').DataTable({ responsive: true, autoWidth: false });
         const dtStorages = $('#storageTable').DataTable({ responsive: true, autoWidth: false });
         const dtContainers = $('#containerTable').DataTable({ responsive: true, autoWidth: false });
