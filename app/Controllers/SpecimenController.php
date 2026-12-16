@@ -994,7 +994,6 @@ class SpecimenController extends BaseController
             $specimenCode = trim($spec['specimens_code'] ?? '');
             $ageDays      = (int)($spec['age_days'] ?? 0);
             $isRequested  = !empty($spec['request_to_dispose_at']);
-            $canDispose   = in_array($role, [2, 3], true) && $isRequested && $ageDays >= ($days - 1);
 
             // Specimen tube SVG
             $svgHtml = '<svg width="120" height="34" viewBox="0 0 120 34" xmlns="http://www.w3.org/2000/svg" class="barcode-tube" style="cursor:pointer" data-specimen="' . esc($specimenCode, 'attr') . '">'
@@ -1016,17 +1015,19 @@ class SpecimenController extends BaseController
             }
 
             // Action column — checkbox or status indicator
-            if ($canDispose) {
-                $actionHtml = '<input type="checkbox" class="form-check-input dispose-checkbox"'
-                    . ' value="' . esc($specimenCode, 'attr') . '"'
-                    . ' style="transform:scale(1.3);cursor:pointer;" checked>';
+            if ($role === 1 && $isRequested) {
+                $actionHtml = '<span class="text-muted small">Awaiting approval</span>';
             } elseif ($role === 1 && !$isRequested) {
                 // Role 1 can select specimens for request disposal
                 $actionHtml = '<input type="checkbox" class="form-check-input dispose-checkbox"'
                     . ' value="' . esc($specimenCode, 'attr') . '"'
                     . ' style="transform:scale(1.3);cursor:pointer;">';
-            } elseif ($role === 1 && $isRequested) {
-                $actionHtml = '<span class="text-muted small">Awaiting approval</span>';
+            } elseif (in_array($role, [2, 3], true)) {
+                // RBM-144: Role 2 & 3 can Request (unchecked) or Dispose (checked)
+                $checked = $isRequested ? ' checked' : '';
+                $actionHtml = '<input type="checkbox" class="form-check-input dispose-checkbox"'
+                    . ' value="' . esc($specimenCode, 'attr') . '"'
+                    . ' style="transform:scale(1.3);cursor:pointer;"' . $checked . '>';
             } else {
                 $actionHtml = '<input type="checkbox" class="form-check-input" style="transform:scale(1.1);" disabled>';
             }
@@ -1070,6 +1071,11 @@ class SpecimenController extends BaseController
     // -----------------------------
     public function requestDisposeAll()
     {
+        $role = (int)(session()->get('role') ?? 0);
+        if (!in_array($role, [1, 2, 3], true)) {
+            return redirect()->back()->with('error', 'Unauthorized access.');
+        }
+
         $days   = (int) ($this->request->getPost('days') ?? 7);
         $reason = trim($this->request->getPost('reason') ?? '');
 
@@ -1159,14 +1165,26 @@ class SpecimenController extends BaseController
     }
 
     /**
-     * REQUEST DISPOSAL FOR SELECTED SPECIMENS (Role 1)
+     * REQUEST DISPOSAL FOR SELECTED SPECIMENS (Role 1, 2 & 3)
      * Set request_to_dispose_at & by for selected specimen codes only.
      * Does NOT change status to Disposed — only marks request timestamp.
+     * RBM-143: Role 1/2/3 dibenarkan. Unit scope ditekarkan — specimen di luar
+     * unit sesi pengguna akan dilangkau (tidak akan diminta untuk unit lain).
      */
     public function requestDisposeSelected()
     {
         if (!$this->request->isAJAX()) {
             return $this->response->setJSON(['success' => false, 'message' => 'Direct script access validation failed.']);
+        }
+
+        $role = (int)(session()->get('role') ?? 0);
+        if (!in_array($role, [1, 2, 3], true)) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Unauthorized access. Only Users, Superusers and Admins can request disposal.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
         }
 
         $specimenCodes = $this->request->getPost('specimen_codes');
@@ -1180,6 +1198,20 @@ class SpecimenController extends BaseController
             ]);
         }
 
+        // Unit scope — Role 3 nampai semua unit, Role 1/2 terhad kepada unit sesi
+        $rawSessionUnits = session()->get('unit_id') ?? [];
+        if (is_string($rawSessionUnits)) {
+            $sessionUnitIds = explode(',', $rawSessionUnits);
+        } elseif (is_numeric($rawSessionUnits)) {
+            $sessionUnitIds = [(int)$rawSessionUnits];
+        } else {
+            $sessionUnitIds = (array)$rawSessionUnits;
+        }
+        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $scopeSql = ($role !== 3 && !empty($sessionUnitIds))
+            ? 'EXISTS (SELECT 1 FROM containers c JOIN storages st ON c.storage_id = st.storage_id JOIN units u ON st.units_code = u.units_code WHERE c.container_id = s.container_id AND u.units_id IN (' . implode(',', array_fill(0, count($sessionUnitIds), '?')) . '))'
+            : ($role !== 3 ? '1 = 0' : '1 = 1');
+
         $db = \Config\Database::connect();
         $db->transBegin();
 
@@ -1190,17 +1222,30 @@ class SpecimenController extends BaseController
 
             $requestedCodes = [];
             $skippedCodes   = [];
+            $outOfScopeCodes = [];
 
             foreach ($specimenCodes as $code) {
-                $db->table('specimens')
-                    ->where('specimens_code', $code)
-                    ->where('status', 1) // Hanya specimen Active
-                    ->where('request_to_dispose_at', null) // Belum pernah direquest
-                    ->update([
-                        'request_to_dispose_at' => $currentDateTime,
-                        'request_to_dispose_by' => $currentUserId,
-                        'remark'                => $reason
-                    ]);
+                $builder = $db->table('specimens s')
+                    ->where('s.specimens_code', $code)
+                    ->where('s.status', 1) // Hanya specimen Active
+                    ->where('s.request_to_dispose_at', null); // Belum pernah direquest
+
+                if ($role !== 3 && !empty($sessionUnitIds)) {
+                    $builder->join('containers c', 'c.container_id = s.container_id')
+                        ->join('storages st', 'st.storage_id = c.storage_id')
+                        ->join('units u', 'u.units_code = st.units_code')
+                        ->whereIn('u.units_id', $sessionUnitIds);
+                } elseif ($role !== 3) {
+                    // Role 1/2 tanpa unit di sesi — tidak boleh mengakses apa-apa specimen
+                    $outOfScopeCodes[] = $code;
+                    continue;
+                }
+
+                $builder->update([
+                    'request_to_dispose_at' => $currentDateTime,
+                    'request_to_dispose_by' => $currentUserId,
+                    'remark'                => $reason
+                ]);
 
                 // RBM-141: kira baris yang benar-benar berubah
                 if ($db->affectedRows() > 0) {
@@ -1224,15 +1269,23 @@ class SpecimenController extends BaseController
 
             $requestedCount = count($requestedCodes);
             $skippedCount   = count($skippedCodes);
+            $outOfScopeCount = count($outOfScopeCodes);
 
             // RBM-141 (E): tiada satu pun baru — jangan dakwa berjaya
             if ($requestedCount === 0) {
+                $parts = [];
+                if ($skippedCount > 0) {
+                    $parts[] = 'all ' . $skippedCount . ' selected specimen(s) already have a disposal request (or are no longer active)';
+                }
+                if ($outOfScopeCount > 0) {
+                    $parts[] = $outOfScopeCount . ' specimen(s) outside your unit scope';
+                }
                 return $this->response->setJSON([
                     'success'         => false,
-                    'message'         => 'No changes were made: all ' . $skippedCount
-                        . ' selected specimen(s) already have a disposal request (or are no longer active).',
+                    'message'         => 'No changes were made: ' . implode('; ', $parts) . '.',
                     'requested_count' => 0,
                     'skipped_count'   => $skippedCount,
+                    'out_of_scope_count' => $outOfScopeCount,
                     'csrf_token'      => csrf_token(),
                     'csrf_hash'       => csrf_hash()
                 ]);
@@ -1243,7 +1296,8 @@ class SpecimenController extends BaseController
                 'DISPOSAL',
                 'REQUEST_DISPOSE_SELECTED',
                 'Disposal request submitted for ' . $requestedCount . ' specimen(s)'
-                    . ($skippedCount > 0 ? ' (' . $skippedCount . ' skipped: already requested/inactive)' : ''),
+                    . ($skippedCount > 0 ? ' (' . $skippedCount . ' skipped: already requested/inactive)' : '')
+                    . ($outOfScopeCount > 0 ? ' (' . $outOfScopeCount . ' out of unit scope)' : ''),
                 implode(',', array_slice($specimenCodes, 0, 5))
             );
 
@@ -1251,12 +1305,16 @@ class SpecimenController extends BaseController
             if ($skippedCount > 0) {
                 $message .= ' ' . $skippedCount . ' specimen(s) were skipped because they already have a disposal request.';
             }
+            if ($outOfScopeCount > 0) {
+                $message .= ' ' . $outOfScopeCount . ' specimen(s) were skipped because they are outside your unit scope.';
+            }
 
             return $this->response->setJSON([
                 'success'         => true,
                 'message'         => $message,
                 'requested_count' => $requestedCount,
                 'skipped_count'   => $skippedCount,
+                'out_of_scope_count' => $outOfScopeCount,
                 'csrf_token'      => csrf_token(),
                 'csrf_hash'       => csrf_hash()
             ]);
@@ -1274,12 +1332,24 @@ class SpecimenController extends BaseController
 
     /**
      * PROCESS BULK BATCH DISPOSAL DESTRUCTION VIA AJAX POST (SET STATUS = 2)
-     * KEMASKINI: Mengekalkan remark asal (Aged Sample), tiada overwrite berlaku.
+     * RBM-143: Hanya Role 2 & 3. Setiap specimen mesti sudah mempunyai
+     * request_to_dispose_at (telah diminta) dan berada dalam unit scope sesi.
+     * Pilihan bercampur (ada yang belum diminta / luar unit) ditolak SELURUHAN.
      */
     public function disposeSelectedAjax()
     {
         if (!$this->request->isAJAX()) {
             return $this->response->setJSON(['success' => false, 'message' => 'Direct script access validation failed.']);
+        }
+
+        $role = (int)(session()->get('role') ?? 0);
+        if (!in_array($role, [2, 3], true)) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Unauthorized access. Only Superusers and Admins can dispose selected specimens.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
         }
 
         $specimenCodes = $this->request->getPost('specimen_codes');
@@ -1293,24 +1363,86 @@ class SpecimenController extends BaseController
             ]);
         }
 
+        // Unit scope — Role 3 nampai semua unit, Role 2 terhad kepada unit sesi
+        $rawSessionUnits = session()->get('unit_id') ?? [];
+        if (is_string($rawSessionUnits)) {
+            $sessionUnitIds = explode(',', $rawSessionUnits);
+        } elseif (is_numeric($rawSessionUnits)) {
+            $sessionUnitIds = [(int)$rawSessionUnits];
+        } else {
+            $sessionUnitIds = (array)$rawSessionUnits;
+        }
+        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+
         $db = \Config\Database::connect();
         $db->transBegin();
 
         try {
             // 🌟 AMBIL DATA SESI AKTIF (Siapa yang sedang tekan butang pelupusan)
-            // $currentUserId = session()->get('user_id') ?? 1; // Fallback ke ID 1 jika sesi terputus
             $currentUserId = session()->get('user_email') ?? session()->get('email');
-            $currentDateTime = date('Y-m-d H:i:s'); // Tarikh masa pelupusan waktu ini
+            $currentDateTime = date('Y-m-d H:i:s');
+
+            // 1. Semak semua specimen ada & aktif & sudah diminta & dalam unit scope
+            $eligibleCodes  = [];
+            $ineligibleReasons = [];
 
             foreach ($specimenCodes as $code) {
+                $builder = $db->table('specimens s')
+                    ->select('s.specimens_code, s.request_to_dispose_at')
+                    ->where('s.specimens_code', $code)
+                    ->where('s.status', 1);
+
+                if ($role !== 3) {
+                    if (empty($sessionUnitIds)) {
+                        $ineligibleReasons[$code] = 'no unit scope in session';
+                        continue;
+                    }
+                    $builder->join('containers c', 'c.container_id = s.container_id')
+                        ->join('storages st', 'st.storage_id = c.storage_id')
+                        ->join('units u', 'u.units_code = st.units_code')
+                        ->whereIn('u.units_id', $sessionUnitIds);
+                }
+
+                $row = $builder->get()->getRowArray();
+                if (!$row) {
+                    $ineligibleReasons[$code] = 'not found / not active / outside unit scope';
+                    continue;
+                }
+                if (empty($row['request_to_dispose_at'])) {
+                    $ineligibleReasons[$code] = 'not yet requested for disposal';
+                    continue;
+                }
+
+                $eligibleCodes[] = $code;
+            }
+
+            // RBM-143 D1: pilihan bercampur ditolak seluruhnya — tidak ada pemrosesan separuh jalan
+            if (!empty($ineligibleReasons)) {
+                $db->transRollback();
+                $firstCode = array_key_first($ineligibleReasons);
+                $firstReason = reset($ineligibleReasons);
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Rejected: ' . count($ineligibleReasons) . ' of ' . count($specimenCodes)
+                        . ' selected specimen(s) cannot be disposed (' . $firstCode . ': ' . $firstReason . '). '
+                        . 'Request disposal first, or untick ineligible specimen(s).',
+                    'rejected_count' => count($ineligibleReasons),
+                    'eligible_count' => count($eligibleCodes),
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash()
+                ]);
+            }
+
+            // 2. Semua layak — proceed with destructive disposal
+            foreach ($eligibleCodes as $code) {
                 $db->table('specimens')
                     ->where('specimens_code', $code)
                     ->where('status', 1)
                     ->update([
                         'status'      => 2,                // Status 2 = Disposed
-                        'disposed_at' => $currentDateTime, // 🌟 FIX: Isi tarikh pelupusan untuk Tab 2 Laporan
-                        'disposed_by' => $currentUserId,   // 🌟 FIX: Rekod siapa yang melupuskannya
-                        'remark'      => 'Aged Sample',    // 🌟 FIX: Tetapkan remark kepada Aged Sample selepas dispose
+                        'disposed_at' => $currentDateTime,
+                        'disposed_by' => $currentUserId,
+                        'remark'      => 'Aged Sample',
                     ]);
             }
 
@@ -1329,13 +1461,14 @@ class SpecimenController extends BaseController
             AuditTrailService::log(
                 'DISPOSAL',
                 'DISPOSE_SELECTED',
-                'Disposed ' . count($specimenCodes) . ' selected specimen(s)',
-                implode(',', array_slice($specimenCodes, 0, 5))
+                'Disposed ' . count($eligibleCodes) . ' selected specimen(s)',
+                implode(',', array_slice($eligibleCodes, 0, 5))
             );
 
             return $this->response->setJSON([
                 'success'    => true,
-                'message'    => 'Successfully cleared and disposed ' . count($specimenCodes) . ' specimen asset unit parameters safely.',
+                'message'    => 'Successfully disposed ' . count($eligibleCodes) . ' selected specimen(s).',
+                'disposed_count' => count($eligibleCodes),
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash()
             ]);

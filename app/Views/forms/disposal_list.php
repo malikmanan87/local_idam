@@ -124,9 +124,8 @@
                                                 </form>
 
                                             <?php elseif (in_array($role, [2, 3], true)): ?>
-                                                <!-- Role 2 & 3: 4 buttons (no "Request to Dispose Selected":
-                                                     their selectable checkboxes are already-requested specimens,
-                                                     so that button could never do anything) -->
+                                                <!-- RBM-144: Role 2 & 3 — 5 butang dalam 2 kumpulan -->
+                                                <!-- Kumpulan 1: REQUEST (Role 2 & 3 sekarang boleh minta pelupusan seperti Role 1) -->
                                                 <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
                                                     data-table="#<?= esc($tableId) ?>" data-state="checked"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
@@ -134,10 +133,13 @@
                                                     <i class="fa-solid fa-square-minus me-1"></i> Untick All
                                                 </button>
 
-                                                <form id="requestSelectedForm_<?= $tableId ?>" method="POST" style="display:none;">
-                                                    <?= csrf_field() ?>
-                                                    <input type="hidden" name="days" value="<?= $days ?>">
-                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
+                                                    data-table="#<?= esc($tableId) ?>"
+                                                    data-days="<?= $days ?>"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    title="Request disposal approval for only the checked specimens on this table">
+                                                    <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
+                                                </button>
 
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
@@ -151,6 +153,9 @@
                                                         Request to Dispose All
                                                     </button>
                                                 </form>
+
+                                                <!-- Kumpulan 2: DISPOSE (tindakan permanen, tidak boleh dibatalkan) -->
+                                                <span class="badge bg-dark text-light border border-light small px-2 py-1 align-middle" style="font-size:0.75rem;">DISPOSE</span>
 
                                                 <button type="button" class="btn btn-sm btn-outline-danger dispose-selected-btn"
                                                     data-table="#<?= esc($tableId) ?>"
@@ -714,7 +719,7 @@
                         <strong class="text-dark">Access Rule by Role:</strong>
                         <div class="small mt-1">
                             • <b>Role 1 (User):</b> Can only <b>Request</b> disposal — cannot dispose directly.<br>
-                            • <b>Role 2 &amp; 3 (Superuser/Admin):</b> Can <b>Dispose</b> selected or all specimens directly.<br>
+                            • <b>Role 2 &amp; 3 (Superuser/Admin):</b> Can <b>Request</b> disposal (like Role 1) <b>and</b> <b>Dispose</b> selected or all specimens directly.<br>
                             • <b>All Roles:</b> Manage assigned units only; <b>Admins (Role 3)</b> have cross-unit clearance.
                         </div>
                     </div>
@@ -722,6 +727,7 @@
                     <div class="d-flex flex-column gap-1 mb-2 small text-muted">
                         <div><span class="badge bg-secondary me-1">Step 1</span> Select a <b>Queue Tab</b> and verify specimens in your unit.</div>
                         <div><span class="badge bg-secondary me-1">Step 2</span> <b>Role 1:</b> Click <b>Request to Dispose Selected</b> or <b>Request to Dispose All</b> to submit a request for approval.</div>
+                        <div><span class="badge bg-secondary me-1">Step 2b</span> <b>Role 2 &amp; 3:</b> Click <b>Request to Dispose Selected</b> or <b>Request to Dispose All</b> to submit a request (same as Role 1).</div>
                         <div><span class="badge bg-secondary me-1">Step 3</span> <b>Role 2 &amp; 3:</b> Click <b>Dispose Selected</b> or <b>Dispose All</b> to permanently dispose specimens.</div>
                     </div>
 
