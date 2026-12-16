@@ -265,6 +265,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-157** | Tambah modul Relocate Samples untuk storage — butang 'Relocate' pada baris storage, modal pilih storage tujuan, hanya specimen aktif & belum request disposal dipindah, audit trail direkod; Superuser Disposal Guide dikemas kini dengan info Sample Relocation | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Config/Routes.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `807186b`, `3207d33`, `4164b86` |
 | **RBM-158** | Suselaraskan butang Relocate dalam btn-group (sama baris dengan butang status Active/Inactive/Maintenance) — tiada `mt-2` yang mendorong butang ke bawah | `app/Views/tables/maintenance.php` | **SELESAI** | `4164b86` |
 | **RBM-159** | Tambah panduan Sample Relocation dalam Equipment Maintenance Panel Operations Guide — syarat kelayakan specimen, aliran pemindahan, reason wajib, audit trail | `app/Views/tables/maintenance.php` | **SELESAI** | `823fa1a` |
+| **RBM-160** | Fix strict equality bug in relocate storage dropdown — storage status stored as string '1' in JSON, `=== 1` always false; changed to `parseInt(s.status) === 1` and `parseInt(s.storage_id) !== parseInt(sourceId)` | `app/Views/tables/maintenance.php` | **SELESAI** | `1fc22fb` |
+| **RBM-161** | Role 2 relocate dropdown — filter destination storage by assigned unit codes only (multiple units supported); defensive try-catch, default empty array; Role 3 Admin sees all units | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e01a213` |
 
 ---
 
