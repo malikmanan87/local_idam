@@ -260,6 +260,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-152** | Sembunyikan butang 'Untick All / Select All' dan 'Request to Dispose Selected' jika tiada sample dalam jadual disposal (total checkbox = 0) — butang 'Request to Dispose All' tetap disembunyikan jika unrequestedCount = 0 | `app/Views/forms/disposal_list.php` | **SELESAI** | `835d205` |
 | **RBM-153** | Sembunyikan butang 'Dispose Selected' dan 'Dispose All' jika tiada sample dalam jadual disposal (Role 2 & 3) — semua butang tindakan hilang pada tab kosong, elak klik percuma | `app/Views/forms/disposal_list.php` | **SELESAI** | `aac9aed` |
 | **RBM-154** | Standardkan performed_by dalam sistem_audit_logs — guna username sahaja (tanpa @unisza.edu.my), lowercase selalunya, konsisten bagi semua peranan | `app/Libraries/AuditTrailService.php` | **SELESAI** | `c4e0903` |
+| **RBM-155** | Tambah footer kredit 'Developed by JTM HoSZA 2026' dalam page_layout.php — dipaparkan pada semua halaman, di sebelah bawah badan kandungan | `app/Views/layout/page_layout.php` | **SELESAI** | `5768d18` |
 
 ---
 
