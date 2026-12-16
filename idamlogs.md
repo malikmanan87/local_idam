@@ -250,6 +250,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-142** | Semua alert pengguna ditukar ke English — 13 `Swal`/`alert` dalam laporan (disposal, cancellation, print, Excel), mesej SSO "Please log in through iStaff.", ralat Change Log "idamlogs.md not found." | `app/Views/tables/combined_report.php`, `app/Controllers/SessionController.php`, `app/Controllers/AdminController.php` | **SELESAI** | `9e04761` |
 | **RBM-143** | Guard keselamatan backend Request/Dispose — `requestDisposeSelected` role [1,2,3] + unit scope; `disposeSelectedAjax` role [2,3] + prasyarat `request_to_dispose_at IS NOT NULL` + unit scope + tolak pilihan bercampur seluruhnya + `affectedRows`; `requestDisposeAll` role [1,2,3] | `app/Controllers/SpecimenController.php` | **SELESAI** | `353542a` |
 | **RBM-144** | Role 2 & 3 boleh Request to Dispose seperti Role 1 — 5 butang dalam 2 kumpulan (REQUEST + DISPOSE) pada disposal management; checkbox aktif untuk baris belum diminta (toggle all akhirnya berfungsi); guide modal dikemas kini; semua label English | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `353542a` |
+| **RBM-145** | disposeAllQueueAjax mesti semua specimen sudah dimitra dahulu — menolak jika ada specimen dalam antrean yang belum mempunyai request_to_dispose_at; buang blok auto-populate request_to_dispose_at; SweetAlert Dispose All ditambah peringatan pre-request | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `463b5b8` |
 
 ---
 
