@@ -244,6 +244,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-136** | Pengukuhan Iron Rule — kebenaran YA/TIDAK wajib untuk SETIAP deploy rclone (tiada penggabungan langkah, tiada deploy tanpa tanya) | `idamlogs.md` | **SELESAI** | `b538ce0` |
 | **RBM-137** | Fix butang "Refresh Logs" tidak berfungsi — `destroy()` DataTables mesti dipanggil SEBELUM tulis semula `tbody` (baris baru terpadam), tambah no-cache pada AJAX + header `Cache-Control: no-store` | `app/Views/admin/change_log.php`, `app/Controllers/AdminController.php` | **SELESAI** | `c777788` |
 | **RBM-138** | Fix susunan Change Log — `data-order` numerik pada kolum RBM supaya RBM terbaru (cth. RBM-137) di atas, bukan disusun sebagai teks ("RBM-99" > "RBM-137") | `app/Views/admin/change_log.php`, `app/Controllers/AdminController.php` | **SELESAI** | `763850c` |
+| **RBM-139** | Tab Settings kekal selepas refresh — simpan tab aktif dalam `sessionStorage` (`active_settings_tab`) pada `shown.bs.tab`; restore dengan keutamaan hash URL > sessionStorage > lalai Maintenance Mode; `columns.adjust()` untuk DataTable dalam tab tersembunyi | `app/Views/admin/settings.php` | **SELESAI** | `5bea120` |
 
 ---
 
