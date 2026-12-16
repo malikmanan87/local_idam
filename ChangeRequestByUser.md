@@ -1439,31 +1439,25 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 ---
 
 
-## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule)
-Bagi memastikan integriti kod dan dokumentasi antara persekitaran tempatan (Localhost) dan pelayan langsung (Live Server), setiap permintaan/perubahan wajib mematuhi **Protokol Aliran Kerja 3-Langkah (Git Push > Update ChangeRequestByUser > Kod Perintah Rclone)**:
+## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule — IRON RULE)
 
-1. **Langkah 1: Pelaksanaan Perubahan & Git Push Kod**
-   * Selesaikan perubahan kod mengikut spesifikasi.
-   * Sahkan sintaks PHP (`php -l`) dan semak integriti perubahan (`git diff`).
-   * Lakukan komit dan push kod ke GitHub:
-     ```powershell
-     git add <fail-terlibat>
-     git commit -m "<mesej komit berstruktur>"
-     git push origin main
-     ```
+**Ini adalah atasan tetap (iron rule) yang tidak boleh dilanggar.** Setiap perubahan kod atau dokumentasi antara persekitaran tempatan (Localhost) dan pelayan langsung (Live Server) wajib mematuhi aliran kerja berikut secara berurutan, tanpa lompat langkah:
 
-2. **Langkah 2: Kemaskini Dokumentasi ChangeRequestByUser**
-   * Rakamkan setiap perubahan/permintaan ke dalam fail [ChangeRequestByUser.md](file:///c:/xampp/htdocs/idam/ChangeRequestByUser.md):
-     * Masukkan ke dalam **RequestByUser** jika melibatkan fungsi bisnes/makmal.
-     * Masukkan ke dalam **RequestByMe** jika melibatkan penambahbaikan teknikal, UI/UX, sekuriti atau operasi pentadbir.
-   * Catat ID, modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
-   * Lakukan komit dan push fail dokumentasi ke GitHub.
+### Langkah 1: Kemaskini Fail ChangeRequestByUser.md (Pertama Kali)
+Sebelum sebarang perubahan kod dilakukan, anda **WAJIB** terlebih dahulu mencatatkan setiap perubahan/permintaan ke dalam fail ChangeRequestByUser.md:
+* Masukkan ke dalam **RequestByUser** jika melibatkan fungsi bisnes/makmal.
+* Masukkan ke dalam **RequestByMe** jika melibatkan penambahbaikan teknikal, UI/UX, sekuriti atau operasi pentadbir.
+* Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
+* Lakukan komit dan push fail dokumentasi ke GitHub.
 
-3. **Langkah 3: Paparan Kod Perintah Push rclone ke Live Server**
-   * **SEBELUM** menjalankan command rclone manapun pada live server, anda **WAJIB** mendapatkan kebenaran (YA/TIDAK) daripada saya (pengguna) terlebih dahulu.
-   * Saya akan paparkan kod perintah rasmi `rclone copy` dan anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan.
-   * Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
-   * Sekiranya jawapan adalah **YA**, kod perintah rasmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
-     ```powershell
-     C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
-     ```
+### Langkah 2: Dapatkan Kebenaran untuk rclone pada Live Server
+* Saya akan paparkan kod perintah rasmi `rclone copy`.
+* Anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan sebarang command.
+* Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
+* Hanya jika jawapan adalah **YA**, kod perintah resmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
+
+```powershell
+C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
+```
+
+**Tiada lompat langkah. Tiada deploy tanpa kebenaran. Tiada perubahan tanpa dokumentasi terlebih dahulu.**
