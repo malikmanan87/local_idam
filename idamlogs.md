@@ -240,7 +240,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-132** | Ubah Peraturan Tetap kepada Iron Rule (Dokumentasi dulu, kebenaran rclone, baru deploy) | `idamlogs.md` | **SELESAI** | `b4aa946` |
 | **RBM-133** | Ubah Peraturan Tetap kepada Iron Rule (5 langkah: localhost test -> git push -> dokumentasi rbm -> kebenaran rclone -> deploy) | `idamlogs.md` | **SELESAI** | `5e20dc0` |
 | **RBM-134** | Rename ChangeRequestByUser.md to idamlogs.md, remove RequestByUser/RequestByMe references | `idamlogs.md` | **SELESAI** | `47c7409` |
-| **RBM-135** | Tambah butang "Refresh Logs" pada tab Change Log (refresh AJAX tanpa reload halaman, teks English) | `app/Views/admin/change_log.php` | **SELESAI** | (akan ditambah selepas push) |
+| **RBM-135** | Tambah butang "Refresh Logs" pada tab Change Log (refresh AJAX tanpa reload halaman, teks English) | `app/Views/admin/change_log.php` | **SELESAI** | `af5a9af` |
+| **RBM-136** | Pengukuhan Iron Rule — kebenaran YA/TIDAK wajib untuk SETIAP deploy rclone (tiada penggabungan langkah, tiada deploy tanpa tanya) | `idamlogs.md` | **SELESAI** | (akan ditambah selepas push) |
 
 ---
 
@@ -1470,6 +1471,13 @@ Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terleb
 * Saya akan paparkan kod perintah resmi `rclone copy`.
 * Anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan sebarang command.
 * Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
+
+**Penegasan (RBM-136) — tidak boleh ditafsir secara longgar:**
+* Kebenaran **YA** hanya sah untuk **satu** deploy tertentu. Ia **tidak** boleh digunakan semula untuk deploy berikutnya.
+* **Dilarang menggabungkan Langkah 4 dan Langkah 5** dalam respons yang sama. Langkah 4 mesti berhenti dan menunggu jawapan pengguna.
+* Peraturan ini terpakai kepada **SEMUA** perubahan tanpa pengecualian — termasuk pembetulan satu baris, pembetulan typo, pembetulan bug JavaScript, hotfix kepada deploy yang baru dijalankan, atau perubahan dokumentasi sahaja.
+* Persetujuan terdahulu (contoh: "ya" untuk deploy sebelum ini) **bukan** kebenaran untuk deploy seterusnya.
+* Jika teragak-agak sama ada perlu kebenaran — **tanya**. Jangan andaikan.
 
 ### Langkah 5: Deploy ke Live Hanya Selepas Kebenaran Diberikan
 Hanya jika jawapan adalah **YA**, kod perintah resmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
