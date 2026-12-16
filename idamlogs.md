@@ -242,6 +242,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-134** | Rename ChangeRequestByUser.md to idamlogs.md, remove RequestByUser/RequestByMe references | `idamlogs.md` | **SELESAI** | `47c7409` |
 | **RBM-135** | Tambah butang "Refresh Logs" pada tab Change Log (refresh AJAX tanpa reload halaman, teks English) | `app/Views/admin/change_log.php` | **SELESAI** | `af5a9af` |
 | **RBM-136** | Pengukuhan Iron Rule — kebenaran YA/TIDAK wajib untuk SETIAP deploy rclone (tiada penggabungan langkah, tiada deploy tanpa tanya) | `idamlogs.md` | **SELESAI** | `b538ce0` |
+| **RBM-137** | Fix butang "Refresh Logs" tidak berfungsi — `destroy()` DataTables mesti dipanggil SEBELUM tulis semula `tbody` (baris baru terpadam), tambah no-cache pada AJAX + header `Cache-Control: no-store` | `app/Views/admin/change_log.php`, `app/Controllers/AdminController.php` | **SELESAI** | `c777788` |
 
 ---
 
