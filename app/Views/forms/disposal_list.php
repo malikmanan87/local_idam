@@ -124,7 +124,9 @@
                                                 </form>
 
                                             <?php elseif (in_array($role, [2, 3], true)): ?>
-                                                <!-- Role 2 & 3: 5 buttons -->
+                                                <!-- Role 2 & 3: 4 buttons (no "Request to Dispose Selected":
+                                                     their selectable checkboxes are already-requested specimens,
+                                                     so that button could never do anything) -->
                                                 <button type="button" class="btn btn-sm btn-outline-secondary toggle-all-checkboxes-btn"
                                                     data-table="#<?= esc($tableId) ?>" data-state="checked"
                                                     data-bs-toggle="tooltip" data-bs-placement="top"
@@ -136,13 +138,6 @@
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
                                                 </form>
-                                                <button type="button" class="btn btn-sm btn-outline-warning request-dispose-selected-btn"
-                                                    data-table="#<?= esc($tableId) ?>"
-                                                    data-days="<?= $days ?>"
-                                                    data-bs-toggle="tooltip" data-bs-placement="top"
-                                                    title="Request disposal approval for only the checked specimens on this table">
-                                                    <i class="fa-solid fa-clipboard-check me-1"></i> Request to Dispose Selected
-                                                </button>
 
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
@@ -517,16 +512,9 @@
                                     showConfirmButton: false
                                 });
 
-                                // Uncheck the selected checkboxes after successful request
-                                $(tableSelector + ' tbody .dispose-checkbox:checked').each(function() {
-                                    $(this).prop('checked', false);
-                                });
-
-                                // Update toggle button state
-                                var toggleBtn = $('.toggle-all-checkboxes-btn[data-table="' + tableSelector + '"]');
-                                toggleBtn.data('state', 'unchecked')
-                                         .html('<i class="fa-solid fa-square-check me-1"></i> Select All')
-                                         .removeClass('btn-outline-secondary').addClass('btn-outline-primary');
+                                // RBM-141: reload jadual supaya badge "Requested" dan butang
+                                // "Request to Dispose All" terus dikemas kini (tidak stale)
+                                $(tableSelector).DataTable().ajax.reload(null, false);
                             } else {
                                 Swal.fire('Request Refused', res.message, 'error');
                             }

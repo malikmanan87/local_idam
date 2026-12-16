@@ -1085,7 +1085,7 @@ class SpecimenController extends BaseController
             return redirect()->back()->with('error', 'Invalid duration.');
         }
 
-        $model = new SpecimensModel();
+        $db = \Config\Database::connect();
         $fullEmail = session()->get('email') ?? 'system';
         $email = explode('@', $fullEmail)[0];
 
@@ -1102,7 +1102,8 @@ class SpecimenController extends BaseController
         $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
 
         // Perform standard update on remaining unrequested items
-        $updateQuery = $model->where('status', self::STATUS_ACTIVE)
+        $updateQuery = $db->table('specimens')
+            ->where('status', self::STATUS_ACTIVE)
             ->where('request_to_dispose_at', null);
 
         if ($days === 5) {
@@ -1128,21 +1129,33 @@ class SpecimenController extends BaseController
                     }
                 }
             })
-            ->set([
+            ->update([
                 'request_to_dispose_at' => date('Y-m-d H:i:s'),
                 'request_to_dispose_by' => $email,
                 'remark'                => $reason,
-            ])
-            ->update();
+            ]);
+
+        // RBM-141: kiraan sebenar baris yang berubah (bukan andaian)
+        $affected = $db->affectedRows();
+
+        if ($affected <= 0) {
+            return redirect()->back()->with(
+                'error',
+                "No new specimens to request in the {$days}-day queue — all of them already have a disposal request."
+            );
+        }
 
         AuditTrailService::log(
             'DISPOSAL',
             'REQUEST_DISPOSE',
-            "Submitted disposal request for {$days}-day queue (Reason: {$reason})",
+            "Submitted disposal request for {$affected} specimen(s) in the {$days}-day queue (Reason: {$reason})",
             "queue:{$days}d"
         );
 
-        return redirect()->back()->with('success', "Disposal request batch processed for {$days}-day profile elements.");
+        return redirect()->back()->with(
+            'success',
+            "Disposal request submitted for {$affected} specimen(s) in the {$days}-day queue. Specimens already requested were skipped."
+        );
     }
 
     /**
@@ -1161,7 +1174,7 @@ class SpecimenController extends BaseController
         if (empty($specimenCodes) || !is_array($specimenCodes)) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'Tiada specimen yang dipilih untuk permintaan pelupusan.',
+                'message' => 'No specimens were selected for the disposal request.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash()
             ]);
@@ -1175,6 +1188,9 @@ class SpecimenController extends BaseController
             $currentDateTime = date('Y-m-d H:i:s');
             $reason = 'Request to Dispose Selected via user selection';
 
+            $requestedCodes = [];
+            $skippedCodes   = [];
+
             foreach ($specimenCodes as $code) {
                 $db->table('specimens')
                     ->where('specimens_code', $code)
@@ -1185,13 +1201,20 @@ class SpecimenController extends BaseController
                         'request_to_dispose_by' => $currentUserId,
                         'remark'                => $reason
                     ]);
+
+                // RBM-141: kira baris yang benar-benar berubah
+                if ($db->affectedRows() > 0) {
+                    $requestedCodes[] = $code;
+                } else {
+                    $skippedCodes[] = $code;
+                }
             }
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
                 return $this->response->setJSON([
                     'success' => false,
-                    'message' => 'Ralat transaksi pangkalan data.',
+                    'message' => 'Database transaction error.',
                     'csrf_token' => csrf_token(),
                     'csrf_hash'  => csrf_hash()
                 ]);
@@ -1199,25 +1222,50 @@ class SpecimenController extends BaseController
 
             $db->transCommit();
 
+            $requestedCount = count($requestedCodes);
+            $skippedCount   = count($skippedCodes);
+
+            // RBM-141 (E): tiada satu pun baru — jangan dakwa berjaya
+            if ($requestedCount === 0) {
+                return $this->response->setJSON([
+                    'success'         => false,
+                    'message'         => 'No changes were made: all ' . $skippedCount
+                        . ' selected specimen(s) already have a disposal request (or are no longer active).',
+                    'requested_count' => 0,
+                    'skipped_count'   => $skippedCount,
+                    'csrf_token'      => csrf_token(),
+                    'csrf_hash'       => csrf_hash()
+                ]);
+            }
+
+            // RBM-141 (C): audit trail mesti merekod kiraan sebenar
             AuditTrailService::log(
                 'DISPOSAL',
                 'REQUEST_DISPOSE_SELECTED',
-                'Permintaan pelupusan untuk ' . count($specimenCodes) . ' specimen yang dipilih',
+                'Disposal request submitted for ' . $requestedCount . ' specimen(s)'
+                    . ($skippedCount > 0 ? ' (' . $skippedCount . ' skipped: already requested/inactive)' : ''),
                 implode(',', array_slice($specimenCodes, 0, 5))
             );
 
+            $message = 'Disposal request submitted for ' . $requestedCount . ' specimen(s).';
+            if ($skippedCount > 0) {
+                $message .= ' ' . $skippedCount . ' specimen(s) were skipped because they already have a disposal request.';
+            }
+
             return $this->response->setJSON([
-                'success'    => true,
-                'message'    => 'Permintaan pelupusan telah dihantar untuk ' . count($specimenCodes) . ' specimen.',
-                'csrf_token' => csrf_token(),
-                'csrf_hash'  => csrf_hash()
+                'success'         => true,
+                'message'         => $message,
+                'requested_count' => $requestedCount,
+                'skipped_count'   => $skippedCount,
+                'csrf_token'      => csrf_token(),
+                'csrf_hash'       => csrf_hash()
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', '[requestDisposeSelected] ' . $e->getMessage());
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'Ralat server: ' . $e->getMessage(),
+                'message' => 'Server error: ' . $e->getMessage(),
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash()
             ]);
