@@ -495,7 +495,9 @@
                         <!-- ========================================== -->
                         <!-- TAB 6: CHANGE LOG                          -->
                         <!-- ========================================== -->
-                        <?= view('admin/change_log') ?>
+                        <div class="tab-pane fade" id="tab-change-log" role="tabpanel" aria-labelledby="tab-change-log-btn">
+                            <?= view('admin/change_log') ?>
+                        </div>
 
                         <!-- ========================================== -->
                         <!-- TAB 7: CONDITIONAL DATA RESET (PRE-PROD)   -->
