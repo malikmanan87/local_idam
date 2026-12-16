@@ -1147,6 +1147,18 @@
                     <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> 
                     <strong>Notice:</strong> Changing equipment flags to active status immediately makes its container boxes available on the New Entry registration screen.
                 </div>
+
+                <div class="p-2 bg-light border border-info rounded mb-3">
+                    <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-arrow-right text-info me-1"></i> Sample Relocation Before Storage Lock:</div>
+                    <div class="small mt-1">
+                        • <b>Relocate button:</b> Click <b>Relocate</b> on any storage row to move active specimens to another storage before setting it to Inactive/Maintenance.<br>
+                        • <b>Eligible specimens:</b> Only <b>Active</b> specimens that have <b>NOT</b> been requested for disposal can be relocated.<br>
+                        • <b>Destination:</b> Choose another <b>Active</b> storage within your unit scope.<br>
+                        • <b>Already requested:</b> Specimens with an existing disposal request cannot be relocated — complete or cancel the disposal request first.<br>
+                        • <b>Reason required:</b> A reason/remark must be entered for audit logging before relocation proceeds.<br>
+                        • <b>Result:</b> Specimens are moved to the first available active container box in the destination storage, and the action is recorded in the system audit log.
+                    </div>
+                </div>
             </div>
         `,
             width: '520px',
