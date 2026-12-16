@@ -746,13 +746,53 @@
             guideBtn.addEventListener('click', showMaintenanceModeGuide);
         }
 
-        // Restore active tab from hash if present
-        if (window.location.hash) {
-            const tabTrigger = document.querySelector(`#settingsTabs button[data-bs-target="${window.location.hash}"]`);
-            if (tabTrigger && typeof bootstrap !== 'undefined') {
-                new bootstrap.Tab(tabTrigger).show();
+        // ==== RBM-139 START: kekalkan tab Settings yang aktif selepas refresh ====
+        // Sebelum ini tiada penyimpanan sama sekali — setiap refresh kembali ke
+        // tab lalai (Maintenance Mode) kerana semua tab menggunakan <button data-bs-target>
+        // yang tidak mengubah URL hash.
+        const SETTINGS_TAB_KEY = 'active_settings_tab';
+        const settingsTabsNav = document.getElementById('settingsTabs');
+
+        function activateSettingsTab(selector) {
+            if (!selector || !settingsTabsNav || typeof bootstrap === 'undefined') {
+                return false;
             }
+            const trigger = settingsTabsNav.querySelector(
+                'button[data-bs-target="' + selector + '"]'
+            );
+            if (!trigger) {
+                return false;
+            }
+            new bootstrap.Tab(trigger).show();
+            return true;
         }
+
+        if (settingsTabsNav) {
+            settingsTabsNav.addEventListener('shown.bs.tab', function (e) {
+                const target = e.target.getAttribute('data-bs-target');
+                if (target) {
+                    sessionStorage.setItem(SETTINGS_TAB_KEY, target);
+                }
+
+                // Betulkan lebar lajur DataTable yang di-init ketika tab masih tersembunyi
+                if (typeof jQuery !== 'undefined' && jQuery.fn.dataTable) {
+                    const visibleTables = jQuery.fn.dataTable.tables({ visible: true, api: true });
+                    if (visibleTables) {
+                        visibleTables.columns.adjust();
+                    }
+                }
+            });
+        }
+
+        // Keutamaan: hash URL (cth. selepas Data Reset) > tab terakhir > lalai (Maintenance Mode)
+        const restoredFromHash = window.location.hash
+            ? activateSettingsTab(window.location.hash)
+            : false;
+
+        if (!restoredFromHash) {
+            activateSettingsTab(sessionStorage.getItem(SETTINGS_TAB_KEY));
+        }
+        // ==== RBM-139 END ====
 
         // Live Lockout Preview
         const reasonInput = document.getElementById('maintenanceReasonInput');
