@@ -47,8 +47,16 @@ class AuditTrailService
             $session = session();
             $request = service('request');
 
-            $performedBy = $actorOverride['performed_by']
-                ?? ($session->get('username') ?: ($session->get('email') ?: 'System'));
+            // Standardkan performed_by kepada username sahaja (tanpa domain, lowercase)
+            $rawPerformedBy = $actorOverride['performed_by']
+                ?? ($session->get('email') ?: ($session->get('username') ?: 'System'));
+
+            if ($rawPerformedBy !== 'System') {
+                $performedBy = strtolower(explode('@', $rawPerformedBy)[0]);
+            } else {
+                $performedBy = $rawPerformedBy;
+            }
+
             $userId = array_key_exists('user_id', $actorOverride ?? [])
                 ? $actorOverride['user_id']
                 : ($session->get('user_id') ? (int)$session->get('user_id') : null);
