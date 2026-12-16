@@ -522,10 +522,13 @@ class AdminController extends BaseController
             }
         }
 
-        return $this->response->setJSON([
-            'success' => empty($error),
-            'error'   => $error,
-            'entries' => $entries,
-        ]);
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setJSON([
+                'success' => empty($error),
+                'error'   => $error,
+                'entries' => $entries,
+            ]);
     }
 }

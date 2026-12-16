@@ -37,42 +37,64 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var tableBody = document.getElementById('changeLogBody');
+        var tableBody  = document.getElementById('changeLogBody');
         var countBadge = document.getElementById('changeLogCount');
         var refreshBtn = document.getElementById('btnRefreshLogs');
-        var dataTable = null;
+        var dataTable  = null;
+        var labelIdle  = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
 
         if (typeof jQuery === 'undefined') {
             tableBody.innerHTML = '<tr><td colspan="2" class="text-center text-danger py-4">jQuery not loaded.</td></tr>';
             return;
         }
 
+        function setBusy(busy) {
+            if (!refreshBtn) { return; }
+            refreshBtn.disabled  = busy;
+            refreshBtn.innerHTML = busy
+                ? '<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Refreshing…'
+                : labelIdle;
+        }
+
+        function showMessage(cssClass, icon, text) {
+            tableBody.innerHTML =
+                '<tr><td colspan="2" class="text-center ' + cssClass + ' py-4">' +
+                '<i class="' + icon + ' me-2"></i>' + text +
+                '</td></tr>';
+        }
+
+        // DataTables 'destroy()' memulihkan baris daripada storan dalaman sahaja.
+        // Ia MESTI dipanggil SEBELUM tbody ditulis semula, jika tidak baris baru
+        // akan terpadam dan jadual menjadi kosong.
+        function destroyTable() {
+            if (dataTable) {
+                dataTable.destroy();
+                dataTable = null;
+            }
+        }
+
         function loadChangeLogData() {
-            jQuery.getJSON('<?= base_url('admin/change-log/ajax') ?>', function (data) {
-                if (!data.success) {
-                    tableBody.innerHTML =
-                        '<tr><td colspan="2" class="text-center text-danger py-4">' +
-                        '<i class="fa-solid fa-triangle-exclamation me-2"></i>' +
-                        jQuery('<div>').text(data.error || 'Unknown error.').html() +
-                        '</td></tr>';
-                    refreshBtn.disabled = false;
-                    refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
+            setBusy(true);
+
+            return jQuery.ajax({
+                url: '<?= base_url('admin/change-log/ajax') ?>',
+                dataType: 'json',
+                cache: false, // tambah cache-buster supaya browser/proxy tidak pulangkan JSON lama
+                data: { _: Date.now() }
+            }).done(function (data) {
+                if (!data || !data.success) {
+                    destroyTable();
+                    showMessage('text-danger', 'fa-solid fa-triangle-exclamation',
+                        jQuery('<div>').text((data && data.error) || 'Unknown error.').html());
                     return;
                 }
 
                 var entries = data.entries || [];
 
                 if (entries.length === 0) {
-                    tableBody.innerHTML =
-                        '<tr><td colspan="2" class="text-center text-muted py-4">' +
-                        '<i class="fa-solid fa-inbox me-2"></i>No RBM entries found.</td></tr>';
+                    destroyTable();
+                    showMessage('text-muted', 'fa-solid fa-inbox', 'No RBM entries found.');
                     countBadge.textContent = '0 entries';
-                    if (dataTable) {
-                        dataTable.clear().destroy();
-                        dataTable = null;
-                    }
-                    refreshBtn.disabled = false;
-                    refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
                     return;
                 }
 
@@ -85,22 +107,18 @@
                         '</tr>';
                 });
 
+                destroyTable();
                 tableBody.innerHTML = html;
                 countBadge.textContent = entries.length + ' entries';
 
-                // Initialize or reinitialize DataTables with paging, search, and sorting
                 if (typeof jQuery.fn.DataTable !== 'undefined') {
-                    if (dataTable) {
-                        dataTable.clear().destroy();
-                    }
-                    dataTable = $('#changeLogTable').DataTable({
+                    dataTable = jQuery('#changeLogTable').DataTable({
                         paging: true,
                         searching: true,
                         ordering: true,
                         order: [[0, 'desc']],
                         pageLength: 10,
                         lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
-                        responsive: true,
                         language: {
                             search: "Search:",
                             lengthMenu: "Display _MENU_ entries",
@@ -117,25 +135,20 @@
                         }
                     });
                 }
-                refreshBtn.disabled = false;
-                refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
             }).fail(function () {
-                tableBody.innerHTML =
-                    '<tr><td colspan="2" class="text-center text-danger py-4">' +
-                    '<i class="fa-solid fa-wifi me-2"></i>Failed to load RBM entries. Please try again.</td></tr>';
-                refreshBtn.disabled = false;
-                refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i>Refresh Logs';
+                destroyTable();
+                showMessage('text-danger', 'fa-solid fa-wifi', 'Failed to load RBM entries. Please try again.');
+            }).always(function () {
+                setBusy(false);
             });
         }
 
-        // Initial load
         loadChangeLogData();
 
-        // Refresh button click handler
-        refreshBtn.addEventListener('click', function () {
-            refreshBtn.disabled = true;
-            refreshBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin me-1"></i>Refreshing…';
-            loadChangeLogData();
-        });
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function () {
+                loadChangeLogData();
+            });
+        }
     });
 </script>
