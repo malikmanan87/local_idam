@@ -1594,29 +1594,31 @@ class SpecimenController extends BaseController
                 ]);
             }
 
-            // RBM-145: Semua specimen dalam antrean mesti sudah direquest dahulu
+            // RBM-147: Hanya specimen yang sudah dimitra akan dilupus; yang belum dimitra dilawak
+            $requestedSpecimens = array_filter($eligibleSpecimens, function ($s) {
+                return !empty($s['request_to_dispose_at']);
+            });
             $unrequestedSpecimens = array_filter($eligibleSpecimens, function ($s) {
                 return empty($s['request_to_dispose_at']);
             });
-            $unrequestedCount = count($unrequestedSpecimens);
 
-            if ($unrequestedCount > 0) {
+            $requestedCount = count($requestedSpecimens);
+            $skippedCount   = count($unrequestedSpecimens);
+
+            if ($requestedCount === 0) {
                 $db->transRollback();
-                $sampleCode = $unrequestedSpecimens[0]['specimens_code'] ?? 'N/A';
                 return $this->response->setJSON([
                     'success' => false,
-                    'message' => 'Rejected: ' . $unrequestedCount . ' of ' . $totalEligible
-                        . ' specimen(s) in this queue have not been requested for disposal yet (e.g. ' . $sampleCode . '). '
-                        . 'Request disposal for all specimens first, then dispose.',
-                    'rejected_count' => $unrequestedCount,
-                    'eligible_count' => $totalEligible,
-                    'sample_code' => $sampleCode,
-                    'csrf_token' => csrf_token(),
-                    'csrf_hash'  => csrf_hash()
+                    'message' => 'No specimens to dispose in this queue — all ' . $totalEligible
+                        . ' specimen(s) have not been requested yet. Request disposal first.',
+                    'requested_count' => 0,
+                    'skipped_count'   => $skippedCount,
+                    'csrf_token'      => csrf_token(),
+                    'csrf_hash'       => csrf_hash()
                 ]);
             }
 
-            $specimenIds = array_column($eligibleSpecimens, 'specimens_id');
+            $specimenIds = array_column($requestedSpecimens, 'specimens_id');
 
             // 3. Batch update status to 2 (Disposed), fill disposed_at & disposed_by
             $chunkSize = 500;
@@ -1646,13 +1648,15 @@ class SpecimenController extends BaseController
             AuditTrailService::log(
                 'DISPOSAL',
                 'DISPOSE_QUEUE',
-                "Disposed all {$totalEligible} eligible specimen(s) in {$days}-day queue",
+                "Disposed {$requestedCount} of {$totalEligible} specimen(s) in {$days}-day queue ({$skippedCount} skipped: not yet requested)",
                 "queue:{$days}d"
             );
 
             return $this->response->setJSON([
                 'success'    => true,
-                'message'    => "Successfully cleared and disposed all {$totalEligible} specimen asset(s) in this {$days}-day queue safely.",
+                'message'    => "Successfully disposed {$requestedCount} specimen(s) in this {$days}-day queue. {$skippedCount} specimen(s) skipped: not yet requested for disposal.",
+                'disposed_count' => $requestedCount,
+                'skipped_count'  => $skippedCount,
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash()
             ]);

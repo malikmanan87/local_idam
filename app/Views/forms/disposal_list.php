@@ -598,7 +598,7 @@
                         </p>
                         <div class="alert alert-danger py-2 small mb-0">
                             <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                            <strong>Warning:</strong> This bulk action is destructive and non-reversible. All active specimens reaching maturity in this queue within your unit scope will be marked as Disposed. <strong>All specimens must already have a disposal request (Requested status) before disposal.</strong>
+                            <strong>Warning:</strong> This bulk action is destructive and non-reversible. Only specimens already marked <strong>Requested</strong> will be disposed. Specimens not yet requested will be skipped. All dispositions are within your unit scope.
                         </div>
                     </div>
                 `,
