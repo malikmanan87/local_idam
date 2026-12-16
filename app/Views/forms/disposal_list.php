@@ -317,16 +317,22 @@
                 var tableSelector = '#' + $(this).attr('id');
                 var $btn   = $('.toggle-all-checkboxes-btn[data-table="' + tableSelector + '"]');
                 var $reqBtn = $('.request-dispose-selected-btn[data-table="' + tableSelector + '"]');
+                var $dispSelBtn = $('.dispose-selected-btn[data-table="' + tableSelector + '"]');
+                var $dispAllBtn = $('.dispose-all-queue-btn[data-table="' + tableSelector + '"]');
                 var total  = $(tableSelector + ' tbody .dispose-checkbox').length;
                 var checked = $(tableSelector + ' tbody .dispose-checkbox:checked').length;
 
-                // Sembunyikan butang toggle dan Request Selected jika tiada sample dalam jadual
+                // Sembunyikan butang toggle, Request Selected, Dispose Selected dan Dispose All jika tiada sample dalam jadual
                 if (total === 0) {
                     $btn.hide();
                     $reqBtn.hide();
+                    $dispSelBtn.hide();
+                    $dispAllBtn.hide();
                 } else {
                     $btn.show();
                     $reqBtn.show();
+                    $dispSelBtn.show();
+                    $dispAllBtn.show();
                     if (checked === total) {
                         $btn.data('state', 'checked')
                             .html('<i class="fa-solid fa-square-minus me-1"></i> Untick All')
