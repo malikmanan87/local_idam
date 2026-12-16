@@ -253,6 +253,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-145** | disposeAllQueueAjax mesti semua specimen sudah dimitra dahulu — menolak jika ada specimen dalam antrean yang belum mempunyai request_to_dispose_at; buang blok auto-populate request_to_dispose_at; SweetAlert Dispose All ditambah peringatan pre-request | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `463b5b8` |
 | **RBM-146** | Tambah butang 'Superuser Disposal Guide' pada disposal management — kelihatan hanya untuk Role 2 & 3; modal terperinci tentang 5 butang dalam 2 kumpulan (REQUEST + DISPOSE), aliran Request → Dispose, peraturan pre-request, penolakan pilihan bercampur, tindakan tidak boleh dibatalkan | `app/Views/forms/disposal_list.php` | **SELESAI** | `0f5f0ac` |
 | **RBM-147** | Dispose All hanya dispose specimen yang sudah dimitra — `disposeAllQueueAjax` lewaki specimen yang belum mempunyai `request_to_dispose_at` (tidak tolak keseluruhan); jika tiada sudah dimitra → ditolak; audit log + mesej catat disposed_count + skipped_count; SweetAlert ditambah | `app/Controllers/SpecimenController.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `5457a29` |
+| **RBM-148** | Pisah butang guid mengikut peranan — 'Operations Guide' hanya Role 1; 'Superuser Disposal Guide' hanya Role 2 & 3; tiada butang guide kelihatan kepada role yang tidak sepadan | `app/Views/forms/disposal_list.php` | **SELESAI** | `f8d36ac` |
 
 ---
 
