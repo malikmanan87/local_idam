@@ -267,6 +267,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-159** | Tambah panduan Sample Relocation dalam Equipment Maintenance Panel Operations Guide — syarat kelayakan specimen, aliran pemindahan, reason wajib, audit trail | `app/Views/tables/maintenance.php` | **SELESAI** | `823fa1a` |
 | **RBM-160** | Fix strict equality bug in relocate storage dropdown — storage status stored as string '1' in JSON, `=== 1` always false; changed to `parseInt(s.status) === 1` and `parseInt(s.storage_id) !== parseInt(sourceId)` | `app/Views/tables/maintenance.php` | **SELESAI** | `1fc22fb` |
 | **RBM-161** | Role 2 relocate dropdown — filter destination storage by assigned unit codes only (multiple units supported); defensive try-catch, default empty array; Role 3 Admin sees all units | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e01a213` |
+| **RBM-162** | Betulkan unit scope Relocate (menggantikan RBM-161) — `index()` isi `allowedUnitCodes` dari `session('unit_id')` guna `getResultArray()` + `array_column()` (CI4 tiada `pluck()`); `relocateStorage()` guna `getRowArray()` (Builder tiada `first()`), betulkan alias join `st.units_code` → `s.units_code`, parsing session defensive, fail-closed jika Role 2 tiada unit; dropdown guna flag `restrictUnits` (Role 3 semua, Role 2 unit sendiri sahaja); buang debug `console.log` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `6299b03` |
 
 ---
 
