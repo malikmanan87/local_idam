@@ -306,15 +306,8 @@
 <script>
     $(function() {
         const allStorages = <?= json_encode($storages ?? []) ?>;
-        const isAdmin = <?= (int)session('role') === 3 ? 'true' : 'false' ?>;
+        const restrictUnits = <?= (int)session('role') === 3 ? 'false' : 'true' ?>;
         const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
-
-        // DEBUG: Output session values to browser console for troubleshooting
-        console.log('=== RBM-161 DEBUG ===');
-        console.log('isAdmin:', isAdmin);
-        console.log('allowedUnitCodes:', allowedUnitCodes);
-        console.log('allStorages count:', allStorages.length);
-        console.log('allStorages:', allStorages);
 
         const dtUnits = $('#unitTable').DataTable({ responsive: true, autoWidth: false });
         const dtStorages = $('#storageTable').DataTable({ responsive: true, autoWidth: false });
@@ -504,7 +497,7 @@
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     allStorages.forEach(s => {
                         if (parseInt(s.status) === 1 && parseInt(s.storage_id) !== parseInt(sourceId)) {
-                            if (isAdmin || allowedUnitCodes.length === 0 || allowedUnitCodes.includes(s.units_code)) {
+                            if (!restrictUnits || allowedUnitCodes.includes(s.units_code)) {
                                 $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
                             }
                         }

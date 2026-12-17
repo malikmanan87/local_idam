@@ -27,9 +27,49 @@ class MaintenanceController extends BaseController
         $data['units'] = $this->unitsModel->orderBy('units_code', 'ASC')->findAll();
         $data['storages'] = $this->storagesModel->orderBy('units_code', 'ASC')->findAll();
 
-        // Allowed unit codes for relocate dropdown — frontend shows all storage;
-        // backend relocateStorage() enforces unit scope for Role 2 security
-        $data['allowedUnitCodes'] = [];
+        // RBM-162: Allowed unit codes for relocate dropdown
+        // Role 2 restricted to assigned units; Role 3 (Admin) sees all units.
+        // Frontend uses restrictUnits flag (fail-closed when empty).
+        $role = (int)(session()->get('role') ?? 0);
+        $allowedUnitCodes = [];
+
+        if ($role !== 3) {
+            try {
+                $rawSessionUnits = session()->get('unit_id') ?? [];
+                if (is_array($rawSessionUnits)) {
+                    $sessionUnitIds = $rawSessionUnits;
+                } elseif (is_string($rawSessionUnits)) {
+                    $sessionUnitIds = explode(',', $rawSessionUnits);
+                } elseif (is_numeric($rawSessionUnits)) {
+                    $sessionUnitIds = [(int)$rawSessionUnits];
+                } else {
+                    $sessionUnitIds = [];
+                }
+
+                $sessionUnitIds = array_values(array_unique(array_filter(array_map(
+                    static function ($v) {
+                        return (int) trim((string) $v);
+                    },
+                    $sessionUnitIds
+                ), static function ($v) {
+                    return $v > 0;
+                })));
+
+                if (!empty($sessionUnitIds)) {
+                    // NOTE: CI4 has no pluck(); use getResultArray() + array_column()
+                    $rows = $this->unitsModel
+                        ->select('units_code')
+                        ->whereIn('units_id', $sessionUnitIds)
+                        ->findAll();
+                    $allowedUnitCodes = array_column($rows, 'units_code');
+                }
+            } catch (\Throwable $e) {
+                log_message('error', '[MaintenanceController] allowedUnitCodes error: ' . $e->getMessage());
+                $allowedUnitCodes = [];
+            }
+        }
+
+        $data['allowedUnitCodes'] = $allowedUnitCodes;
 
         // Containers with storage info
         $builder = $this->containersModel
@@ -390,46 +430,59 @@ class MaintenanceController extends BaseController
         $db->transBegin();
 
         try {
-            // Validate source storage exists
-            $sourceStorage = $db->table('storages')->where('storage_id', $sourceStorageId)->first();
+            // Validate source storage exists (RBM-162: Builder has no first(); use getRowArray())
+            $sourceStorage = $db->table('storages')->where('storage_id', $sourceStorageId)->get()->getRowArray();
             if (!$sourceStorage) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'Source storage not found.']);
             }
 
             // Validate destination storage exists and is active
-            $destStorage = $db->table('storages')->where('storage_id', $destStorageId)->where('status', 1)->first();
+            $destStorage = $db->table('storages')->where('storage_id', $destStorageId)->where('status', 1)->get()->getRowArray();
             if (!$destStorage) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'Destination storage not found or not active.']);
             }
 
-            // Unit scope check for Role 2
+            // Unit scope check for Role 2 (RBM-162: robust parsing + fail-closed)
             $rawSessionUnits = session()->get('unit_id') ?? [];
-            if (is_string($rawSessionUnits)) {
+            if (is_array($rawSessionUnits)) {
+                $sessionUnitIds = $rawSessionUnits;
+            } elseif (is_string($rawSessionUnits)) {
                 $sessionUnitIds = explode(',', $rawSessionUnits);
             } elseif (is_numeric($rawSessionUnits)) {
                 $sessionUnitIds = [(int)$rawSessionUnits];
             } else {
-                $sessionUnitIds = (array)$rawSessionUnits;
+                $sessionUnitIds = [];
             }
-            $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+            $sessionUnitIds = array_values(array_unique(array_filter(array_map(
+                static function ($v) {
+                    return (int) trim((string) $v);
+                },
+                $sessionUnitIds
+            ), static function ($v) {
+                return $v > 0;
+            })));
 
-            if ($role !== 3 && !empty($sessionUnitIds)) {
+            if ($role !== 3) {
+                if (empty($sessionUnitIds)) {
+                    $db->transRollback();
+                    return $this->response->setJSON(['success' => false, 'message' => 'Your account has no assigned unit. Relocation is not permitted.']);
+                }
                 $sourceUnit = $db->table('storages s')
-                    ->join('units u', 'st.units_code = u.units_code')
+                    ->join('units u', 's.units_code = u.units_code')
                     ->where('s.storage_id', $sourceStorageId)
                     ->whereIn('u.units_id', $sessionUnitIds)
-                    ->first();
+                    ->get()->getRowArray();
                 if (!$sourceUnit) {
                     $db->transRollback();
                     return $this->response->setJSON(['success' => false, 'message' => 'Source storage outside your unit scope.']);
                 }
                 $destUnit = $db->table('storages s')
-                    ->join('units u', 'st.units_code = u.units_code')
+                    ->join('units u', 's.units_code = u.units_code')
                     ->where('s.storage_id', $destStorageId)
                     ->whereIn('u.units_id', $sessionUnitIds)
-                    ->first();
+                    ->get()->getRowArray();
                 if (!$destUnit) {
                     $db->transRollback();
                     return $this->response->setJSON(['success' => false, 'message' => 'Destination storage outside your unit scope.']);
