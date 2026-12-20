@@ -67,6 +67,16 @@
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-storage-relocate-btn" data-bs-toggle="tab" data-bs-target="#tab-storage-relocate" type="button" role="tab" aria-controls="tab-storage-relocate" aria-selected="false">
+                                <i class="fa-solid fa-right-left text-info me-2"></i>Storage Relocate
+                                <?php if (!empty($relocate_enabled)): ?>
+                                    <span class="badge bg-success text-dark rounded-pill ms-1">ON</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary rounded-pill ms-1">OFF</span>
+                                <?php endif; ?>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
                             <button class="nav-link fw-bold" id="tab-announcement-btn" data-bs-toggle="tab" data-bs-target="#tab-announcement" type="button" role="tab" aria-controls="tab-announcement" aria-selected="false">
                                 <i class="fa-solid fa-bullhorn text-info me-2"></i>Global Announcement
                                 <?php if (!empty($announcement_active)): ?>
@@ -120,27 +130,7 @@
 
                             <div class="row g-4">
                                 <div class="col-lg-7 col-xl-7">
-                                    <!-- RBM-173: Admin-only master switch for Maintenance > Relocate button -->
-                                    <form action="<?= base_url('admin/saveRelocateSwitch') ?>" method="POST" id="relocateSwitchForm"
-                                        class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3 shadow-xs">
-                                        <?= csrf_field() ?>
-                                        <div style="max-width: 80%;">
-                                            <label class="form-check-label fw-bold text-dark d-block mb-1" for="relocateEnabledSwitch" style="cursor: pointer;">
-                                                <i class="fa-solid fa-right-left text-info me-1"></i>Enable Storage Relocation
-                                            </label>
-                                            <div class="form-text text-muted small" style="line-height: 1.4;">
-                                                Master switch for the <strong>Relocate</strong> button in Maintenance. When OFF (default), the button shows a lock icon and is disabled, and relocation requests are rejected. Only Administrators (Role 3) can change this switch.
-                                            </div>
-                                        </div>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="form-check form-switch pt-1">
-                                                <input class="form-check-input" type="checkbox" name="relocate_enabled" id="relocateEnabledSwitch" value="1"
-                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
-                                                    <?= !empty($relocate_enabled) ? 'checked' : '' ?>>
-                                            </div>
-                                            <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">Save</button>
-                                        </div>
-                                    </form>
+
 
                                     <form action="<?= base_url('admin/saveSettings') ?>" method="POST" id="maintenanceForm">
                                         <?= csrf_field() ?>
@@ -273,7 +263,51 @@
                         </div>
 
                         <!-- ========================================== -->
-                        <!-- TAB 2: GLOBAL ANNOUNCEMENT                 -->
+                        <!-- TAB 2: STORAGE RELOCATE                    -->
+                        <!-- ========================================== -->
+                        <div class="tab-pane fade" id="tab-storage-relocate" role="tabpanel" aria-labelledby="tab-storage-relocate-btn">
+                            <div class="row g-4">
+                                <div class="col-lg-7 col-xl-7">
+                                    <!-- RBM-174: Admin-only master switch for Storage Relocate button -->
+                                    <form action="<?= base_url('admin/saveRelocateSwitch') ?>" method="POST" id="relocateSwitchForm"
+                                        class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3 shadow-xs">
+                                        <?= csrf_field() ?>
+                                        <div style="max-width: 80%;">
+                                            <label class="form-check-label fw-bold text-dark d-block mb-1" for="relocateEnabledSwitch" style="cursor: pointer;">
+                                                <i class="fa-solid fa-right-left text-info me-1"></i>Enable Storage Relocation
+                                            </label>
+                                            <div class="form-text text-muted small" style="line-height: 1.4;">
+                                                Master switch for the <strong>Relocate</strong> button in Maintenance. When OFF (default), the button shows a lock icon and is disabled, and relocation requests are rejected. Only Administrators (Role 3) can change this switch.
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="form-check form-switch pt-1">
+                                                <input class="form-check-input" type="checkbox" name="relocate_enabled" id="relocateEnabledSwitch" value="1"
+                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
+                                                    <?= !empty($relocate_enabled) ? 'checked' : '' ?>>
+                                            </div>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">Save</button>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="col-lg-5 col-xl-5">
+                                    <div class="p-3 bg-light rounded-3 border shadow-sm">
+                                        <div class="small fw-bold text-secondary mb-2"><i class="fa-solid fa-lock me-1"></i>Status Relocate</div>
+                                        <div class="d-flex align-items-center gap-2 mb-3">
+                                            <span class="badge <?= !empty($relocate_enabled) ? 'bg-success' : 'bg-secondary' ?>">
+                                                <?= !empty($relocate_enabled) ? 'Dibuka (UNLOCKED)' : 'Dikunci (LOCKED)' ?>
+                                            </span>
+                                        </div>
+                                        <div class="form-text text-muted small">
+                                            Hanya Administrator (Role 3) boleh menyalakan atau mematikan suits ini melalui halaman Settings.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ========================================== -->
+                        <!-- TAB 3: GLOBAL ANNOUNCEMENT                 -->
                         <!-- ========================================== -->
                         <div class="tab-pane fade" id="tab-announcement" role="tabpanel" aria-labelledby="tab-announcement-btn">
                             <div class="row g-4">
