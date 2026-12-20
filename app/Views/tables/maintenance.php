@@ -456,7 +456,16 @@
             }
         });
 
-        // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat)
+        // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat; RBM-166: padanan hari container)
+        const RELOCATE_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const relocateDayFree = (dest, day) => {
+            if (!dest || !dest.free_by_day) return 0;
+            return parseInt(dest.free_by_day[day] ?? 0, 10) || 0;
+        };
+        const formatRelocateDayBreakdown = (dest) => RELOCATE_DAY_LABELS
+            .map((label, day) => `${label} ${relocateDayFree(dest, day)}`)
+            .join(' · ');
+
         const buildRelocateTargets = (sourceId) => {
             const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
             if (!sourceStorage) return [];
@@ -471,12 +480,16 @@
 
                 let free = 0;
                 let activeContainers = 0;
+                const freeByDay = [0, 0, 0, 0, 0, 0, 0];
                 allContainers.forEach(c => {
                     if (parseInt(c.storage_id, 10) === parseInt(s.storage_id, 10)
                         && parseInt(c.status, 10) === 1
                         && parseInt(c.duration_id, 10) === parseInt(sourceStorage.duration_id, 10)) {
+                        const freeSlots = Math.max(0, 100 - parseInt(c.used_slots || 0, 10));
+                        const day = parseInt(c.day, 10);
                         activeContainers++;
-                        free += Math.max(0, 100 - parseInt(c.used_slots || 0, 10));
+                        free += freeSlots;
+                        if (day >= 0 && day <= 6) freeByDay[day] += freeSlots;
                     }
                 });
 
@@ -485,7 +498,8 @@
                     storage_name: s.storage_name,
                     units_code: s.units_code,
                     free_slots: free,
-                    active_containers: activeContainers
+                    active_containers: activeContainers,
+                    free_by_day: freeByDay
                 });
             });
 
@@ -519,7 +533,8 @@
                         <div class="alert alert-warning text-start small border border-warning mb-0" style="font-size: 0.8rem;">
                             <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
                             Only specimens <b>not yet requested for disposal</b> will be relocated.
-                            If the selected destination has fewer free slots, available slots will be filled first and you will be prompted to select the next destination.
+                            Specimens are placed into destination containers with the <b>same day category (Sun-Sat)</b>.
+                            If the selected destination has fewer free slots for a day, available slots will be filled first and you will be prompted to select the next destination; specimens without a matching day container remain in source.
                         </div>
                     </div>
                 `,
@@ -544,13 +559,13 @@
                             $info.text('Select a destination storage to view remaining empty slots.');
                             return;
                         }
-                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).`);
+                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).<br><span class="d-block mt-1"><b>By day:</b> ${formatRelocateDayBreakdown(dest)}</span>`);
                     };
 
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     destinations.forEach(d => {
                         const free = parseInt(d.free_slots, 10) || 0;
-                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free</option>`);
+                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free [${formatRelocateDayBreakdown(d)}]</option>`);
                     });
 
                     $sel.on('change', updateSlotInfo);

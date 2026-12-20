@@ -129,6 +129,7 @@ class MaintenanceController extends BaseController
                 'container_id' => (int)$c['container_id'],
                 'storage_id'   => (int)$c['storage_id'],
                 'duration_id'  => (int)$c['duration_id'],
+                'day'          => (int)$c['container_day'],
                 'status'       => (int)$c['status'],
                 'used_slots'   => $usedSlotsByContainer[(int)$c['container_id']] ?? 0,
             ];
@@ -486,7 +487,7 @@ class MaintenanceController extends BaseController
         $placeholders = implode(',', array_fill(0, count($candidateIds), '?'));
 
         $containerRows = $db->query(
-            "SELECT container_id, storage_id
+            "SELECT container_id, storage_id, duration_id, container_day
              FROM containers
              WHERE storage_id IN ({$placeholders})
                AND status = 1
@@ -499,7 +500,9 @@ class MaintenanceController extends BaseController
         $containerIds        = [];
         foreach ($containerRows as $c) {
             $cid = (int)$c['container_id'];
-            $containersByStorage[(int)$c['storage_id']][] = $cid;
+            $sid = (int)$c['storage_id'];
+            $day = (int)$c['container_day'];
+            $containersByStorage[$sid][] = ['container_id' => $cid, 'day' => $day];
             $containerIds[] = $cid;
         }
 
@@ -525,8 +528,15 @@ class MaintenanceController extends BaseController
             $sid  = (int)$c['storage_id'];
             $cids = $containersByStorage[$sid] ?? [];
             $free = 0;
-            foreach ($cids as $cid) {
-                $free += max(0, 100 - ($usedByContainer[$cid] ?? 0));
+            $freeByDay = array_fill(0, 7, 0);
+            foreach ($cids as $container) {
+                $cid  = (int)$container['container_id'];
+                $day  = (int)$container['day'];
+                $slot = max(0, 100 - ($usedByContainer[$cid] ?? 0));
+                $free += $slot;
+                if ($day >= 0 && $day <= 6) {
+                    $freeByDay[$day] += $slot;
+                }
             }
             $result[] = [
                 'storage_id'        => $sid,
@@ -534,6 +544,7 @@ class MaintenanceController extends BaseController
                 'units_code'        => $c['units_code'],
                 'free_slots'        => $free,
                 'active_containers' => count($cids),
+                'free_by_day'       => $freeByDay,
             ];
         }
 
@@ -647,7 +658,7 @@ class MaintenanceController extends BaseController
             // Lock source containers and matching active destination containers in a consistent order
             // (prevents concurrent relocations from colliding and avoids deadlocks).
             $containerRows = $db->query(
-                'SELECT container_id, storage_id, duration_id, container_label, container_number, status
+                'SELECT container_id, storage_id, duration_id, container_day, container_label, container_number, status
                  FROM containers
                  WHERE storage_id = ?
                     OR (storage_id = ? AND status = 1 AND duration_id = ?)
@@ -678,15 +689,16 @@ class MaintenanceController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'No containers in source storage.']);
             }
 
-            // Lock eligible source specimens (oldest first / FIFO)
+            // Lock eligible source specimens (oldest first / FIFO) together with source container day
             $sourcePlaceholders = implode(',', array_fill(0, count($sourceContainerIds), '?'));
             $specimens = $db->query(
-                "SELECT specimens_id, container_id, slot_no
-                 FROM specimens
-                 WHERE container_id IN ({$sourcePlaceholders})
-                   AND status = 1
-                   AND request_to_dispose_at IS NULL
-                 ORDER BY specimens_id ASC
+                "SELECT s.specimens_id, s.container_id, s.slot_no, c.container_day
+                 FROM specimens s
+                 JOIN containers c ON s.container_id = c.container_id
+                 WHERE s.container_id IN ({$sourcePlaceholders})
+                   AND s.status = 1
+                   AND s.request_to_dispose_at IS NULL
+                 ORDER BY s.specimens_id ASC
                  FOR UPDATE",
                 $sourceContainerIds
             )->getResultArray();
@@ -719,19 +731,24 @@ class MaintenanceController extends BaseController
                 }
             }
 
-            // Build free slot list: container_id ASC then slot_no ASC (max 100 slots per container)
-            $freeSlots = [];
+            // Build free slots per day: day => [container_id ASC, slot_no ASC] (max 100 slots per container)
+            // RBM-166: destination container must match source container day category (container_day).
+            $freeSlotsByDay = [];
             foreach ($destContainers as $c) {
                 $cid = (int)$c['container_id'];
+                $day = (int)$c['container_day'];
                 for ($slot = 1; $slot <= 100; $slot++) {
                     if (empty($occupiedSlots[$cid][$slot])) {
-                        $freeSlots[] = ['container_id' => $cid, 'slot_no' => $slot];
+                        $freeSlotsByDay[$day][] = ['container_id' => $cid, 'slot_no' => $slot];
                     }
                 }
             }
 
             $requiredSlots  = count($specimens);
-            $availableSlots = count($freeSlots);
+            $availableSlots = 0;
+            foreach ($freeSlotsByDay as $daySlots) {
+                $availableSlots += count($daySlots);
+            }
             if ($availableSlots <= 0) {
                 $db->transRollback();
                 return $this->response->setJSON([
@@ -740,24 +757,47 @@ class MaintenanceController extends BaseController
                 ]);
             }
 
-            // RBM-165: partial relocate - isi slot yang ada dahulu, baki dipaparkan untuk destinasi seterusnya
-            $moveCount      = min($requiredSlots, $availableSlots);
-            $remainingCount = $requiredSlots - $moveCount;
+            // Assign each eligible specimen to a free slot on the same day category.
+            // Specimens whose day has no active container / no free slot in destination are skipped (remain).
+            $assignments = [];
+            $dayCursor   = [];
+            foreach ($specimens as $spec) {
+                $day = (int)$spec['container_day'];
+                $idx = $dayCursor[$day] ?? 0;
+                if (empty($freeSlotsByDay[$day]) || !isset($freeSlotsByDay[$day][$idx])) {
+                    continue;
+                }
+                $target = $freeSlotsByDay[$day][$idx];
+                $dayCursor[$day] = $idx + 1;
+                $assignments[] = [
+                    'specimens_id' => $spec['specimens_id'],
+                    'container_id' => $target['container_id'],
+                    'slot_no'      => $target['slot_no'],
+                ];
+            }
+
+            $relocatedCount = count($assignments);
+            if ($relocatedCount === 0) {
+                $db->transRollback();
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Destination storage has no free slots for the source specimen day(s).',
+                ]);
+            }
+
+            $remainingCount = $requiredSlots - $relocatedCount;
 
             $currentDateTime = date('Y-m-d H:i:s');
             $currentUserId   = session()->get('user_email') ?? session()->get('email') ?? 'system';
 
-            $relocatedCount = 0;
-            foreach (array_slice($specimens, 0, $moveCount) as $index => $spec) {
-                $target = $freeSlots[$index];
+            foreach ($assignments as $assignment) {
                 $db->table('specimens')
-                    ->where('specimens_id', $spec['specimens_id'])
+                    ->where('specimens_id', $assignment['specimens_id'])
                     ->update([
-                        'container_id' => $target['container_id'],
-                        'slot_no'      => $target['slot_no'],
+                        'container_id' => $assignment['container_id'],
+                        'slot_no'      => $assignment['slot_no'],
                         'remark'       => 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason)),
                     ]);
-                $relocatedCount++;
             }
 
             if ($db->transStatus() === false) {
