@@ -205,49 +205,73 @@ class SpecimenController extends BaseController
             return redirect()->back()->with('error', implode(', ', $this->validator->getErrors()));
         }
 
-        // Ensure container exists, is active and is for today
-        $container = (new ContainersModel())->find($data['container_id']);
-        if (! $container) {
-            return redirect()->back()->with('error', 'Invalid container selected.');
-        }
+        // RBM-171: Lock container row before reading occupancy (serialize with relocate & other registrations)
+        $db = \Config\Database::connect();
+        $db->transBegin();
 
-        if ((int)$container['status'] !== 1) {
-            return redirect()->back()->with('error', 'Selected container is not active.');
-        }
+        try {
+            $container = $db->query(
+                'SELECT * FROM containers WHERE container_id = ? FOR UPDATE',
+                [(int)$data['container_id']]
+            )->getRowArray();
 
-        $today = (int) date('w');
-        if ((int)$container['container_day'] !== $today) {
-            return redirect()->back()->with('error', 'Selected container is not valid for today.');
-        }
+            if (! $container) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Invalid container selected.');
+            }
 
-        // Check if specimen code already active
-        $activeCount = $model
-            ->where('specimens_code', $data['specimens_code'])
-            ->where('status', self::STATUS_ACTIVE)
-            ->countAllResults();
-        if ($activeCount > 0) {
-            return redirect()->back()->with('error', 'Specimen code already exists and is active.');
-        }
+            if ((int)$container['status'] !== 1) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Selected container is not active.');
+            }
 
-        // Check if slot occupied
-        $slotOccupied = $model
-            ->where('container_id', $data['container_id'])
-            ->where('slot_no', $data['slot_no'])
-            ->where('status', self::STATUS_ACTIVE)
-            ->countAllResults();
-        if ($slotOccupied > 0) {
-            return redirect()->back()->with('error', 'Slot already occupied.');
-        }
+            $today = (int) date('w');
+            if ((int)$container['container_day'] !== $today) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Selected container is not valid for today.');
+            }
 
-        // Insert specimen
-        $model->insert([
-            'specimens_code' => $data['specimens_code'],
-            'container_id'   => $data['container_id'],
-            'slot_no'        => $data['slot_no'],
-            'units_id'       => $data['unit_id'],
-            'status'         => self::STATUS_ACTIVE,
-            'created_by'     => session()->get('email') ?? 'system'
-        ]);
+            // Check if specimen code already active (locking read = latest committed data)
+            $activeSpecimen = $db->query(
+                'SELECT specimens_id FROM specimens WHERE specimens_code = ? AND status = ? LIMIT 1 FOR UPDATE',
+                [$data['specimens_code'], self::STATUS_ACTIVE]
+            )->getRowArray();
+            if ($activeSpecimen) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Specimen code already exists and is active.');
+            }
+
+            // Check if slot occupied (locking read)
+            $slotOccupied = $db->query(
+                'SELECT specimens_id FROM specimens WHERE container_id = ? AND slot_no = ? AND status = ? LIMIT 1 FOR UPDATE',
+                [(int)$data['container_id'], (int)$data['slot_no'], self::STATUS_ACTIVE]
+            )->getRowArray();
+            if ($slotOccupied) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Slot already occupied.');
+            }
+
+            // Insert specimen
+            $model->insert([
+                'specimens_code' => $data['specimens_code'],
+                'container_id'   => $data['container_id'],
+                'slot_no'        => $data['slot_no'],
+                'units_id'       => $data['unit_id'],
+                'status'         => self::STATUS_ACTIVE,
+                'created_by'     => session()->get('email') ?? 'system'
+            ]);
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Database layer lock error encountered.');
+            }
+
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[save] ' . $e->getMessage());
+            return redirect()->back()->with('error', 'A critical system error occurred during registration.');
+        }
 
         AuditTrailService::log(
             'SPECIMEN',
@@ -338,24 +362,6 @@ class SpecimenController extends BaseController
             $expiryDateTime = date('Y-m-d', strtotime($rawExpiryDate)) . ' 00:00:00';
         }
 
-        // Map consecutive unassigned slots within the target container
-        $occupiedSlots = $model->select('slot_no')
-            ->where('container_id', $containerId)
-            ->where('status', self::STATUS_ACTIVE)
-            ->findAll();
-        $occupiedMap = array_column($occupiedSlots, 'slot_no', 'slot_no');
-
-        $availableSlots = [];
-        for ($slot = 1; $slot <= $this->maxSlots; $slot++) {
-            if (!isset($occupiedMap[$slot])) {
-                $availableSlots[] = $slot;
-            }
-        }
-
-        if (count($codes) > count($availableSlots)) {
-            return redirect()->back()->withInput()->with('error', 'Batch size (' . count($codes) . ') exceeds available container load spaces (' . count($availableSlots) . ' slots left).');
-        }
-
         // Execute transactions cleanly
         $db = \Config\Database::connect();
         $db->transBegin();
@@ -368,11 +374,48 @@ class SpecimenController extends BaseController
         $auditRemark = $isBackdated ? ('Backdated entry: Stored on ' . date('d-m-Y', strtotime($storageDate)) . ' | Registered by ' . $operatorName . ' on ' . date('d-m-Y h:i A')) : null;
 
         try {
+            // RBM-171: Lock container row before reading slot occupancy (serialize with relocate & other registrations)
+            $lockedContainer = $db->query(
+                'SELECT container_id, status FROM containers WHERE container_id = ? FOR UPDATE',
+                [(int)$containerId]
+            )->getRowArray();
+
+            if (!$lockedContainer) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Target container box identifier does not exist.');
+            }
+
+            if ((int)$lockedContainer['status'] !== 1) {
+                $db->transRollback();
+                $statusLabel = (int)$lockedContainer['status'] === 2 ? 'Inactive' : 'Under Maintenance';
+                return redirect()->back()->withInput()->with('error', "Registration Blocked: Container box is currently [{$statusLabel}] and cannot accept new specimens.");
+            }
+
+            // Map consecutive unassigned slots within the target container (after container lock acquired)
+            $occupiedRows = $db->query(
+                'SELECT slot_no FROM specimens WHERE container_id = ? AND status = ? FOR UPDATE',
+                [(int)$containerId, self::STATUS_ACTIVE]
+            )->getResultArray();
+            $occupiedMap = array_column($occupiedRows, 'slot_no', 'slot_no');
+
+            $availableSlots = [];
+            for ($slot = 1; $slot <= $this->maxSlots; $slot++) {
+                if (!isset($occupiedMap[$slot])) {
+                    $availableSlots[] = $slot;
+                }
+            }
+
+            if (count($codes) > count($availableSlots)) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Batch size (' . count($codes) . ') exceeds available container load spaces (' . count($availableSlots) . ' slots left).');
+            }
+
             foreach ($codes as $index => $specimenCode) {
-                // Safeguard against active duplicates across any unit box
-                $isActive = $model->where('specimens_code', $specimenCode)
-                    ->where('status', self::STATUS_ACTIVE)
-                    ->countAllResults() > 0;
+                // Safeguard against active duplicates across any unit box (locking read = latest committed data)
+                $isActive = $db->query(
+                    'SELECT specimens_id FROM specimens WHERE specimens_code = ? AND status = ? LIMIT 1 FOR UPDATE',
+                    [$specimenCode, self::STATUS_ACTIVE]
+                )->getRowArray();
 
                 if ($isActive) {
                     $db->transRollback();
