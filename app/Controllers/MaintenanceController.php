@@ -104,6 +104,25 @@ class MaintenanceController extends BaseController
             $eligibleByStorage[(int)$r['storage_id']] = (int)$r['total'];
         }
 
+        // RBM-167: eligible specimens by container day per storage (same concept as destination free slots by day)
+        $eligibleByDay = [];
+        foreach ($db->table('specimens s')
+            ->select('c.storage_id, c.container_day, COUNT(*) as total')
+            ->join('containers c', 's.container_id = c.container_id', 'inner')
+            ->where('s.status', 1)
+            ->where('s.request_to_dispose_at', null)
+            ->groupBy('c.storage_id, c.container_day')
+            ->get()->getResultArray() as $r) {
+            $sid = (int)$r['storage_id'];
+            $day = (int)$r['container_day'];
+            if (!isset($eligibleByDay[$sid])) {
+                $eligibleByDay[$sid] = array_fill(0, 7, 0);
+            }
+            if ($day >= 0 && $day <= 6) {
+                $eligibleByDay[$sid][$day] += (int)$r['total'];
+            }
+        }
+
         $activeByContainer = [];
         foreach ($db->table('specimens')->select('container_id, COUNT(*) as total')->where('status', 1)->groupBy('container_id')->get()->getResultArray() as $r) {
             $activeByContainer[(int)$r['container_id']] = (int)$r['total'];
@@ -138,6 +157,7 @@ class MaintenanceController extends BaseController
         $data['activeByUnit']         = $activeByUnit;
         $data['activeByStorage']      = $activeByStorage;
         $data['eligibleByStorage']    = $eligibleByStorage;
+        $data['eligibleByDay']        = $eligibleByDay;
         $data['activeByContainer']    = $activeByContainer;
         $data['usedSlotsByContainer'] = $usedSlotsByContainer;
         $data['relocateContainers']   = $relocateContainers;
@@ -440,6 +460,30 @@ class MaintenanceController extends BaseController
     }
 
     /* ===================== RELOCATE SAMPLES BETWEEN STORAGE ===================== */
+    /**
+     * RBM-167: Baki spesimen layak (aktif, belum diminta pelupusan) di storan sumber
+     * dipecahkan mengikut hari container (0=Ahad .. 6=Sabtu).
+     */
+    private function buildSourceRemainingByDay($db, int $sourceStorageId): array
+    {
+        $byDay = array_fill(0, 7, 0);
+        $rows = $db->table('specimens s')
+            ->select('c.container_day, COUNT(*) as total')
+            ->join('containers c', 's.container_id = c.container_id', 'inner')
+            ->where('c.storage_id', $sourceStorageId)
+            ->where('s.status', 1)
+            ->where('s.request_to_dispose_at', null)
+            ->groupBy('c.container_day')
+            ->get()->getResultArray();
+        foreach ($rows as $r) {
+            $day = (int)$r['container_day'];
+            if ($day >= 0 && $day <= 6) {
+                $byDay[$day] = (int)$r['total'];
+            }
+        }
+        return $byDay;
+    }
+
     /**
      * RBM-165: Senarai storan destinasi sepadan (jenis + durasi sama, aktif, dalam skop unit)
      * beserta bilangan slot kosong terkini (container aktif x 100 - slot digunakan status=1).
@@ -829,6 +873,7 @@ class MaintenanceController extends BaseController
                 'remaining_count'      => $remainingCount,
                 'remaining_free_slots' => $availableSlots - $relocatedCount,
                 'destinations'         => $destinations,
+                'source_by_day'        => $this->buildSourceRemainingByDay($db, $sourceStorageId),
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();

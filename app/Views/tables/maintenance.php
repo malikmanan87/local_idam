@@ -307,6 +307,7 @@
     $(function() {
         const allStorages = <?= json_encode($storages ?? []) ?>;
         const allContainers = <?= json_encode($relocateContainers ?? []) ?>;
+        const eligibleByDay = <?= json_encode($eligibleByDay ?? []) ?>;
         const restrictUnits = <?= (int)session('role') === 3 ? 'false' : 'true' ?>;
         const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
 
@@ -456,15 +457,14 @@
             }
         });
 
-        // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat; RBM-166: padanan hari container)
+        // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat; RBM-166: padanan hari container; RBM-167: pecahan hari sumber)
         const RELOCATE_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const relocateDayFree = (dest, day) => {
-            if (!dest || !dest.free_by_day) return 0;
-            return parseInt(dest.free_by_day[day] ?? 0, 10) || 0;
-        };
-        const formatRelocateDayBreakdown = (dest) => RELOCATE_DAY_LABELS
-            .map((label, day) => `${label} ${relocateDayFree(dest, day)}`)
+        const formatDayBreakdown = (byDay) => RELOCATE_DAY_LABELS
+            .map((label, day) => `${label} ${parseInt((byDay && byDay[day]) ?? 0, 10) || 0}`)
             .join(' · ');
+        const formatRelocateDayBreakdown = (dest) => formatDayBreakdown(dest && dest.free_by_day);
+        const normalizeDayBreakdown = (byDay) => RELOCATE_DAY_LABELS
+            .map((_, day) => parseInt((byDay && byDay[day]) ?? 0, 10) || 0);
 
         const buildRelocateTargets = (sourceId) => {
             const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
@@ -512,13 +512,18 @@
             const remainingCount = parseInt(opts.remainingCount || 0, 10);
             const prefillReason  = opts.reason || '';
             const destinations   = opts.destinations || buildRelocateTargets(sourceId);
+            const initialSourceByDay = opts.sourceByDay || eligibleByDay[sourceId] || [];
+            const sourceByDay    = normalizeDayBreakdown(initialSourceByDay);
 
             Swal.fire({
                 title: 'Relocate Samples from ' + sourceName + '?',
                 html: `
                     <div class="text-start small">
-                        <p class="text-secondary mb-2">
+                        <p class="text-secondary mb-1">
                             This storage has <b>${remainingCount} active specimen(s)</b> that have not been requested for disposal.
+                        </p>
+                        <p class="text-secondary mb-2">
+                            <b>By day:</b> ${formatDayBreakdown(sourceByDay)}
                         </p>
                         <select id="relocateDestStorage" class="form-select form-select-sm mb-2">
                             <option value="">-- Select destination storage --</option>
@@ -653,6 +658,7 @@
                                 remainingCount: remaining,
                                 reason: result.value.reason,
                                 destinations: nextDestinations,
+                                sourceByDay: res.source_by_day,
                                 totalRelocated: totalRelocated
                             });
                         });
