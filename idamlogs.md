@@ -275,6 +275,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-168** | Jadual perbandingan 3 kolum dalam modal Relocate — kolum 1 `Source (Sun–Sat)` (hari + bilangan spesimen layak), kolum 2 `Destination Free Slots (Sun–Sat)` (hari + slot kosong destinasi terpilih; `—` + checkbox disabled sebelum destinasi dipilih), kolum 3 `Remaining` (checkbox per hari, disabled jika sumber 0 atau slot destinasi cukup; bila ditick papar badge `N need relocate` = `max(0, source − free)`); checkbox reset apabila destinasi ditukar (render semula); teks ringkasan sumber & destinasi + `By day` dikekalkan; tiada perubahan backend | `app/Views/tables/maintenance.php` | **SELESAI** | `ec123cb` |
 | **RBM-169** | Ubah checkbox jadual Relocate — apabila destinasi dipilih, semua checkbox **default ticked** dan papar badge `X need relocate` terus (badge hijau `0 need relocate` jika slot mencukupi / sumber 0); checkbox `disabled` hanya sebelum destinasi dipilih; untick → teks dikosongkan; destinasi ditukar → render semula kekal default ticked | `app/Views/tables/maintenance.php` | **SELESAI** | `fbc3f65` |
 | **RBM-170** | Buang teks `By day: …` pada modal Relocate untuk sumber dan destinasi (info box destinasi kekal jumlah `Remaining empty slots …`) serta buang pecahan hari dalam teks pilihan dropdown; jadual 3 kolum `#relocateDayCompare` kekal sebagai satu-satunya paparan pecahan hari; helper `formatDayBreakdown` / `formatRelocateDayBreakdown` tidak digunakan lagi dibuang | `app/Views/tables/maintenance.php` | **SELESAI** | `f496c28` |
+| **RBM-171** | Senadaikan pendaftaran dengan relocate (tanpa alter DB) — `save()`: transaksi + `SELECT * FROM containers ... FOR UPDATE` sebelum semak slot/kod & insert, semakan `specimens_code` aktif & `slot_no` guna locking read `FOR UPDATE`; `saveBulk()`: pindahkan bacaan slot occupied & semakan kapasiti ke dalam transaksi selepas kunci container `FOR UPDATE`, semakan kod aktif per item guna locking read `FOR UPDATE`, rollback penuh jika gagal; audit `REGISTER`/`REGISTER_BULK` kekal | `app/Controllers/SpecimenController.php` | **SELESAI** | `d43276d` |
 
 ---
 
@@ -1698,7 +1699,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | `maintenance_mode` dipulihkan ke `1` | ✅ |
 
 * **Commit**: `fbc3f65` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-168; deploy seterusnya membawa RBM-169 + RBM-170 selepas kebenaran **YA**).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 bersama RBM-170 (159 fail sepadan, 0 differences).
 
 ---
 
@@ -1726,7 +1727,45 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | `maintenance_mode` dipulihkan ke `1` | ✅ |
 
 * **Commit**: `f496c28` (kod)
-* **Status live**: Belum deploy (live kekal pada RBM-168; deploy seterusnya membawa RBM-169 + RBM-170 selepas kebenaran **YA**).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 bersama RBM-169 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-171: Serialize Pendaftaran (`save` / `saveBulk`) dengan Relocate melalui Kunci Container `FOR UPDATE`
+
+* **Tujuan**: Menutup jurang perlumbaan (race condition) apabila pendaftaran spesimen berlaku serentak dengan Relocate ke storan destinasi yang sama. Tanpa kunci, `save()`/`saveBulk()` boleh memilih slot berdasarkan bacaan lama lalu memasukkan spesimen ke slot yang baru diisi oleh Relocate (tiada UNIQUE constraint pada `container_id + slot_no` dalam DB).
+
+* **Skop**: Pilihan **A** (kod sahaja) — **tiada `ALTER TABLE` / perubahan skema DB**.
+
+* **Tindakan** ([app/Controllers/SpecimenController.php](file:///c:/xampp/htdocs/idam/app/Controllers/SpecimenController.php)):
+  * `save()` (pendaftaran tunggal):
+    * Bungkus aliran dalam transaksi (`transBegin` / `transCommit` / `transRollback` + `try/catch`).
+    * Kunci baris container sasaran `SELECT * FROM containers WHERE container_id = ? FOR UPDATE` sebelum sebarang semakan/insert (susunan kunci sama seperti `relocateStorage()`).
+    * Semakan container wujud/aktif/hari betul menggunakan baris terkunci.
+    * Semakan `specimens_code` aktif dan `slot_no` terisi menggunakan locking read `SELECT ... LIMIT 1 FOR UPDATE` (data terkini, bukan snapshot lama).
+    * Insert + `transStatus()` check; audit `REGISTER` selepas commit.
+  * `saveBulk()` (pendaftaran pukal):
+    * Buang bacaan slot occupied di luar transaksi (sebelum ini dibaca sebelum `transBegin`).
+    * Selepas `transBegin` + `try`: kunci container `SELECT container_id, status FROM containers WHERE container_id = ? FOR UPDATE`, sahkan wujud & aktif.
+    * Baca slot occupied dalam transaksi dengan `SELECT slot_no FROM specimens WHERE container_id = ? AND status = ? FOR UPDATE`, kemudian bina `availableSlots` dan semak kapasiti; jika melebihi → rollback.
+    * Semakan kod aktif setiap item guna locking read `SELECT specimens_id ... FOR UPDATE`; jika pendua → rollback seluruh batch.
+    * Insert berurutan, `transStatus()` check, commit; audit `REGISTER_BULK` kekal.
+  * Kesan: Relocate dan pendaftaran pada container sama **beratur** (serialized). Relocate sudah menggunakan `FOR UPDATE` pada container + spesimen destinasi, jadi pendaftaran akan menunggu sehingga Relocate commit dan sebaliknya.
+
+* **Ujian localhost** (`rbm171_test.php`; 31 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Single save: insert slot 1 berjaya; slot pendua ditolak; kod aktif pendua ditolak | ✅ |
+  | Bulk save: slot consecutive (2,3) selepas slot 1; batch dengan kod pendua rollback penuh; batch melebihi kapasiti ditolak tanpa insert | ✅ |
+  | Relocate: spesimen sumber dipindah ke slot 2 (melangkau slot 1 yang diduduki pendaftaran) | ✅ |
+  | Concurrency (`save`): semasa baris container dikunci transaksi lain (`FOR UPDATE`), request save **menunggu** (tiada insert); selepas lock dilepaskan, insert slot 4 berjaya | ✅ |
+  | Concurrency (`saveBulk`): request bulk **menunggu** semasa lock; selepas dilepaskan, batch diisi slot 5 & 6 | ✅ |
+  | `php -l app/Controllers/SpecimenController.php` | ✅ 0 ralat sintaks |
+  | Cleanup data ujian + DB kembali baseline (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `maintenance_mode=1`) | ✅ |
+
+* **Commit**: `d43276d` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-170; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
