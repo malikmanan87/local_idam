@@ -271,6 +271,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-164** | Paparan baki slot kosong pada dropdown Relocate + Guard kapasiti backend — `index()` kira `usedSlotsByContainer` (spesimen aktif `status=1`, slot 1–100) dan hantar `relocateContainers` ke view; `eligibleByStorage` (`status=1`, `request_to_dispose_at IS NULL`) untuk butang Relocate; dropdown tapis storan aktif ikut `storage_type` + `duration_id` sama dan papar `X slots free` + info baki slot (container aktif × 100 − slot digunakan); `relocateStorage()` semak padanan jenis/durasi, kunci `FOR UPDATE` (container & spesimen), semak kapasiti (tolak jika slot kosong < bilangan spesimen), agih slot kosong terendah (`container_id`, `slot_no` menaik), pulangkan `remaining_free_slots`; tiada ALTER TABLE | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `015dd47` |
 | **RBM-165** | Partial relocate berperingkat/Loop — `relocateStorage()` isi slot kosong yang ada dahulu (`moveCount = min(required, available)`), tolak jika destinasi 0 slot; respons tambah `partial`, `remaining_count`, `remaining_free_slots`, `destinations` (storan aktif sepadan jenis/durasi/unit scope + slot kosong terkini melalui helper `buildRelocateDestinations()`); audit `STORAGE_RELOCATE` satu rekod per batch; UI `openRelocateModal()` boleh guna semula — destinasi 0 slot dipapar disabled, selepas partial berjaya popup alert baki dan buka semula modal dengan reason di-prefill + senarai destinasi segar sehingga semua selesai; Cancel → alert + reload; tiada destinasi berkapasiti → alert + reload | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `0f251ef` |
 | **RBM-166** | Relocate padanan hari container (`container_day`) + pecahan slot ikut hari — `relocateContainers` hantar `day`; `buildRelocateDestinations()` kira `free_by_day[0..6]` (Ahad–Sabtu) dan pulangkan dalam respons; `relocateStorage()` bina `freeSlotsByDay` ikut `container_day` dan agih spesimen sumber hanya ke container destinasi **hari yang sama** (mana-mana kotak aktif pada hari itu); spesimen yang tiada container/slot pada hari berkenaan dilangkau dan kekal di sumber (`remaining_count`); tolak jika tiada slot untuk hari berkenaan; UI papar `By day: Sun x · Mon x · …` pada info box dan setiap pilihan dropdown (kekal jumlah keseluruhan); teks amaran modal dikemas kini | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff56340` |
+| **RBM-167** | Pecahan spesimen layak ikut hari pada alert Relocate Samples — `index()` kira `eligibleByDay` per storan (`status=1`, `request_to_dispose_at IS NULL`, group `storage_id`, `container_day`); view embed `const eligibleByDay`; modal Relocate papar `This storage has N active specimen(s) that have not been requested for disposal.` + `By day: Sun x · Mon x · …` (konsep sama seperti destinasi); `relocateStorage()` pulangkan `source_by_day` segar selepas commit dan digunakan semula dalam modal batch seterusnya; helper generik `formatDayBreakdown` / `normalizeDayBreakdown` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e64a499` |
 
 ---
 
@@ -1593,7 +1594,39 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | Cleanup data ujian + DB kembali baseline (`maintenance_mode=1`) | ✅ |
 
 * **Commit**: `ff56340` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-164 + RBM-165; menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-167: Pecahan Spesimen Layak Ikut Hari pada Alert Relocate Samples
+
+* **Tujuan**: Alert/modal Relocate Samples memaparkan pecahan bilangan spesimen layak mengikut hari container (`container_day`) untuk **storan sumber**, sama seperti konsep paparan slot kosong + `By day` bagi storan destinasi.
+
+* **Tindakan**:
+  * [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php):
+    * `index()` — kira `eligibleByDay[storage_id][0..6]` daripada spesimen `status = 1` dan `request_to_dispose_at IS NULL` (join `containers`, group `c.storage_id, c.container_day`); hantar ke view.
+    * `buildSourceRemainingByDay()` (baharu, private) — pulangkan array 7 hari baki spesimen layak bagi storan sumber.
+    * `relocateStorage()` — respons tambah `source_by_day` (dikira segar selepas `transCommit`) untuk digunakan dalam modal batch seterusnya.
+  * [app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * Embed `const eligibleByDay = <?= json_encode($eligibleByDay ?? []) ?>;`.
+    * Helper `formatDayBreakdown()` / `normalizeDayBreakdown()`; `formatRelocateDayBreakdown()` guna helper generik.
+    * Modal Relocate: selepas ayat `This storage has <b>N active specimen(s)</b> that have not been requested for disposal.` papar baris `By day: Sun x · Mon x · Tue x · Wed x · Thu x · Fri x · Sat x`.
+    * Aliran partial: `openRelocateModal()` terima `sourceByDay: res.source_by_day` supaya pecahan hari sumber sentiasa terkini untuk baki spesimen.
+
+* **Ujian localhost** (`idam_db_local`; 22 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | `eligibleByDay` di-embed dalam halaman + kunci storan sumber | ✅ |
+  | Kiraan ikut hari tepat: Sun 2 (spesimen requested & inactive dikecualikan), Mon 1, Tue 1; jumlah = 4 sepadan `eligibleByStorage` | ✅ |
+  | Modal HTML ada baris `By day:` + helper `normalizeDayBreakdown` + `source_by_day` dihantar semula | ✅ |
+  | Partial relocate: pindah 1 (Sun→Dest A), `remaining_count=3`, `source_by_day` segar [Sun 1, Mon 1, Tue 1] | ✅ |
+  | Selesaikan baki 3 ke Dest B (Sun/Mon/Tue): `remaining_count=0`, `source_by_day` semua sifar | ✅ |
+  | `php -l` kedua-dua fail | ✅ 0 ralat sintaks |
+  | Cleanup data ujian + DB kembali baseline (`maintenance_mode=1`) | ✅ |
+
+* **Commit**: `e64a499` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-166; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
