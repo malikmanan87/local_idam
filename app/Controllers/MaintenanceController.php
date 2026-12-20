@@ -92,14 +92,54 @@ class MaintenanceController extends BaseController
             $activeByStorage[(int)$r['storage_id']] = (int)$r['total'];
         }
 
+        // Eligible for relocation: active and not requested for disposal
+        $eligibleByStorage = [];
+        foreach ($db->table('specimens s')
+            ->select('c.storage_id, COUNT(*) as total')
+            ->join('containers c', 's.container_id = c.container_id', 'inner')
+            ->where('s.status', 1)
+            ->where('s.request_to_dispose_at', null)
+            ->groupBy('c.storage_id')
+            ->get()->getResultArray() as $r) {
+            $eligibleByStorage[(int)$r['storage_id']] = (int)$r['total'];
+        }
+
         $activeByContainer = [];
         foreach ($db->table('specimens')->select('container_id, COUNT(*) as total')->where('status', 1)->groupBy('container_id')->get()->getResultArray() as $r) {
             $activeByContainer[(int)$r['container_id']] = (int)$r['total'];
         }
 
-        $data['activeByUnit']      = $activeByUnit;
-        $data['activeByStorage']   = $activeByStorage;
-        $data['activeByContainer'] = $activeByContainer;
+        // Used slots per container (active specimens only) for relocate capacity display
+        $usedSlotsByContainer = [];
+        $slotUsageRows = $db->table('specimens')
+            ->select('container_id, COUNT(DISTINCT slot_no) AS total')
+            ->where('status', 1)
+            ->where('slot_no IS NOT NULL', null, false)
+            ->where('slot_no >=', 1)
+            ->where('slot_no <=', 100)
+            ->groupBy('container_id')
+            ->get()->getResultArray();
+        foreach ($slotUsageRows as $r) {
+            $usedSlotsByContainer[(int)$r['container_id']] = (int)$r['total'];
+        }
+
+        $relocateContainers = [];
+        foreach ($data['containers'] as $c) {
+            $relocateContainers[] = [
+                'container_id' => (int)$c['container_id'],
+                'storage_id'   => (int)$c['storage_id'],
+                'duration_id'  => (int)$c['duration_id'],
+                'status'       => (int)$c['status'],
+                'used_slots'   => $usedSlotsByContainer[(int)$c['container_id']] ?? 0,
+            ];
+        }
+
+        $data['activeByUnit']         = $activeByUnit;
+        $data['activeByStorage']      = $activeByStorage;
+        $data['eligibleByStorage']    = $eligibleByStorage;
+        $data['activeByContainer']    = $activeByContainer;
+        $data['usedSlotsByContainer'] = $usedSlotsByContainer;
+        $data['relocateContainers']   = $relocateContainers;
 
         return view('tables/maintenance', $data);
     }
@@ -444,6 +484,20 @@ class MaintenanceController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'Destination storage not found or not active.']);
             }
 
+            // Strict type and retention duration match (source vs destination storage)
+            $sourceType     = (string)($sourceStorage['storage_type'] ?? '');
+            $sourceDuration = (int)($sourceStorage['duration_id'] ?? 0);
+            if ((string)($destStorage['storage_type'] ?? '') !== $sourceType
+                || (int)($destStorage['duration_id'] ?? 0) !== $sourceDuration) {
+                $durationLabels = [1 => '7 days', 2 => '14 days', 3 => '21 days', 4 => '14 days', 5 => 'Custom Days'];
+                $sourceDurationLabel = $durationLabels[$sourceDuration] ?? ($sourceDuration . ' days');
+                $db->transRollback();
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => "Destination storage must match source type and retention duration ({$sourceType}, {$sourceDurationLabel}).",
+                ]);
+            }
+
             // Unit scope check for Role 2 (RBM-162: robust parsing + fail-closed)
             $rawSessionUnits = session()->get('unit_id') ?? [];
             if (is_array($rawSessionUnits)) {
@@ -489,45 +543,113 @@ class MaintenanceController extends BaseController
                 }
             }
 
-            // Get active containers in destination storage
-            $destContainers = $db->table('containers')->where('storage_id', $destStorageId)->where('status', 1)->get()->getResultArray();
-            if (empty($destContainers)) {
-                $db->transRollback();
-                return $this->response->setJSON(['success' => false, 'message' => 'No active containers in destination storage.']);
+            // Lock source containers and matching active destination containers in a consistent order
+            // (prevents concurrent relocations from colliding and avoids deadlocks).
+            $containerRows = $db->query(
+                'SELECT container_id, storage_id, duration_id, container_label, container_number, status
+                 FROM containers
+                 WHERE storage_id = ?
+                    OR (storage_id = ? AND status = 1 AND duration_id = ?)
+                 ORDER BY container_id ASC
+                 FOR UPDATE',
+                [$sourceStorageId, $destStorageId, $sourceDuration]
+            )->getResultArray();
+
+            $sourceContainerIds = [];
+            $destContainers     = [];
+            foreach ($containerRows as $c) {
+                if ((int)$c['storage_id'] === $sourceStorageId) {
+                    $sourceContainerIds[] = (int)$c['container_id'];
+                } elseif ((int)$c['storage_id'] === $destStorageId
+                    && (int)$c['status'] === 1
+                    && (int)$c['duration_id'] === $sourceDuration) {
+                    $destContainers[] = $c;
+                }
             }
 
-            // Get source storage containers
-            $sourceContainers = $db->table('containers')->where('storage_id', $sourceStorageId)->get()->getResultArray();
-            $sourceContainerIds = array_column($sourceContainers, 'container_id');
+            if (empty($destContainers)) {
+                $db->transRollback();
+                return $this->response->setJSON(['success' => false, 'message' => 'No active containers with matching retention duration in destination storage.']);
+            }
 
             if (empty($sourceContainerIds)) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'No containers in source storage.']);
             }
 
-            // Get active, unrequested specimens in source storage containers
-            $specimens = $db->table('specimens')
-                ->whereIn('container_id', $sourceContainerIds)
-                ->where('status', 1)
-                ->where('request_to_dispose_at', null)
-                ->get()->getResultArray();
+            // Lock eligible source specimens (oldest first / FIFO)
+            $sourcePlaceholders = implode(',', array_fill(0, count($sourceContainerIds), '?'));
+            $specimens = $db->query(
+                "SELECT specimens_id, container_id, slot_no
+                 FROM specimens
+                 WHERE container_id IN ({$sourcePlaceholders})
+                   AND status = 1
+                   AND request_to_dispose_at IS NULL
+                 ORDER BY specimens_id ASC
+                 FOR UPDATE",
+                $sourceContainerIds
+            )->getResultArray();
 
             if (empty($specimens)) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'No active, unrequested specimens to relocate.']);
             }
 
-            // Relocate all to first available active container in destination storage
-            $targetContainerId = $destContainers[0]['container_id'];
-            $currentDateTime   = date('Y-m-d H:i:s');
-            $currentUserId     = session()->get('user_email') ?? session()->get('email');
+            // Lock destination specimens and compute occupied slots (active status=1 only)
+            $destContainerIds   = array_map('intval', array_column($destContainers, 'container_id'));
+            $destPlaceholders   = implode(',', array_fill(0, count($destContainerIds), '?'));
+            $occupiedRows = $db->query(
+                "SELECT container_id, slot_no
+                 FROM specimens
+                 WHERE container_id IN ({$destPlaceholders})
+                   AND status = 1
+                   AND slot_no IS NOT NULL
+                 ORDER BY container_id ASC, slot_no ASC
+                 FOR UPDATE",
+                $destContainerIds
+            )->getResultArray();
+
+            $occupiedSlots = [];
+            foreach ($occupiedRows as $row) {
+                $cid  = (int)$row['container_id'];
+                $slot = (int)$row['slot_no'];
+                if ($slot >= 1 && $slot <= 100) {
+                    $occupiedSlots[$cid][$slot] = true;
+                }
+            }
+
+            // Build free slot list: container_id ASC then slot_no ASC (max 100 slots per container)
+            $freeSlots = [];
+            foreach ($destContainers as $c) {
+                $cid = (int)$c['container_id'];
+                for ($slot = 1; $slot <= 100; $slot++) {
+                    if (empty($occupiedSlots[$cid][$slot])) {
+                        $freeSlots[] = ['container_id' => $cid, 'slot_no' => $slot];
+                    }
+                }
+            }
+
+            $requiredSlots  = count($specimens);
+            $availableSlots = count($freeSlots);
+            if ($availableSlots < $requiredSlots) {
+                $db->transRollback();
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => "Destination storage does not have enough free slots. Required: {$requiredSlots}, available: {$availableSlots}.",
+                ]);
+            }
+
+            $currentDateTime = date('Y-m-d H:i:s');
+            $currentUserId   = session()->get('user_email') ?? session()->get('email') ?? 'system';
 
             $relocatedCount = 0;
-            foreach ($specimens as $spec) {
+            foreach ($specimens as $index => $spec) {
+                $target = $freeSlots[$index];
                 $db->table('specimens')
                     ->where('specimens_id', $spec['specimens_id'])
                     ->update([
-                        'container_id' => $targetContainerId,
+                        'container_id' => $target['container_id'],
+                        'slot_no'      => $target['slot_no'],
                         'remark'       => 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason)),
                     ]);
                 $relocatedCount++;
@@ -548,12 +670,14 @@ class MaintenanceController extends BaseController
             );
 
             return $this->response->setJSON([
-                'success'         => true,
-                'message'         => "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.",
-                'relocated_count' => $relocatedCount,
+                'success'              => true,
+                'message'              => "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.",
+                'relocated_count'      => $relocatedCount,
+                'remaining_free_slots' => $availableSlots - $relocatedCount,
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();
+            log_message('error', '[relocateStorage] ' . $e->getMessage());
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Server error: ' . $e->getMessage(),

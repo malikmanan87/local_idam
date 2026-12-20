@@ -199,7 +199,7 @@
                                                         <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage"
                                                             data-id="<?= $s['storage_id'] ?>"
                                                             data-name="<?= esc($s['storage_name'], 'attr') ?>"
-                                                            data-active-count="<?= $activeByStorage[(int)$s['storage_id']] ?? 0 ?>"
+                                                            data-active-count="<?= $eligibleByStorage[(int)$s['storage_id']] ?? 0 ?>"
                                                             title="Relocate active specimens to another storage">
                                                             <i class="fa-solid fa-arrow-right me-1"></i> Relocate
                                                         </button>
@@ -306,6 +306,7 @@
 <script>
     $(function() {
         const allStorages = <?= json_encode($storages ?? []) ?>;
+        const allContainers = <?= json_encode($relocateContainers ?? []) ?>;
         const restrictUnits = <?= (int)session('role') === 3 ? 'false' : 'true' ?>;
         const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
 
@@ -477,6 +478,9 @@
                         <select id="relocateDestStorage" class="form-select form-select-sm mb-2">
                             <option value="">-- Select destination storage --</option>
                         </select>
+                        <div id="relocateSlotInfo" class="alert alert-info text-start small border border-info mb-2" style="font-size: 0.8rem;">
+                            Select a destination storage to view remaining empty slots.
+                        </div>
                         <div class="mb-2">
                             <label class="form-label">Reason / Remark</label>
                             <textarea id="relocateReason" class="form-control form-control-sm" rows="2" placeholder="Enter reason for relocation..."></textarea>
@@ -494,14 +498,61 @@
                 confirmButtonColor: '#0d6efd',
                 didOpen: () => {
                     const $sel = $('#relocateDestStorage');
+                    const $info = $('#relocateSlotInfo');
+                    const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
+
+                    const isCompatibleTypeAndDuration = (dest, src) => {
+                        if (!src) return true;
+                        return String(dest.storage_type) === String(src.storage_type)
+                            && parseInt(dest.duration_id, 10) === parseInt(src.duration_id, 10);
+                    };
+
+                    const countFreeSlots = (dest, src) => {
+                        if (!dest || !src) return 0;
+                        if (!isCompatibleTypeAndDuration(dest, src)) return 0;
+                        return allContainers.reduce((total, c) => {
+                            if (parseInt(c.storage_id, 10) === parseInt(dest.storage_id, 10)
+                                && parseInt(c.status, 10) === 1
+                                && parseInt(c.duration_id, 10) === parseInt(src.duration_id, 10)) {
+                                total += Math.max(0, 100 - parseInt(c.used_slots || 0, 10));
+                            }
+                            return total;
+                        }, 0);
+                    };
+
+                    const updateSlotInfo = () => {
+                        const destId = $sel.val();
+                        if (!destId) {
+                            $info.text('Select a destination storage to view remaining empty slots.');
+                            return;
+                        }
+                        const dest = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(destId, 10));
+                        const free = countFreeSlots(dest, sourceStorage);
+                        const activeContainers = allContainers.filter(c => parseInt(c.storage_id, 10) === parseInt(destId, 10)
+                            && parseInt(c.status, 10) === 1
+                            && parseInt(c.duration_id, 10) === parseInt(sourceStorage ? sourceStorage.duration_id : 0, 10)).length;
+                        const destName = dest ? dest.storage_name : 'target storage';
+                        $info.html(`Remaining empty slots on <b>${destName}</b>: <b>${free}</b> (${activeContainers} active container(s), max 100 slots each).`);
+                    };
+
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     allStorages.forEach(s => {
                         if (parseInt(s.status) === 1 && parseInt(s.storage_id) !== parseInt(sourceId)) {
                             if (!restrictUnits || allowedUnitCodes.includes(s.units_code)) {
-                                $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code})</option>`);
+                                if (!isCompatibleTypeAndDuration(s, sourceStorage)) return;
+                                const free = countFreeSlots(s, sourceStorage);
+                                $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code}) — ${free} slots free</option>`);
                             }
                         }
                     });
+
+                    $sel.on('change', updateSlotInfo);
+
+                    if ($sel.find('option').length <= 1) {
+                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type and retention duration.');
+                    } else {
+                        updateSlotInfo();
+                    }
                 },
                 preConfirm: () => {
                     const destId   = $('#relocateDestStorage').val();
