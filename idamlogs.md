@@ -1863,8 +1863,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     * Cleanup baseline DB dipulihkan (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `settings=6`, `maintenance_mode=1`).
   * Regresi `rbm172_test.php` — **59 PASS, 0 FAIL**; `rbm171_test.php` — **31 PASS, 0 FAIL**.
 
-* **Commit**: `bac21ec` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-172; menunggu kebenaran **YA** untuk rclone).
+* **Commit**: `bac21ec` (kod), `1c6e9b9` (log)
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
 
 ---
 
