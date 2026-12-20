@@ -439,6 +439,107 @@ class MaintenanceController extends BaseController
     }
 
     /* ===================== RELOCATE SAMPLES BETWEEN STORAGE ===================== */
+    /**
+     * RBM-165: Senarai storan destinasi sepadan (jenis + durasi sama, aktif, dalam skop unit)
+     * beserta bilangan slot kosong terkini (container aktif x 100 - slot digunakan status=1).
+     */
+    private function buildRelocateDestinations($db, array $sourceStorage, int $sourceStorageId, int $role, array $sessionUnitIds): array
+    {
+        $sourceType     = (string)($sourceStorage['storage_type'] ?? '');
+        $sourceDuration = (int)($sourceStorage['duration_id'] ?? 0);
+
+        $candidates = $db->table('storages s')
+            ->select('s.storage_id, s.storage_name, s.units_code')
+            ->where('s.status', 1)
+            ->where('s.storage_id !=', $sourceStorageId)
+            ->where('s.storage_type', $sourceType)
+            ->where('s.duration_id', $sourceDuration)
+            ->orderBy('s.units_code', 'ASC')
+            ->orderBy('s.storage_name', 'ASC')
+            ->get()->getResultArray();
+
+        if (empty($candidates)) {
+            return [];
+        }
+
+        if ($role !== 3) {
+            if (empty($sessionUnitIds)) {
+                return [];
+            }
+            $allowedIds = [];
+            foreach ($db->table('storages s')
+                ->select('s.storage_id')
+                ->join('units u', 's.units_code = u.units_code')
+                ->whereIn('u.units_id', $sessionUnitIds)
+                ->get()->getResultArray() as $row) {
+                $allowedIds[(int)$row['storage_id']] = true;
+            }
+            $candidates = array_values(array_filter($candidates, static function ($c) use ($allowedIds) {
+                return isset($allowedIds[(int)$c['storage_id']]);
+            }));
+            if (empty($candidates)) {
+                return [];
+            }
+        }
+
+        $candidateIds = array_map('intval', array_column($candidates, 'storage_id'));
+        $placeholders = implode(',', array_fill(0, count($candidateIds), '?'));
+
+        $containerRows = $db->query(
+            "SELECT container_id, storage_id
+             FROM containers
+             WHERE storage_id IN ({$placeholders})
+               AND status = 1
+               AND duration_id = ?
+             ORDER BY container_id ASC",
+            array_merge($candidateIds, [$sourceDuration])
+        )->getResultArray();
+
+        $containersByStorage = [];
+        $containerIds        = [];
+        foreach ($containerRows as $c) {
+            $cid = (int)$c['container_id'];
+            $containersByStorage[(int)$c['storage_id']][] = $cid;
+            $containerIds[] = $cid;
+        }
+
+        $usedByContainer = [];
+        if (!empty($containerIds)) {
+            $cPlaceholders = implode(',', array_fill(0, count($containerIds), '?'));
+            $usedRows = $db->query(
+                "SELECT container_id, COUNT(DISTINCT slot_no) AS used_slots
+                 FROM specimens
+                 WHERE status = 1
+                   AND slot_no BETWEEN 1 AND 100
+                   AND container_id IN ({$cPlaceholders})
+                 GROUP BY container_id",
+                $containerIds
+            )->getResultArray();
+            foreach ($usedRows as $row) {
+                $usedByContainer[(int)$row['container_id']] = (int)$row['used_slots'];
+            }
+        }
+
+        $result = [];
+        foreach ($candidates as $c) {
+            $sid  = (int)$c['storage_id'];
+            $cids = $containersByStorage[$sid] ?? [];
+            $free = 0;
+            foreach ($cids as $cid) {
+                $free += max(0, 100 - ($usedByContainer[$cid] ?? 0));
+            }
+            $result[] = [
+                'storage_id'        => $sid,
+                'storage_name'      => $c['storage_name'],
+                'units_code'        => $c['units_code'],
+                'free_slots'        => $free,
+                'active_containers' => count($cids),
+            ];
+        }
+
+        return $result;
+    }
+
     public function relocateStorage()
     {
         if (!$this->request->isAJAX()) {
@@ -631,19 +732,23 @@ class MaintenanceController extends BaseController
 
             $requiredSlots  = count($specimens);
             $availableSlots = count($freeSlots);
-            if ($availableSlots < $requiredSlots) {
+            if ($availableSlots <= 0) {
                 $db->transRollback();
                 return $this->response->setJSON([
                     'success' => false,
-                    'message' => "Destination storage does not have enough free slots. Required: {$requiredSlots}, available: {$availableSlots}.",
+                    'message' => 'Destination storage has no free slots.',
                 ]);
             }
+
+            // RBM-165: partial relocate - isi slot yang ada dahulu, baki dipaparkan untuk destinasi seterusnya
+            $moveCount      = min($requiredSlots, $availableSlots);
+            $remainingCount = $requiredSlots - $moveCount;
 
             $currentDateTime = date('Y-m-d H:i:s');
             $currentUserId   = session()->get('user_email') ?? session()->get('email') ?? 'system';
 
             $relocatedCount = 0;
-            foreach ($specimens as $index => $spec) {
+            foreach (array_slice($specimens, 0, $moveCount) as $index => $spec) {
                 $target = $freeSlots[$index];
                 $db->table('specimens')
                     ->where('specimens_id', $spec['specimens_id'])
@@ -665,15 +770,25 @@ class MaintenanceController extends BaseController
             AuditTrailService::log(
                 'MAINTENANCE',
                 'STORAGE_RELOCATE',
-                "Relocated {$relocatedCount} specimen(s) from storage {$sourceStorage['storage_name']} (#{$sourceStorageId}) to storage {$destStorage['storage_name']} (#{$destStorageId})",
+                "Relocated {$relocatedCount} specimen(s) from storage {$sourceStorage['storage_name']} (#{$sourceStorageId}) to storage {$destStorage['storage_name']} (#{$destStorageId})"
+                    . ($remainingCount > 0 ? " - {$remainingCount} specimen(s) remaining in source" : ''),
                 "storage:{$sourceStorageId}:{$destStorageId}"
             );
 
+            $destinations = $this->buildRelocateDestinations($db, $sourceStorage, $sourceStorageId, $role, $sessionUnitIds);
+
+            $message = $remainingCount > 0
+                ? "Relocated {$relocatedCount} of {$requiredSlots} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}. {$remainingCount} specimen(s) still remaining."
+                : "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.";
+
             return $this->response->setJSON([
                 'success'              => true,
-                'message'              => "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.",
+                'message'              => $message,
+                'partial'              => $remainingCount > 0,
                 'relocated_count'      => $relocatedCount,
+                'remaining_count'      => $remainingCount,
                 'remaining_free_slots' => $availableSlots - $relocatedCount,
+                'destinations'         => $destinations,
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();

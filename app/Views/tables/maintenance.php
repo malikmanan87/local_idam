@@ -456,24 +456,55 @@
             }
         });
 
-        // STORAGES Relocate Samples
-        $(document).on('click', '.btnRelocateStorage', function() {
-            const btn       = $(this);
-            const sourceId  = btn.data('id');
-            const sourceName= btn.data('name');
-            const activeCnt = parseInt(btn.data('active-count') || 0, 10);
+        // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat)
+        const buildRelocateTargets = (sourceId) => {
+            const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
+            if (!sourceStorage) return [];
 
-            if (activeCnt === 0) {
-                Swal.fire('No Active Specimens', 'This storage has no active specimens to relocate.', 'info');
-                return;
-            }
+            const targets = [];
+            allStorages.forEach(s => {
+                if (parseInt(s.status, 10) !== 1) return;
+                if (parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) return;
+                if (restrictUnits && !allowedUnitCodes.includes(s.units_code)) return;
+                if (String(s.storage_type) !== String(sourceStorage.storage_type)) return;
+                if (parseInt(s.duration_id, 10) !== parseInt(sourceStorage.duration_id, 10)) return;
+
+                let free = 0;
+                let activeContainers = 0;
+                allContainers.forEach(c => {
+                    if (parseInt(c.storage_id, 10) === parseInt(s.storage_id, 10)
+                        && parseInt(c.status, 10) === 1
+                        && parseInt(c.duration_id, 10) === parseInt(sourceStorage.duration_id, 10)) {
+                        activeContainers++;
+                        free += Math.max(0, 100 - parseInt(c.used_slots || 0, 10));
+                    }
+                });
+
+                targets.push({
+                    storage_id: s.storage_id,
+                    storage_name: s.storage_name,
+                    units_code: s.units_code,
+                    free_slots: free,
+                    active_containers: activeContainers
+                });
+            });
+
+            return targets;
+        };
+
+        const openRelocateModal = (opts) => {
+            const sourceId       = opts.sourceId;
+            const sourceName     = opts.sourceName;
+            const remainingCount = parseInt(opts.remainingCount || 0, 10);
+            const prefillReason  = opts.reason || '';
+            const destinations   = opts.destinations || buildRelocateTargets(sourceId);
 
             Swal.fire({
                 title: 'Relocate Samples from ' + sourceName + '?',
                 html: `
                     <div class="text-start small">
                         <p class="text-secondary mb-2">
-                            This storage has <b>${activeCnt} active specimen(s)</b> that have not been requested for disposal.
+                            This storage has <b>${remainingCount} active specimen(s)</b> that have not been requested for disposal.
                         </p>
                         <select id="relocateDestStorage" class="form-select form-select-sm mb-2">
                             <option value="">-- Select destination storage --</option>
@@ -488,6 +519,7 @@
                         <div class="alert alert-warning text-start small border border-warning mb-0" style="font-size: 0.8rem;">
                             <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
                             Only specimens <b>not yet requested for disposal</b> will be relocated.
+                            If the selected destination has fewer free slots, available slots will be filled first and you will be prompted to select the next destination.
                         </div>
                     </div>
                 `,
@@ -497,28 +529,9 @@
                 cancelButtonText: 'Cancel',
                 confirmButtonColor: '#0d6efd',
                 didOpen: () => {
-                    const $sel = $('#relocateDestStorage');
+                    const $sel  = $('#relocateDestStorage');
                     const $info = $('#relocateSlotInfo');
-                    const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
-
-                    const isCompatibleTypeAndDuration = (dest, src) => {
-                        if (!src) return true;
-                        return String(dest.storage_type) === String(src.storage_type)
-                            && parseInt(dest.duration_id, 10) === parseInt(src.duration_id, 10);
-                    };
-
-                    const countFreeSlots = (dest, src) => {
-                        if (!dest || !src) return 0;
-                        if (!isCompatibleTypeAndDuration(dest, src)) return 0;
-                        return allContainers.reduce((total, c) => {
-                            if (parseInt(c.storage_id, 10) === parseInt(dest.storage_id, 10)
-                                && parseInt(c.status, 10) === 1
-                                && parseInt(c.duration_id, 10) === parseInt(src.duration_id, 10)) {
-                                total += Math.max(0, 100 - parseInt(c.used_slots || 0, 10));
-                            }
-                            return total;
-                        }, 0);
-                    };
+                    $('#relocateReason').val(prefillReason);
 
                     const updateSlotInfo = () => {
                         const destId = $sel.val();
@@ -526,39 +539,34 @@
                             $info.text('Select a destination storage to view remaining empty slots.');
                             return;
                         }
-                        const dest = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(destId, 10));
-                        const free = countFreeSlots(dest, sourceStorage);
-                        const activeContainers = allContainers.filter(c => parseInt(c.storage_id, 10) === parseInt(destId, 10)
-                            && parseInt(c.status, 10) === 1
-                            && parseInt(c.duration_id, 10) === parseInt(sourceStorage ? sourceStorage.duration_id : 0, 10)).length;
-                        const destName = dest ? dest.storage_name : 'target storage';
-                        $info.html(`Remaining empty slots on <b>${destName}</b>: <b>${free}</b> (${activeContainers} active container(s), max 100 slots each).`);
+                        const dest = destinations.find(d => parseInt(d.storage_id, 10) === parseInt(destId, 10));
+                        if (!dest) {
+                            $info.text('Select a destination storage to view remaining empty slots.');
+                            return;
+                        }
+                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).`);
                     };
 
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
-                    allStorages.forEach(s => {
-                        if (parseInt(s.status) === 1 && parseInt(s.storage_id) !== parseInt(sourceId)) {
-                            if (!restrictUnits || allowedUnitCodes.includes(s.units_code)) {
-                                if (!isCompatibleTypeAndDuration(s, sourceStorage)) return;
-                                const free = countFreeSlots(s, sourceStorage);
-                                $sel.append(`<option value="${s.storage_id}">${s.storage_name} (${s.units_code}) — ${free} slots free</option>`);
-                            }
-                        }
+                    destinations.forEach(d => {
+                        const free = parseInt(d.free_slots, 10) || 0;
+                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free</option>`);
                     });
 
                     $sel.on('change', updateSlotInfo);
 
-                    if ($sel.find('option').length <= 1) {
-                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type and retention duration.');
+                    if (!$sel.find('option:not([disabled])').length) {
+                        $sel.prop('disabled', true);
+                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type, retention duration, and free slots.');
                     } else {
                         updateSlotInfo();
                     }
                 },
                 preConfirm: () => {
-                    const destId   = $('#relocateDestStorage').val();
-                    const reason   = $('#relocateReason').val().trim();
+                    const destId = $('#relocateDestStorage').val();
+                    const reason = $('#relocateReason').val().trim();
                     if (!destId) {
-                        Swal.showValidationMessage('Please select a destination storage.');
+                        Swal.showValidationMessage('Please select a destination storage with free slots.');
                         return false;
                     }
                     if (!reason) {
@@ -568,35 +576,102 @@
                     return { dest_id: destId, reason: reason };
                 }
             }).then(result => {
-                if (result.isConfirmed) {
-                    const dataPayload = {
-                        source_storage_id: sourceId,
-                        dest_storage_id:   result.value.dest_id,
-                        reason:            result.value.reason
-                    };
-                    dataPayload['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
-
-                    Swal.fire({
-                        title: 'Relocating...',
-                        text: 'Please wait while specimens are being moved.',
-                        allowOutsideClick: false,
-                        didOpen: () => { Swal.showLoading(); }
-                    });
-
-                    $.post('<?= base_url("maintenance/relocateStorage") ?>', dataPayload, function(res) {
-                        Swal.close();
-                        if (res.success) {
-                            Swal.fire('Success', res.message, 'success').then(() => {
-                                location.reload();
-                            });
-                        } else {
-                            Swal.fire('Failed', res.message, 'error');
-                        }
-                    }).fail(function() {
-                        Swal.close();
-                        Swal.fire('Network Fault', 'Server did not respond.', 'error');
-                    });
+                if (!result.isConfirmed) {
+                    if ((opts.totalRelocated || 0) > 0) {
+                        Swal.fire(
+                            'Relocation Paused',
+                            `${opts.totalRelocated} specimen(s) relocated. ${remainingCount} specimen(s) still remain in ${sourceName}.`,
+                            'info'
+                        ).then(() => location.reload());
+                    }
+                    return;
                 }
+
+                const dataPayload = {
+                    source_storage_id: sourceId,
+                    dest_storage_id:   result.value.dest_id,
+                    reason:            result.value.reason
+                };
+                dataPayload['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
+
+                Swal.fire({
+                    title: 'Relocating...',
+                    text: 'Please wait while specimens are being moved.',
+                    allowOutsideClick: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+
+                $.post('<?= base_url("maintenance/relocateStorage") ?>', dataPayload, function(res) {
+                    Swal.close();
+                    if (!res.success) {
+                        Swal.fire('Failed', res.message, 'error');
+                        return;
+                    }
+
+                    const totalRelocated = (opts.totalRelocated || 0) + parseInt(res.relocated_count || 0, 10);
+                    const remaining      = parseInt(res.remaining_count || 0, 10);
+
+                    if (remaining > 0) {
+                        const nextDestinations = res.destinations || [];
+                        const hasCapacity = nextDestinations.some(d => parseInt(d.free_slots, 10) > 0);
+
+                        Swal.fire({
+                            title: 'Partially Relocated',
+                            html: `<div class="text-start small">
+                                <p class="mb-2"><b>${res.relocated_count}</b> specimen(s) relocated to the selected destination.</p>
+                                <p class="mb-0"><b>${remaining}</b> specimen(s) still remaining in <b>${sourceName}</b>.</p>
+                            </div>`,
+                            icon: 'info',
+                            confirmButtonText: hasCapacity ? 'Select Next Destination' : 'OK'
+                        }).then(() => {
+                            if (!hasCapacity) {
+                                Swal.fire(
+                                    'Incomplete Relocation',
+                                    `${remaining} specimen(s) still remain, but no compatible destination storage has free slots. Total relocated: ${totalRelocated}.`,
+                                    'warning'
+                                ).then(() => location.reload());
+                                return;
+                            }
+                            openRelocateModal({
+                                sourceId: sourceId,
+                                sourceName: sourceName,
+                                remainingCount: remaining,
+                                reason: result.value.reason,
+                                destinations: nextDestinations,
+                                totalRelocated: totalRelocated
+                            });
+                        });
+                    } else {
+                        Swal.fire(
+                            'Success',
+                            `Total ${totalRelocated} specimen(s) relocated from ${sourceName}. ${res.message}`,
+                            'success'
+                        ).then(() => location.reload());
+                    }
+                }).fail(function() {
+                    Swal.close();
+                    Swal.fire('Network Fault', 'Server did not respond.', 'error');
+                });
+            });
+        };
+
+        $(document).on('click', '.btnRelocateStorage', function() {
+            const btn        = $(this);
+            const sourceId   = btn.data('id');
+            const sourceName = btn.data('name');
+            const activeCnt  = parseInt(btn.data('active-count') || 0, 10);
+
+            if (activeCnt === 0) {
+                Swal.fire('No Active Specimens', 'This storage has no active specimens to relocate.', 'info');
+                return;
+            }
+
+            openRelocateModal({
+                sourceId: sourceId,
+                sourceName: sourceName,
+                remainingCount: activeCnt,
+                reason: '',
+                totalRelocated: 0
             });
         });
 
