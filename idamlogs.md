@@ -1824,8 +1824,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | Cleanup data ujian + baseline DB (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `maintenance_mode=1`) | ✅ |
   | Regresi `rbm171_test.php` | ✅ 31 PASS, 0 FAIL |
 
-* **Commit**: `ff20488` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-171; menunggu kebenaran **YA** untuk rclone).
+* **Commit**: `ff20488` (kod), `7d2a6af` (log)
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
 
 ---
 
