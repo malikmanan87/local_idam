@@ -276,6 +276,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-169** | Ubah checkbox jadual Relocate — apabila destinasi dipilih, semua checkbox **default ticked** dan papar badge `X need relocate` terus (badge hijau `0 need relocate` jika slot mencukupi / sumber 0); checkbox `disabled` hanya sebelum destinasi dipilih; untick → teks dikosongkan; destinasi ditukar → render semula kekal default ticked | `app/Views/tables/maintenance.php` | **SELESAI** | `fbc3f65` |
 | **RBM-170** | Buang teks `By day: …` pada modal Relocate untuk sumber dan destinasi (info box destinasi kekal jumlah `Remaining empty slots …`) serta buang pecahan hari dalam teks pilihan dropdown; jadual 3 kolum `#relocateDayCompare` kekal sebagai satu-satunya paparan pecahan hari; helper `formatDayBreakdown` / `formatRelocateDayBreakdown` tidak digunakan lagi dibuang | `app/Views/tables/maintenance.php` | **SELESAI** | `f496c28` |
 | **RBM-171** | Senadaikan pendaftaran dengan relocate (tanpa alter DB) — `save()`: transaksi + `SELECT * FROM containers ... FOR UPDATE` sebelum semak slot/kod & insert, semakan `specimens_code` aktif & `slot_no` guna locking read `FOR UPDATE`; `saveBulk()`: pindahkan bacaan slot occupied & semakan kapasiti ke dalam transaksi selepas kunci container `FOR UPDATE`, semakan kod aktif per item guna locking read `FOR UPDATE`, rollback penuh jika gagal; audit `REGISTER`/`REGISTER_BULK` kekal | `app/Controllers/SpecimenController.php` | **SELESAI** | `d43276d` |
+| **RBM-172** | Baiki isu operasi Relocate — checkbox hari kini menghantar `selected_days` dan backend hanya memindahkan hari ditick; kapasiti destinasi dinilai padan hari (`dayMatchCapacity`) dan destinasi tanpa padanan hari didisable; respons partial tambah `selected_by_day`; ralat selepas commit diasingkan (tidak lapor gagal untuk data yang sudah dipindah); kunci storan + container diambil ikut susunan ID menaik (elak deadlock); `createContainer`/`updateContainer` wajibkan `duration_id` sepadan storan (benarkan Custom Days=5) dan larang tukar hari jika ada spesimen aktif; remark Relocate ditambah (append) bukan ditimpa; audit `STORAGE_RELOCATE` sertakan `reason`; butang Relocate disembunyikan untuk Role 2 di luar skop unit; escape HTML dalam modal | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff20488` |
 
 ---
 
@@ -1765,7 +1766,66 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | Cleanup data ujian + DB kembali baseline (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `maintenance_mode=1`) | ✅ |
 
 * **Commit**: `d43276d` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-170; menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-172: Pembaikan Isu Operasi Relocate (Pilihan Hari, Kapasiti Padan Hari, Lock, Duration, Audit)
+
+* **Tujuan**: Menutup isu operasi yang dikenal pasti semasa audit menyeluruh aliran Relocate.
+
+* **Skop**: Kod sahaja — **tiada `ALTER TABLE` / perubahan skema DB**.
+
+* **Tindakan**:
+  * **Pilihan hari sebenar (checkbox)** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php), [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php)):
+    * Modal menghantar `selected_days` (contoh `0,1,2`) berdasarkan baris hari yang ditick; preConfirm wajib sekurang-kurangnya satu hari ditick.
+    * Backend `relocateStorage()` menerima `selected_days` (array atau comma-separated); jika parameter tidak dihantar, default semua hari (keserasian ke belakang). Nilai kosong/tak sah ditolak.
+    * Hanya spesimen yang hari container-nya dalam `selected_days` dipindahkan; hari tidak ditick kekal di sumber.
+    * Respons menambah `selected_by_day` (baki hari terpilih sahaja) di samping `source_by_day` (semua baki); UI partial guna `selected_by_day` supaya angka baki konsisten.
+    * Teks amaran modal menjelaskan hanya baris hari ditick akan dipindahkan.
+  * **Kapasiti destinasi padan hari**:
+    * Helper JS `dayMatchCapacity(dest, sourceByDay)` mengira `sum(min(sourceByDay[d], freeByDay[d]))`; destinasi tanpa padanan hari (`match === 0`) didisable dalam dropdown.
+    * Semakan `hasCapacity` selepas partial guna `selected_by_day` + `dayMatchCapacity` (bukan jumlah `free_slots` sahaja).
+    * Ralat selepas partial (atau network fault) memaparkan mesej dan reload halaman untuk memaparkan data terkini; tidak lagi hanya "Failed" tanpa konteks.
+  * **Isolasi kerja selepas commit**:
+    * `AuditTrailService::log()`, `buildRelocateDestinations()` dan `buildSourceRemainingByDay()` dipindahkan ke blok `try/catch` berasingan **selepas** `transCommit()`; kegagalan log/query selepas commit tidak lagi melaporkan Relocate sebagai gagal.
+    * Mesej `catch` utama ditukar kepada generik `Server error. Please try again.` (butiran penuh hanya di log).
+  * **Susunan kunci deterministik**:
+    * Baris `storages` sumber & destinasi dikunci `SELECT ... FOR UPDATE` mengikut `storage_id` menaik (melindungi daripada perubahan status/type/duration semasa Relocate).
+    * Container bagi kedua-dua storan dikunci satu per satu mengikut `container_id` menaik (`SELECT ... WHERE container_id = ? FOR UPDATE`) — susunan kunci dijamin, mengurangkan risiko deadlock Relocate arah bertentangan.
+  * **Konsistensi duration container**:
+    * `createContainer()` wajibkan `duration_id` dalam `[1..5]` dan sama dengan `duration_id` storan induk; hari divalidasi 0–6 & didedup.
+    * `updateContainer()` benarkan `duration_id = 5` (Custom Days), wajibkan sama dengan storan induk, dan **menolak perubahan `container_day`** jika container masih ada spesimen aktif.
+    * Modal Edit Container mengunci pilihan duration kepada duration storan.
+  * **Jejak audit / remark**:
+    * Remark Relocate kini **append** (`<remark lama> | Relocated from storage ...`) dan tidak menimpa sejarah lama.
+    * Audit `STORAGE_RELOCATE` menyertakan `Reason: ...`.
+  * **Skop & keselamatan UI**:
+    * Butang Relocate disembunyikan bagi Role 2 jika storan di luar unit yang dibenarkan (`$allowedUnitCodes`); backend kekal menolak dengan tegas.
+    * Nilai dinamik dalam modal (`sourceName`, `storage_name`, `units_code`, mesej) di-escape dengan `escapeHtml()`.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/MaintenanceController.php` — ✅ 0 ralat sintaks
+  * `php -l app/Views/tables/maintenance.php` — ✅ 0 ralat sintaks
+  * `rbm172_test.php` — **59 PASS, 0 FAIL**:
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | `selected_days` kosong/tak sah (`''`, `7`, `abc`, `0,,1`) ditolak; hari tiada spesimen ditolak; tiada pergerakan | ✅ |
+  | `selected_days=0` pindahkan 2 spesimen Ahad sahaja, Isnin kekal; `selected_days=1` kemudian pindahkan Isnin | ✅ |
+  | Respons `source_by_day` vs `selected_by_day` konsisten; partial 1/2 dengan 1 slot kosong (slot 100) | ✅ |
+  | Destinasi hanya ada slot hari salah ditolak; spesimen kekal di sumber | ✅ |
+  | Post-commit isolation, mesej ralat generik, tiada `getMessage()` bocor | ✅ |
+  | Kunci storan & container menaik; request Relocate menunggu semasa baris storan dikunci, berjaya selepas lock dilepas | ✅ |
+  | Create/update container: duration mismatch ditolak; Custom Days=5 berjaya; tukar hari ditolak jika ada spesimen aktif, dibenarkan selepas tiada | ✅ |
+  | Remark lama dikekalkan dengan ` | `; audit `STORAGE_RELOCATE` mengandungi `Reason` | ✅ |
+  | UI: `selected_days`, `dayMatchCapacity`, `selected_by_day`, `escapeHtml`, teks amaran & validasi hari; semakan kapasiti lama dibuang | ✅ |
+  | Role 2: butang Relocate tersembunyi untuk storan luar unit (MIC), kekal untuk unit dalam skop (HEM/BIO) | ✅ |
+  | Cleanup data ujian + baseline DB (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `maintenance_mode=1`) | ✅ |
+  | Regresi `rbm171_test.php` | ✅ 31 PASS, 0 FAIL |
+
+* **Commit**: `ff20488` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-171; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
