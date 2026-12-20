@@ -1,6 +1,6 @@
 # iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
-**Tarikh Dikemaskini:** 24 November 2026  
+**Tarikh Dikemaskini:** 20 Disember 2026  
 
 ---
 
@@ -1466,6 +1466,83 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `753a1f2`, `47bd343`, `0e82208`, `308c504`
 * **Tag pemulihan**: `backup/pre-rbm119-2026-12-15` (commit `60a4827`)
+
+---
+
+### RBM-164: Paparan Baki Slot Kosong pada Modal Relocate + Guard Kapasiti Backend
+
+* **Tujuan**: Memaparkan bilangan slot kosong terkini bagi setiap storan destinasi pada dropdown Relocate, dan menguatkuasakan semakan kapasiti di backend sebelum spesimen dipindahkan.
+
+* **Tindakan**:
+  * [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php) — `index()`:
+    * Kira `usedSlotsByContainer` (spesimen aktif `status = 1`, `slot_no` 1–100, `COUNT(DISTINCT slot_no)`).
+    * Hantar `relocateContainers` (container_id, storage_id, duration_id, status, used_slots) untuk pengiraan slot di frontend.
+    * Kira `eligibleByStorage` (`status = 1` dan `request_to_dispose_at IS NULL`) untuk `data-active-count` butang Relocate.
+  * [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php) — `relocateStorage()`:
+    * Semak padanan ketat `storage_type` + `duration_id` antara storan sumber dan destinasi.
+    * Kunci container & spesimen sumber/destinasi menggunakan transaksi + `SELECT ... FOR UPDATE` (elak race condition/pertindihan slot).
+    * Semak kapasiti: bilangan slot kosong vs bilangan spesimen layak.
+    * Agih slot kosong terendah mengikut `container_id` menaik kemudian `slot_no` menaik; kemas kini `container_id`, `slot_no`, `remark` (kekalkan `status`, `created_at`, `expiry_date`).
+    * Pulangkan `remaining_free_slots` dalam respons.
+  * [app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * Embed `allContainers`; dropdown destinasi menapis storan aktif dengan `storage_type` + `duration_id` sama dan memaparkan `X slots free`.
+    * Papar baris info `Remaining empty slots on <storage>: X (N active container(s), max 100 slots each).`
+    * Butang Relocate menggunakan bilangan spesimen layak (bukan semua aktif).
+  * Tiada perubahan skema DB / `ALTER TABLE` diperlukan.
+
+* **Ujian localhost**: 36 PASS, 0 FAIL (semakan paparan modal, validasi backend, guard kapasiti, agihan slot menaik, lintas container, remark, audit, cleanup).
+
+* **Commit**: `015dd47` (kod), `188ecc4` (log)
+
+---
+
+### RBM-165: Partial Relocate Berperingkat (Loop sehingga Semua Spesimen Selesai)
+
+* **Tujuan**: Apabila sumber mempunyai lebih banyak spesimen daripada kapasiti satu destinasi (contoh: 60 spesimen, destinasi hanya 30 slot kosong), sistem memindahkan 30 dahulu, kemudian memaparkan popup untuk memilih destinasi seterusnya bagi baki 30 — berulang sehingga semua spesimen selesai dipindahkan.
+
+* **Peraturan yang disahkan pengguna**:
+  1. Reason batch pertama digunakan semula (di-prefill, boleh diedit) untuk batch seterusnya.
+  2. Audit `STORAGE_RELOCATE` direkodkan satu rekod bagi setiap batch.
+  3. Destinasi dengan 0 slot kosong masih dipaparkan dalam dropdown tetapi `disabled`.
+  4. Jika tiada lagi destinasi sepadan berkapasiti, papar alert dan reload halaman.
+
+* **Tindakan**:
+  * [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php):
+    * `buildRelocateDestinations()` (baharu, private) — pulangkan senarai storan aktif sepadan `storage_type` + `duration_id` + skop unit (Role 2) bersama `free_slots` dan `active_containers` terkini (container aktif × 100 − slot digunakan `status = 1`, slot 1–100).
+    * `relocateStorage()`:
+      * Jika destinasi 0 slot → gagal (`Destination storage has no free slots.`).
+      * `moveCount = min(requiredSlots, availableSlots)` — pindahkan sebahagian mengikut FIFO (`specimens_id` menaik) ke slot kosong terendah.
+      * Respons tambahan: `partial`, `relocated_count`, `remaining_count`, `remaining_free_slots`, `destinations` (senarai destinasi segar selepas commit).
+      * Audit `STORAGE_RELOCATE` satu rekod per batch; catat baki spesimen jika partial.
+  * [app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * `buildRelocateTargets()` dan `openRelocateModal()` boleh guna semula untuk batch seterusnya.
+    * Destinasi 0 slot dipaparkan dengan label `— 0 slots free` dan `disabled`.
+    * Selepas batch partial berjaya: popup **Partially Relocated** (bil dipindah, bil baki) → butang **Select Next Destination** membuka semula modal dengan reason di-prefill dan senarai destinasi segar daripada respons.
+    * Jika tiada destinasi berkapasiti: alert **Incomplete Relocation** → reload.
+    * Jika semua selesai (`remaining_count = 0`): alert **Success** dengan jumlah keseluruhan → reload.
+    * Jika pengguna Cancel di tengah jalan: alert **Relocation Paused** (jumlah dipindah & baki) → reload.
+
+* **Ujian localhost** (`idam_db_local`; 57 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Paparan modal RBM-165 (openRelocateModal, popup Partial, butang Next, 0 slot disabled, prefill reason) | ✅ |
+  | Validasi regresi (source=dest, reason kosong, durasi tak sepadan, Role 2 tiada unit) | ✅ |
+  | Destinasi 0 slot ditolak backend, tiada data berubah, tiada audit | ✅ |
+  | Batch 1: 5 → destinasi baki 2 = pindah 2 (slot 99,100), baki 3, destinasi free 0 | ✅ |
+  | Senarai destinasi segar dalam respons (A=0, B=2, C=1, D=0, E=5), source & tak sepadan dikecualikan | ✅ |
+  | Batch 2: pindah 2 (E3→99, E4→100), baki 1, destinasi dikemas kini | ✅ |
+  | Batch 3: pindah 1 (E5→100), baki 0, `partial=false`, mesej penuh | ✅ |
+  | Spesimen `request_to_dispose_at` dan `status=0` tidak disentuh; remark + reason direkod | ✅ |
+  | Audit: 3 rekod `STORAGE_RELOCATE` (satu per batch), batch partial catat baki | ✅ |
+  | Role 2 unit scope: pengguna BIO hanya nampak destinasi BIO; tidak boleh ke HEM | ✅ |
+  | Role 3 (Admin) nampak semua unit; destinasi 0 slot tetap ditolak | ✅ |
+  | `php -l` kedua-dua fail | ✅ 0 ralat sintaks |
+  | Cleanup data ujian + DB kembali baseline (`maintenance_mode=1`) | ✅ |
+
+* **Commit**: `0f251ef` (kod), `59d35c4` (log)
+* **Tag pemulihan**: `backup/pre-rbm162-2026-12-20` (commit `8ccd249`)
+* **Status live**: Belum deploy (live kekal pada RBM-162 sehingga kebenaran **YA** untuk rclone diberikan). Deploy seterusnya membawa bersama RBM-164 + RBM-165.
 
 ---
 
