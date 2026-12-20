@@ -270,6 +270,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-162** | Betulkan unit scope Relocate (menggantikan RBM-161) — `index()` isi `allowedUnitCodes` dari `session('unit_id')` guna `getResultArray()` + `array_column()` (CI4 tiada `pluck()`); `relocateStorage()` guna `getRowArray()` (Builder tiada `first()`), betulkan alias join `st.units_code` → `s.units_code`, parsing session defensive, fail-closed jika Role 2 tiada unit; dropdown guna flag `restrictUnits` (Role 3 semua, Role 2 unit sendiri sahaja); buang debug `console.log` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `6299b03` |
 | **RBM-164** | Paparan baki slot kosong pada dropdown Relocate + Guard kapasiti backend — `index()` kira `usedSlotsByContainer` (spesimen aktif `status=1`, slot 1–100) dan hantar `relocateContainers` ke view; `eligibleByStorage` (`status=1`, `request_to_dispose_at IS NULL`) untuk butang Relocate; dropdown tapis storan aktif ikut `storage_type` + `duration_id` sama dan papar `X slots free` + info baki slot (container aktif × 100 − slot digunakan); `relocateStorage()` semak padanan jenis/durasi, kunci `FOR UPDATE` (container & spesimen), semak kapasiti (tolak jika slot kosong < bilangan spesimen), agih slot kosong terendah (`container_id`, `slot_no` menaik), pulangkan `remaining_free_slots`; tiada ALTER TABLE | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `015dd47` |
 | **RBM-165** | Partial relocate berperingkat/Loop — `relocateStorage()` isi slot kosong yang ada dahulu (`moveCount = min(required, available)`), tolak jika destinasi 0 slot; respons tambah `partial`, `remaining_count`, `remaining_free_slots`, `destinations` (storan aktif sepadan jenis/durasi/unit scope + slot kosong terkini melalui helper `buildRelocateDestinations()`); audit `STORAGE_RELOCATE` satu rekod per batch; UI `openRelocateModal()` boleh guna semula — destinasi 0 slot dipapar disabled, selepas partial berjaya popup alert baki dan buka semula modal dengan reason di-prefill + senarai destinasi segar sehingga semua selesai; Cancel → alert + reload; tiada destinasi berkapasiti → alert + reload | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `0f251ef` |
+| **RBM-166** | Relocate padanan hari container (`container_day`) + pecahan slot ikut hari — `relocateContainers` hantar `day`; `buildRelocateDestinations()` kira `free_by_day[0..6]` (Ahad–Sabtu) dan pulangkan dalam respons; `relocateStorage()` bina `freeSlotsByDay` ikut `container_day` dan agih spesimen sumber hanya ke container destinasi **hari yang sama** (mana-mana kotak aktif pada hari itu); spesimen yang tiada container/slot pada hari berkenaan dilangkau dan kekal di sumber (`remaining_count`); tolak jika tiada slot untuk hari berkenaan; UI papar `By day: Sun x · Mon x · …` pada info box dan setiap pilihan dropdown (kekal jumlah keseluruhan); teks amaran modal dikemas kini | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff56340` |
 
 ---
 
@@ -1542,7 +1543,57 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `0f251ef` (kod), `59d35c4` (log)
 * **Tag pemulihan**: `backup/pre-rbm162-2026-12-20` (commit `8ccd249`)
-* **Status live**: Belum deploy (live kekal pada RBM-162 sehingga kebenaran **YA** untuk rclone diberikan). Deploy seterusnya membawa bersama RBM-164 + RBM-165.
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 bersama RBM-164 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-166: Relocate Padanan Hari Container (`container_day`) + Pecahan Slot Ikut Hari
+
+* **Tujuan**: Membetulkan Relocate supaya spesimen dipindahkan ke container destinasi mengikut **hari yang sama** (`container_day`: 0=Ahad … 6=Sabtu) seperti container sumber, bukan mana-mana container aktif; kapasiti dan paparan slot kosong dipecahkan mengikut hari supaya angka keseluruhan (contoh 581) mempunyai konteks harian.
+
+* **Keputusan pengguna**:
+  1. Padanan container destinasi ikut **`container_day` sahaja** (mana-mana kotak aktif pada hari sama; `container_number` tidak perlu sama).
+  2. Jika destinasi tiada container aktif / tiada slot kosong untuk hari spesimen berkenaan → spesimen itu **dilangkau** dan kekal di sumber (baki).
+  3. Paparan dropdown **kekalkan jumlah keseluruhan + pecahan per hari**.
+
+* **Tindakan**:
+  * [app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php):
+    * `index()` — `relocateContainers` tambah `day` (`container_day`) untuk pengiraan frontend.
+    * `buildRelocateDestinations()` — pilih `container_day` container aktif, kumpul `free_by_day` (array 7 hari) bagi setiap storan destinasi; respons mengandungi `free_by_day` bersama `free_slots` dan `active_containers`.
+    * `relocateStorage()`:
+      * `SELECT` container kunci (`FOR UPDATE`) tambah `container_day`.
+      * `SELECT` spesimen layak (`FOR UPDATE`) join container sumber untuk dapatkan `container_day`.
+      * Bina `freeSlotsByDay[day]` mengikut `container_id` menaik kemudian `slot_no` menaik (maks 100 slot/container).
+      * Agih setiap spesimen kepada slot kosong **hari sama** (`dayCursor` per hari); spesimen tanpa slot pada hari berkenaan dilangkau.
+      * Jika tiada slot kosong untuk mana-mana hari → mesej `Destination storage has no free slots.`; jika slot ada tetapi tiada yang sepadan hari spesimen → `Destination storage has no free slots for the source specimen day(s).` (tiada perubahan, tiada audit).
+      * `remaining_count` = bilangan spesimen sumber − bilangan dipindah; aliran partial RBM-165 dikekalkan (popup + pilih destinasi seterusnya).
+  * [app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php):
+    * `buildRelocateTargets()` kira `free_by_day` daripada `container_day` setiap container aktif.
+    * Pemalar `RELOCATE_DAY_LABELS` (`Sun`–`Sat`), helper `relocateDayFree()` dan `formatRelocateDayBreakdown()`.
+    * Info box papar `By day: Sun x · Mon x · Tue x · Wed x · Thu x · Fri x · Sat x`.
+    * Setiap pilihan dropdown papar `— X slots free [Sun x · Mon x · …]` (0 slot kekal `disabled`).
+    * Teks amaran modal menyatakan spesimen diletakkan ke container destinasi **hari sama (Sun-Sat)** dan yang tiada hari sepadan kekal di sumber.
+
+* **Ujian localhost** (`idam_db_local`; 46 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Paparan UI: pemalar hari, formatter, `free_by_day`, `By day:`, teks amaran, `relocateContainers` ada `day` & `used_slots` | ✅ |
+  | Regresi validasi: source=dest ditolak, reason kosong ditolak | ✅ |
+  | Destinasi 0 slot ditolak, tiada data berubah, tiada audit | ✅ |
+  | Destinasi hanya ada hari lain (salah hari) ditolak dengan mesej hari; spesimen kekal, tiada audit | ✅ |
+  | Batch 1: Dest A (Sun 1, Mon 2 kotak, Wed) → pindah 3 (S1 Sun→slot 100; S3 Mon→Box1 slot 100; S4 Mon→Box2 slot 1), baki 2 (S2 Sun penuh, S5 Tiada container Tue) | ✅ |
+  | Respons `destinations`: 7 storan sepadan; Dest A total 199, 4 container; `free_by_day` tepat (Sun 0, Mon 99, Tue 0, Wed 100); Dest B total 3 (Sun 2, Tue 1) | ✅ |
+  | Batch 2: Dest B → pindah 2 (S2 Sun→slot 99, S5 Tue→slot 100), baki 0, `partial=false` | ✅ |
+  | Spesimen `request_to_dispose_at` dan `status=0` tidak disentuh | ✅ |
+  | `free_by_day` segar selepas commit (Dest B: Sun 1, Tue 0, total 1) | ✅ |
+  | Role 2 unit scope: pengguna BIO hanya nampak destinasi BIO + `free_by_day` betul | ✅ |
+  | Audit: 3 rekod `STORAGE_RELOCATE` (Dest A, Dest B, Dest BIO); batch partial catat baki | ✅ |
+  | `php -l` kedua-dua fail | ✅ 0 ralat sintaks |
+  | Cleanup data ujian + DB kembali baseline (`maintenance_mode=1`) | ✅ |
+
+* **Commit**: `ff56340` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-164 + RBM-165; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
