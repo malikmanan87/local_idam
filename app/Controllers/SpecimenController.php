@@ -269,7 +269,12 @@ class SpecimenController extends BaseController
             $db->transCommit();
         } catch (\Throwable $e) {
             $db->transRollback();
-            log_message('error', '[save] ' . $e->getMessage());
+            $errorMessage = $e->getMessage();
+            // RBM-176: Paparkan mesej mesra pengguna untuk Duplicate entry slot aktif (ERROR 1062).
+            if (str_contains($errorMessage, '1062') || str_contains($errorMessage, 'Duplicate entry')) {
+                return redirect()->back()->with('error', 'Slot already occupied by an active specimen. Please choose another slot or container.');
+            }
+            log_message('error', '[save] ' . $errorMessage);
             return redirect()->back()->with('error', 'A critical system error occurred during registration.');
         }
 
@@ -465,7 +470,12 @@ class SpecimenController extends BaseController
             return redirect()->to(base_url('specimen'))->with('success', $successMsg);
         } catch (\Throwable $e) {
             $db->transRollback();
-            log_message('error', '[saveBulk Exception Root Handler] ' . $e->getMessage());
+            $errorMessage = $e->getMessage();
+            // RBM-176: Paparkan mesej mesra pengguna untuk Duplicate entry slot aktif (ERROR 1062).
+            if (str_contains($errorMessage, '1062') || str_contains($errorMessage, 'Duplicate entry')) {
+                return redirect()->back()->withInput()->with('error', 'Slot already occupied by an active specimen. Batch registration aborted.');
+            }
+            log_message('error', '[saveBulk Exception Root Handler] ' . $errorMessage);
             return redirect()->back()->withInput()->with('error', 'A critical system error occurred during batch writes.');
         }
     }
