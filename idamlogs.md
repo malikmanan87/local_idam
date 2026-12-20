@@ -274,6 +274,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-167** | Pecahan spesimen layak ikut hari pada alert Relocate Samples — `index()` kira `eligibleByDay` per storan (`status=1`, `request_to_dispose_at IS NULL`, group `storage_id`, `container_day`); view embed `const eligibleByDay`; modal Relocate papar `This storage has N active specimen(s) that have not been requested for disposal.` + `By day: Sun x · Mon x · …` (konsep sama seperti destinasi); `relocateStorage()` pulangkan `source_by_day` segar selepas commit dan digunakan semula dalam modal batch seterusnya; helper generik `formatDayBreakdown` / `normalizeDayBreakdown` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e64a499` |
 | **RBM-168** | Jadual perbandingan 3 kolum dalam modal Relocate — kolum 1 `Source (Sun–Sat)` (hari + bilangan spesimen layak), kolum 2 `Destination Free Slots (Sun–Sat)` (hari + slot kosong destinasi terpilih; `—` + checkbox disabled sebelum destinasi dipilih), kolum 3 `Remaining` (checkbox per hari, disabled jika sumber 0 atau slot destinasi cukup; bila ditick papar badge `N need relocate` = `max(0, source − free)`); checkbox reset apabila destinasi ditukar (render semula); teks ringkasan sumber & destinasi + `By day` dikekalkan; tiada perubahan backend | `app/Views/tables/maintenance.php` | **SELESAI** | `ec123cb` |
 | **RBM-169** | Ubah checkbox jadual Relocate — apabila destinasi dipilih, semua checkbox **default ticked** dan papar badge `X need relocate` terus (badge hijau `0 need relocate` jika slot mencukupi / sumber 0); checkbox `disabled` hanya sebelum destinasi dipilih; untick → teks dikosongkan; destinasi ditukar → render semula kekal default ticked | `app/Views/tables/maintenance.php` | **SELESAI** | `fbc3f65` |
+| **RBM-170** | Buang teks `By day: …` pada modal Relocate untuk sumber dan destinasi (info box destinasi kekal jumlah `Remaining empty slots …`) serta buang pecahan hari dalam teks pilihan dropdown; jadual 3 kolum `#relocateDayCompare` kekal sebagai satu-satunya paparan pecahan hari; helper `formatDayBreakdown` / `formatRelocateDayBreakdown` tidak digunakan lagi dibuang | `app/Views/tables/maintenance.php` | **SELESAI** | `f496c28` |
 
 ---
 
@@ -1697,7 +1698,35 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | `maintenance_mode` dipulihkan ke `1` | ✅ |
 
 * **Commit**: `fbc3f65` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-168; menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Belum deploy (live kini pada RBM-168; deploy seterusnya membawa RBM-169 + RBM-170 selepas kebenaran **YA**).
+
+---
+
+### RBM-170: Buang Teks `By day` pada Modal Relocate — Kekalkan Jadual Perbandingan
+
+* **Tujuan**: Menyelaraskan paparan modal Relocate supaya pecahan hari sumber dan destinasi hanya dipaparkan dalam jadual 3 kolum, tanpa teks `By day:` yang berulang.
+
+* **Tindakan** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php)):
+  * Buang baris `By day: Sun … · Sat …` untuk storan **sumber** dalam modal.
+  * Buang baris `By day: Sun … · Sat …` dalam info box **destinasi** (kekalkan `Remaining empty slots on <dest>: X (N active container(s), max 100 slots each).`).
+  * Buang pecahan hari `[…]` dalam teks pilihan dropdown destinasi (`<name> (<unit>) — X slots free` sahaja).
+  * Buang helper `formatDayBreakdown()` dan `formatRelocateDayBreakdown()` yang tidak lagi digunakan.
+  * Ayat `This storage has N active specimen(s) that have not been requested for disposal.`, jadual `#relocateDayCompare` (3 kolum + checkbox default ticked + badge `X/0 need relocate`) dan aliran partial RBM-165/167 dikekalkan.
+  * Tiada perubahan backend / DB.
+
+* **Ujian localhost** (`rbm170_test.php`; 13 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Tiada teks `By day:` dalam modal; helper format lama dibuang | ✅ |
+  | Dropdown destinasi tanpa pecahan hari `[...]` | ✅ |
+  | Info box destinasi masih papar jumlah `Remaining empty slots …` | ✅ |
+  | Ayat ringkasan sumber, jadual 3 kolum, checkbox default ticked + `need relocate` kekal | ✅ |
+  | `php -l app/Views/tables/maintenance.php` | ✅ 0 ralat sintaks |
+  | `maintenance_mode` dipulihkan ke `1` | ✅ |
+
+* **Commit**: `f496c28` (kod)
+* **Status live**: Belum deploy (live kekal pada RBM-168; deploy seterusnya membawa RBM-169 + RBM-170 selepas kebenaran **YA**).
 
 ---
 
