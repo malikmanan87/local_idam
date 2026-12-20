@@ -925,7 +925,15 @@ class MaintenanceController extends BaseController
             $db->transCommit();
         } catch (\Throwable $e) {
             $db->transRollback();
-            log_message('error', '[relocateStorage] ' . $e->getMessage());
+            $errorMessage = $e->getMessage();
+            // RBM-177: Tangani ERROR 1062 Duplicate entry dari DB (slot aktif sudah dihuni).
+            if (str_contains($errorMessage, '1062') || str_contains($errorMessage, 'Duplicate entry')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Slot already occupied by an active specimen. Relocation aborted.',
+                ]);
+            }
+            log_message('error', '[relocateStorage] ' . $errorMessage);
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Server error. Please try again.',
