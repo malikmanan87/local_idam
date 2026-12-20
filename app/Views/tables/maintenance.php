@@ -459,10 +459,6 @@
 
         // STORAGES Relocate Samples (RBM-165: partial relocate berperingkat; RBM-166: padanan hari container; RBM-167: pecahan hari sumber)
         const RELOCATE_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const formatDayBreakdown = (byDay) => RELOCATE_DAY_LABELS
-            .map((label, day) => `${label} ${parseInt((byDay && byDay[day]) ?? 0, 10) || 0}`)
-            .join(' · ');
-        const formatRelocateDayBreakdown = (dest) => formatDayBreakdown(dest && dest.free_by_day);
         const normalizeDayBreakdown = (byDay) => RELOCATE_DAY_LABELS
             .map((_, day) => parseInt((byDay && byDay[day]) ?? 0, 10) || 0);
 
@@ -519,11 +515,8 @@
                 title: 'Relocate Samples from ' + sourceName + '?',
                 html: `
                     <div class="text-start small">
-                        <p class="text-secondary mb-1">
-                            This storage has <b>${remainingCount} active specimen(s)</b> that have not been requested for disposal.
-                        </p>
                         <p class="text-secondary mb-2">
-                            <b>By day:</b> ${formatDayBreakdown(sourceByDay)}
+                            This storage has <b>${remainingCount} active specimen(s)</b> that have not been requested for disposal.
                         </p>
                         <select id="relocateDestStorage" class="form-select form-select-sm mb-2">
                             <option value="">-- Select destination storage --</option>
@@ -614,7 +607,7 @@
                             renderDayCompare(null);
                             return;
                         }
-                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).<br><span class="d-block mt-1"><b>By day:</b> ${formatRelocateDayBreakdown(dest)}</span>`);
+                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).`);
                         renderDayCompare(dest);
                     };
 
@@ -622,7 +615,7 @@
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     destinations.forEach(d => {
                         const free = parseInt(d.free_slots, 10) || 0;
-                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free [${formatRelocateDayBreakdown(d)}]</option>`);
+                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free</option>`);
                     });
 
                     $sel.on('change', updateSlotInfo);
