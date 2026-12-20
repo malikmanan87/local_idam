@@ -281,10 +281,37 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-174** | Susun semula paparan suis Relocate — pindah butang "Enable Storage Relocation" daripada tab Maintenance Mode kepada tab baharu bernama "Storage Relocate" dalam menu Settings (`app/Views/admin/settings.php`); endpoint `admin/saveRelocateSwitch` (Role 3 sahaja) dan gate backend `relocateStorage()` tidak berubah; butang Relocate masih dipaparkan locked (ikon kunci, disabled) default dan dibuka hanya apabila Admin nyalakan suis dalam tab Storage Relocate | `app/Views/admin/settings.php` | **SELESAI** | `431c83e` |
 | **RBM-175** | Butang Relocate hanya dipaparkan untuk stor dengan spesimen aktif — syarat butang Relocate di menu Maintenance ditambah dengan `eligibleByStorage[storage_id] > 0`, supaya stor yang tidak ada sebarang spesimen aktif tidak papar butang Relocate sama sekali (tidak aktif dan tidak dikunci). Hanya stor yang mempunyai spesimen aktif layak dipindahkan akan tunjuk butang (dikunci/default atau aktif jika switch Relocate ON) | `app/Views/tables/maintenance.php` | **SELESAI** | `6d87a40` |
 | **RBM-176** | UNIQUE constraint pada slot aktif — ganti `uk_container_slot` (pada `slot_no` mentah) dengan generated column `active_slot_no` (CASE WHEN status=1 THEN slot_no ELSE NULL END) + UNIQUE `uk_active_container_slot` pada `(container_id, active_slot_no)`. Ini mencegah lebih daripada satu specimen **aktif** berkongsi sama slot dalam sebuah container, sambil membolehkan banyak specimen disposed/pending kongsi slot yang sama (NULL). Kod PHP `SpecimenController::save()` dan `saveBulk()` ditambah penanganan ERROR 1062 dengan mesej mesra pengguna: 'Slot already occupied by an active specimen.' | `app/Controllers/SpecimenController.php`, skema DB `specimens` | **SELESAI** | `14bc53a` |
+| **RBM-177** | Tangani ERROR 1062 Duplicate entry dari DB dalam `relocateStorage()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → balik JSON mesej mesra pengguna: 'Slot already occupied by an active specimen. Relocation aborted.' | `app/Controllers/MaintenanceController.php` | **SELESAI** | `80b165f` |
 
 ---
 
-## 2.2 Perincian Lengkap Setiap Permintaan Pentadbir
+### RBM-177: Tangani ERROR 1062 Duplicate Entry dalam Relocate Storage
+
+* **Tujuan**: Menangkap ERROR 1062 (`Duplicate entry`) yang berasal langsung dari pangkalan data MySQL/MariaDB apabila UNIQUE constraint `uk_active_container_slot` dilanggi semasa relocate specimen. Pengguna akan menerima mesej mesra daripada generic 'Server error.'
+
+* **Skop**: Kod PHP (`app/Controllers/MaintenanceController.php`). Tiada perubahan skema DB.
+
+* **Tindakan**:
+  * `relocateStorage()` catch block ditambah semak `str_contains($errorMessage, '1062')` atau `'Duplicate entry'`.
+  * Jika ditepati, balik JSON mesej mesra: `'Slot already occupied by an active specimen. Relocation aborted.'`.
+  * Jika bukan ERROR 1062, log ralat penuh dan balik mesej generik seperti biasa (butiran hanya di log, tidak bocor kepada pengguna).
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/MaintenanceController.php` — ✅ 0 ralat sintaks.
+  * Constraint `uk_active_container_slot` diuji pada localhost dengan data live dipulihkan (7455 specimens, 1829 aktif).
+  * Insert specimen aktif duplicate → **ERROR 1062** (ditepati oleh DB).
+  * Rollback transaksi → baseline dipulihkan.
+
+* **Deploy ke live**:
+  * Kod PHP `MaintenanceController.php` perlu di-copy melalui rclone.
+  * Constraint `uk_active_container_slot` mesti sudah wujud pada live DB (dari RBM-176 `ALTER TABLE`).
+  * Recovery tag mesti wujud di GitHub sebelum deploy.
+
+* **Commit**: `80b165f` (kod)
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
+
 
 ### RBM-01: Auto-Redirect & Pembersihan Butang Manual Logout
 * **Tujuan**: Memastikan staf makmal yang mendaftar keluar dialihkan secara automatik kembali ke portal rasmi iStaff UniSZA tanpa memerlukan klik tambahan.
