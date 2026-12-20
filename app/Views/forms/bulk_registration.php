@@ -1110,6 +1110,14 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                         <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
                         <strong>Notice:</strong> Duplicate active barcodes are blocked. Verify physical rack placement order.
                     </div>
+
+                    <div class="p-2 bg-light border border-success rounded mb-2 small text-muted">
+                        <i class="fa-solid fa-shield-halved text-success me-1"></i>
+                        <strong class="text-dark">Slot Guard (Unique Active per Slot):</strong>
+                        <div class="small mt-1">Hanya <b>satu specimen aktif</b> dibenarkan untuk setiap slot dalam sebuah container. Specimen disposed/pending boleh kongsi slot yang sama.</div>
+                        <div class="small mt-1">Jika cuba daftar specimen aktif ke slot yang sudah dihuni, sistem akan tolak:<br>
+                        <span class="badge bg-danger text-white">「Slot already occupied by an active specimen. Please choose another slot or container.」</span></div>
+                    </div>
                 </div>
             `,
             width: '520px',
