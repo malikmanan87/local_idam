@@ -1920,8 +1920,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Regresi `rbm173_test.php` (page di-refresh selepas mencipta stor) — **33 PASS, 0 FAIL**.
   * Nota: `rbm171_test.php` / `rbm172_test.php` gagal beberapa ujian relocate bagi arahan RBM-173 (switch `relocate_enabled` default OFF) — bukan regresi RBM-175; logik pindahan sendiri tidak rosak.
 
-* **Commit**: `6d87a40` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-174; menunggu kebenaran **YA** untuk rclone).
+* **Commit**: `6d87a40` (kod), `caa0d87` (log)
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
 
 ---
 
