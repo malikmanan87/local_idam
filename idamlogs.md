@@ -279,6 +279,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-172** | Baiki isu operasi Relocate — checkbox hari kini menghantar `selected_days` dan backend hanya memindahkan hari ditick; kapasiti destinasi dinilai padan hari (`dayMatchCapacity`) dan destinasi tanpa padanan hari didisable; respons partial tambah `selected_by_day`; ralat selepas commit diasingkan (tidak lapor gagal untuk data yang sudah dipindah); kunci storan + container diambil ikut susunan ID menaik (elak deadlock); `createContainer`/`updateContainer` wajibkan `duration_id` sepadan storan (benarkan Custom Days=5) dan larang tukar hari jika ada spesimen aktif; remark Relocate ditambah (append) bukan ditimpa; audit `STORAGE_RELOCATE` sertakan `reason`; butang Relocate disembunyikan untuk Role 2 di luar skop unit; escape HTML dalam modal | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff20488` |
 | **RBM-173** | Kunci butang Relocate menu Maintenance — simbol kunci pada butang; switch ON/OFF dalam menu Settings (`admin/saveRelocateSwitch`) untuk `relocate_enabled` dalam `system_settings`; default lock (tiada rekod = dikunci); hanya Admin (Role 3) boleh on/kan via Settings; butang dipaparkan disabled + ikon kunci dikunci, enabled paparkan ikon panah; klik butang dikunci diabaikan di frontend; backend `relocateStorage()` menolak permintaan jika switch OFF; log audit `RELOCATE_ENABLED`/`RELOCATE_DISABLED` dalam `system_audit_logs` dan `maintenance_audit_logs` | `app/Controllers/AdminController.php`, `app/Controllers/MaintenanceController.php`, `app/Config/Routes.php`, `app/Views/admin/settings.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `bac21ec` |
 | **RBM-174** | Susun semula paparan suis Relocate — pindah butang "Enable Storage Relocation" daripada tab Maintenance Mode kepada tab baharu bernama "Storage Relocate" dalam menu Settings (`app/Views/admin/settings.php`); endpoint `admin/saveRelocateSwitch` (Role 3 sahaja) dan gate backend `relocateStorage()` tidak berubah; butang Relocate masih dipaparkan locked (ikon kunci, disabled) default dan dibuka hanya apabila Admin nyalakan suis dalam tab Storage Relocate | `app/Views/admin/settings.php` | **SELESAI** | `431c83e` |
+| **RBM-175** | Butang Relocate hanya dipaparkan untuk stor dengan spesimen aktif — syarat butang Relocate di menu Maintenance ditambah dengan `eligibleByStorage[storage_id] > 0`, supaya stor yang tidak ada sebarang spesimen aktif tidak papar butang Relocate sama sekali (tidak aktif dan tidak dikunci). Hanya stor yang mempunyai spesimen aktif layak dipindahkan akan tunjuk butang (dikunci/default atau aktif jika switch Relocate ON) | `app/Views/tables/maintenance.php` | **SELESAI** | `6d87a40` |
 
 ---
 
@@ -1892,6 +1893,35 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `431c83e` (kod), `17ede7b` (log)
 * **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
+
+---
+
+---
+
+### RBM-175: Butang Relocate Hanya Dipaparkan untuk Stor dengan Spesimen Aktif
+
+* **Tujuan**: Butang Relocate pada menu Maintenance hanya akan muncul untuk stor yang benar-benar mempunyai spesimen aktif layak dipindahkan. Stor yang tidak ada sebarang spesimen aktif tidak akan papar butang Relocate sama sekali (tidak aktif dan tidak dikunci), mengelakkan pengurusan stor kosong.
+
+* **Skop**: Kod sahaja — **tiada `ALTER TABLE` / perubahan skema DB**.
+
+* **Tindakan** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php)):
+  * Syarat butang Relocate ditambah: `$canRelocateStorage = (((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true)) && ((int)($eligibleByStorage[(int)$s['storage_id']] ?? 0) > 0)`.
+  * Hanya stor dengan `eligibleByStorage > 0` (specimen aktif dan belum diminta pelupusan) tunjuk butang Relocate.
+  * Stor kosong (0 spesimen aktif) tidak papar butang Relocate sama sekali — memenuhi permintaan "bukan semua stor ada butang relocate".
+  * Stor yang ada butang masih dipaparkan locked (ikon kunci, disabled) default jika switch Relocate OFF, atau aktif jika switch ON.
+
+* **Ujian localhost**:
+  * `php -l app/Views/tables/maintenance.php` — ✅ 0 ralat sintaks.
+  * `rbm175_test.php` — **13 PASS, 0 FAIL**:
+    * Admin: butang tidak ditunjukkan untuk stor 0 spesimen, ditunjukkan untuk stor dengan spesimen aktif.
+    * Role 2 (skop unit HEM): butang tidak ditunjukkan untuk stor kosong, ditunjukkan untuk stor aktif.
+    * Butang aktif stor adalah LOCKED by default (fa-lock + disabled).
+    * Baseline DB dipulihkan (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `settings=6`, `maintenance_mode=1`).
+  * Regresi `rbm173_test.php` (page di-refresh selepas mencipta stor) — **33 PASS, 0 FAIL**.
+  * Nota: `rbm171_test.php` / `rbm172_test.php` gagal beberapa ujian relocate bagi arahan RBM-173 (switch `relocate_enabled` default OFF) — bukan regresi RBM-175; logik pindahan sendiri tidak rosak.
+
+* **Commit**: `6d87a40` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-174; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
