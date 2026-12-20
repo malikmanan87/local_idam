@@ -277,6 +277,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-170** | Buang teks `By day: …` pada modal Relocate untuk sumber dan destinasi (info box destinasi kekal jumlah `Remaining empty slots …`) serta buang pecahan hari dalam teks pilihan dropdown; jadual 3 kolum `#relocateDayCompare` kekal sebagai satu-satunya paparan pecahan hari; helper `formatDayBreakdown` / `formatRelocateDayBreakdown` tidak digunakan lagi dibuang | `app/Views/tables/maintenance.php` | **SELESAI** | `f496c28` |
 | **RBM-171** | Senadaikan pendaftaran dengan relocate (tanpa alter DB) — `save()`: transaksi + `SELECT * FROM containers ... FOR UPDATE` sebelum semak slot/kod & insert, semakan `specimens_code` aktif & `slot_no` guna locking read `FOR UPDATE`; `saveBulk()`: pindahkan bacaan slot occupied & semakan kapasiti ke dalam transaksi selepas kunci container `FOR UPDATE`, semakan kod aktif per item guna locking read `FOR UPDATE`, rollback penuh jika gagal; audit `REGISTER`/`REGISTER_BULK` kekal | `app/Controllers/SpecimenController.php` | **SELESAI** | `d43276d` |
 | **RBM-172** | Baiki isu operasi Relocate — checkbox hari kini menghantar `selected_days` dan backend hanya memindahkan hari ditick; kapasiti destinasi dinilai padan hari (`dayMatchCapacity`) dan destinasi tanpa padanan hari didisable; respons partial tambah `selected_by_day`; ralat selepas commit diasingkan (tidak lapor gagal untuk data yang sudah dipindah); kunci storan + container diambil ikut susunan ID menaik (elak deadlock); `createContainer`/`updateContainer` wajibkan `duration_id` sepadan storan (benarkan Custom Days=5) dan larang tukar hari jika ada spesimen aktif; remark Relocate ditambah (append) bukan ditimpa; audit `STORAGE_RELOCATE` sertakan `reason`; butang Relocate disembunyikan untuk Role 2 di luar skop unit; escape HTML dalam modal | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff20488` |
+| **RBM-173** | Kunci butang Relocate menu Maintenance — simbol kunci pada butang; switch ON/OFF dalam menu Settings (`admin/saveRelocateSwitch`) untuk `relocate_enabled` dalam `system_settings`; default lock (tiada rekod = dikunci); hanya Admin (Role 3) boleh on/kan via Settings; butang dipaparkan disabled + ikon kunci dikunci, enabled paparkan ikon panah; klik butang dikunci diabaikan di frontend; backend `relocateStorage()` menolak permintaan jika switch OFF; log audit `RELOCATE_ENABLED`/`RELOCATE_DISABLED` dalam `system_audit_logs` dan `maintenance_audit_logs` | `app/Controllers/AdminController.php`, `app/Controllers/MaintenanceController.php`, `app/Config/Routes.php`, `app/Views/admin/settings.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `bac21ec` |
 
 ---
 
@@ -1829,6 +1830,43 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 ---
 
+
+---
+
+### RBM-173: Kunci Butang Relocate dengan Suis Admin-only di Settings
+
+* **Tujuan**: Tambah kawalan atas butang Relocate pada menu Maintenance bagi mencegah pindahan spesimen yang tidak dimaksudkan. Butang dikunci secara lalai dan hanya boleh dibuka oleh Admin (Role 3) melalui suis dalam menu Settings.
+
+* **Skop**: Kod sahaja — **tiada `ALTER TABLE` / perubahan skema DB**.
+
+* **Tindakan**:
+  * **Butang Relocate dikunci lalai** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php)):
+    * Jika tiada rekod `relocate_enabled` dalam `system_settings` (default), butang dipaparkan disabled dengan ikon **kunci** (`fa-lock`) dan tajuk "Storage relocation is locked. Enable it in Settings (Admin only).".
+    * Klik butang dikunci diabaikan di frontend (`btn.is(':disabled')`).
+    * Jika `relocate_enabled = 1`, butang dipaparkan enabled dengan ikon panah (`fa-arrow-right`).
+  * **Suis Admin-only dalam Settings** ([app/Views/admin/settings.php](file:///c:/xampp/htdocs/idam/app/Views/admin/settings.php), [app/Controllers/AdminController.php](file:///c:/xampp/htdocs/idam/app/Controllers/AdminController.php)):
+    * Suis baharu "Enable Storage Relocation" dalam tab Maintenance (`admin/saveRelocateSwitch`, filter `role:3`).
+    * Hanya Role 3 (Admin) boleh menukar suis ini; Role 2 dicolari (halaman Settings ditolak untuk Role 2).
+    * Nilai disimpan sebagai `setting_key='relocate_enabled'` dalam `system_settings`.
+    * Setiap penukaran dicatat dalam `system_audit_logs` (`RELOCATE_ENABLED` / `RELOCATE_DISABLED`) dan `maintenance_audit_logs`.
+  * **Server-side gate** ([app/Controllers/MaintenanceController.php](file:///c:/xampp/htdocs/idam/app/Controllers/MaintenanceController.php)):
+    * `relocateStorage()` menolak permintaan AJAX jika `relocate_enabled` bukan `1`, dengan mesej generik dan tidak memindah sebarang spesimen.
+    * Route baharu `admin/saveRelocateSwitch` ditambah dalam [app/Config/Routes.php](file:///c:/xampp/htdocs/idam/app/Config/Routes.php).
+
+* **Ujian localhost**:
+  * `php -l` lulus untuk semua fail yang diubah.
+  * `rbm173_test.php` — **33 PASS, 0 FAIL**:
+    * Default locked (tiada setting row): butang locked (Admin + Role 2), backend menolak relocate, tiada pergerakan.
+    * Role 2 tidak boleh buka halaman Settings switch dan tidak boleh POST enable.
+    * Admin enable: butang dibuka (dua-dua peranan), relocate berjaya, audit log recorded.
+    * Admin disable: butang dikunci semula, backend menolak relocate, spesimen kekal di sumber.
+    * Cleanup baseline DB dipulihkan (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `settings=6`, `maintenance_mode=1`).
+  * Regresi `rbm172_test.php` — **59 PASS, 0 FAIL**; `rbm171_test.php` — **31 PASS, 0 FAIL**.
+
+* **Commit**: `bac21ec` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-172; menunggu kebenaran **YA** untuk rclone).
+
+---
 
 ## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule — IRON RULE)
 
