@@ -272,6 +272,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-165** | Partial relocate berperingkat/Loop — `relocateStorage()` isi slot kosong yang ada dahulu (`moveCount = min(required, available)`), tolak jika destinasi 0 slot; respons tambah `partial`, `remaining_count`, `remaining_free_slots`, `destinations` (storan aktif sepadan jenis/durasi/unit scope + slot kosong terkini melalui helper `buildRelocateDestinations()`); audit `STORAGE_RELOCATE` satu rekod per batch; UI `openRelocateModal()` boleh guna semula — destinasi 0 slot dipapar disabled, selepas partial berjaya popup alert baki dan buka semula modal dengan reason di-prefill + senarai destinasi segar sehingga semua selesai; Cancel → alert + reload; tiada destinasi berkapasiti → alert + reload | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `0f251ef` |
 | **RBM-166** | Relocate padanan hari container (`container_day`) + pecahan slot ikut hari — `relocateContainers` hantar `day`; `buildRelocateDestinations()` kira `free_by_day[0..6]` (Ahad–Sabtu) dan pulangkan dalam respons; `relocateStorage()` bina `freeSlotsByDay` ikut `container_day` dan agih spesimen sumber hanya ke container destinasi **hari yang sama** (mana-mana kotak aktif pada hari itu); spesimen yang tiada container/slot pada hari berkenaan dilangkau dan kekal di sumber (`remaining_count`); tolak jika tiada slot untuk hari berkenaan; UI papar `By day: Sun x · Mon x · …` pada info box dan setiap pilihan dropdown (kekal jumlah keseluruhan); teks amaran modal dikemas kini | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff56340` |
 | **RBM-167** | Pecahan spesimen layak ikut hari pada alert Relocate Samples — `index()` kira `eligibleByDay` per storan (`status=1`, `request_to_dispose_at IS NULL`, group `storage_id`, `container_day`); view embed `const eligibleByDay`; modal Relocate papar `This storage has N active specimen(s) that have not been requested for disposal.` + `By day: Sun x · Mon x · …` (konsep sama seperti destinasi); `relocateStorage()` pulangkan `source_by_day` segar selepas commit dan digunakan semula dalam modal batch seterusnya; helper generik `formatDayBreakdown` / `normalizeDayBreakdown` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e64a499` |
+| **RBM-168** | Jadual perbandingan 3 kolum dalam modal Relocate — kolum 1 `Source (Sun–Sat)` (hari + bilangan spesimen layak), kolum 2 `Destination Free Slots (Sun–Sat)` (hari + slot kosong destinasi terpilih; `—` + checkbox disabled sebelum destinasi dipilih), kolum 3 `Remaining` (checkbox per hari, disabled jika sumber 0 atau slot destinasi cukup; bila ditick papar badge `N need relocate` = `max(0, source − free)`); checkbox reset apabila destinasi ditukar (render semula); teks ringkasan sumber & destinasi + `By day` dikekalkan; tiada perubahan backend | `app/Views/tables/maintenance.php` | **SELESAI** | `ec123cb` |
 
 ---
 
@@ -1626,7 +1627,44 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | Cleanup data ujian + DB kembali baseline (`maintenance_mode=1`) | ✅ |
 
 * **Commit**: `e64a499` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-166; menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-168: Jadual Perbandingan 3 Kolum (Sumber vs Slot Kosong Destinasi) dalam Modal Relocate
+
+* **Tujuan**: Memudahkan pengguna melihat perbandingan bilangan spesimen layak sumber dengan slot kosong destinasi bagi setiap hari (Sun–Sat), dan apabila checkbox hari ditick, memaparkan bilangan sampel yang masih perlu dipindahkan selepas ditolak dengan kekosongan slot destinasi.
+
+* **Keputusan pengguna**:
+  1. Checkbox + teks baki dalam **kolum yang sama** (kekal 3 kolum).
+  2. Bila tick → papar baki **hari itu sahaja** (tiada jumlah keseluruhan).
+  3. Checkbox default **unchecked** dan di-reset apabila destinasi ditukar.
+  4. Hari dengan sumber 0 atau slot destinasi cukup → checkbox **disabled**.
+
+* **Tindakan** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php)):
+  * Tambah jadual `#relocateDayCompare` selepas info box destinasi: `Source (Sun–Sat)` | `Destination Free Slots (Sun–Sat)` | `Remaining`.
+  * Helper `renderDayCompare(dest)`:
+    * Bina 7 baris (Sun–Sabtu) daripada `sourceByDay` (sumber) dan `dest.free_by_day` (destinasi).
+    * Sebelum destinasi dipilih / tiada destinasi: kolum destinasi papar `—`, semua checkbox `disabled`.
+    * `canCheck = !!destByDay && src > 0 && remaining > 0`; checkbox `disabled` jika tidak.
+    * Bila checkbox ditick: badge `N need relocate` dengan `N = max(0, src − free)` dalam kolum yang sama; untick → kosong.
+    * `updateSlotInfo()` (dipanggil semula setiap perubahan dropdown destinasi dan selepas partial relocate) menjana semula jadual → checkbox reset.
+  * Teks sedia ada dikekalkan: `This storage has N active specimen(s) …`, `By day:` sumber, info `Remaining empty slots …` + `By day:` destinasi, dan amaran modal.
+  * Tiada perubahan backend / DB.
+
+* **Ujian localhost** (`rbm168_test.php`; 20 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | Jadual `#relocateDayCompare` + 3 header kolum tepat | ✅ |
+  | Formula `Math.max(0, src - free)` + syarat `canCheck` (disabled bila sumber 0 / cukup) | ✅ |
+  | Checkbox per hari + badge `need relocate` + reset melalui render semula | ✅ |
+  | Teks ringkasan sumber/destinasi & `By day` dikekalkan (tiada regresi RBM-166/167) | ✅ |
+  | `php -l app/Views/tables/maintenance.php` | ✅ 0 ralat sintaks |
+  | `maintenance_mode` dipulihkan ke `1` | ✅ |
+
+* **Commit**: `ec123cb` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-167; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
