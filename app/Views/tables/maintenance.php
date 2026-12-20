@@ -531,6 +531,16 @@
                         <div id="relocateSlotInfo" class="alert alert-info text-start small border border-info mb-2" style="font-size: 0.8rem;">
                             Select a destination storage to view remaining empty slots.
                         </div>
+                        <table id="relocateDayCompare" class="table table-sm table-bordered align-middle text-center mb-2" style="font-size: 0.78rem; width:100%;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Source (Sun–Sat)</th>
+                                    <th>Destination Free Slots (Sun–Sat)</th>
+                                    <th>Remaining</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
                         <div class="mb-2">
                             <label class="form-label">Reason / Remark</label>
                             <textarea id="relocateReason" class="form-control form-control-sm" rows="2" placeholder="Enter reason for relocation..."></textarea>
@@ -549,24 +559,60 @@
                 cancelButtonText: 'Cancel',
                 confirmButtonColor: '#0d6efd',
                 didOpen: () => {
-                    const $sel  = $('#relocateDestStorage');
-                    const $info = $('#relocateSlotInfo');
+                    const $sel     = $('#relocateDestStorage');
+                    const $info    = $('#relocateSlotInfo');
+                    const $compare = $('#relocateDayCompare');
                     $('#relocateReason').val(prefillReason);
+
+                    // RBM-168: 3-column day comparison table (source samples | destination free slots | remaining checkbox)
+                    const renderDayCompare = (dest) => {
+                        const destByDay = (dest && dest.free_by_day) ? dest.free_by_day : null;
+                        let rows = '';
+                        RELOCATE_DAY_LABELS.forEach((label, day) => {
+                            const src  = parseInt(sourceByDay[day] ?? 0, 10) || 0;
+                            const free = destByDay ? (parseInt(destByDay[day] ?? 0, 10) || 0) : null;
+                            const remaining = destByDay ? Math.max(0, src - free) : 0;
+                            const canCheck = !!destByDay && src > 0 && remaining > 0;
+                            rows += `<tr>
+                                <td>${label} — <b>${src}</b></td>
+                                <td>${destByDay ? `${label} — <b>${free}</b>` : `${label} — <span class="text-muted">—</span>`}</td>
+                                <td class="text-nowrap">
+                                    <input type="checkbox" class="form-check-input relocate-day-check" data-day="${day}" data-remaining="${remaining}" ${canCheck ? '' : 'disabled'}>
+                                    <span class="relocate-remain-text ms-1"></span>
+                                </td>
+                            </tr>`;
+                        });
+                        $compare.find('tbody').html(rows);
+                        $compare.find('.relocate-day-check').on('change', function() {
+                            const $chk = $(this);
+                            const $txt = $chk.siblings('.relocate-remain-text');
+                            if ($chk.is(':checked')) {
+                                const rem = parseInt($chk.data('remaining'), 10) || 0;
+                                $txt.html(`<span class="badge bg-warning text-dark">${rem} need relocate</span>`);
+                            } else {
+                                $txt.empty();
+                            }
+                        });
+                    };
 
                     const updateSlotInfo = () => {
                         const destId = $sel.val();
                         if (!destId) {
                             $info.text('Select a destination storage to view remaining empty slots.');
+                            renderDayCompare(null);
                             return;
                         }
                         const dest = destinations.find(d => parseInt(d.storage_id, 10) === parseInt(destId, 10));
                         if (!dest) {
                             $info.text('Select a destination storage to view remaining empty slots.');
+                            renderDayCompare(null);
                             return;
                         }
                         $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).<br><span class="d-block mt-1"><b>By day:</b> ${formatRelocateDayBreakdown(dest)}</span>`);
+                        renderDayCompare(dest);
                     };
 
+                    renderDayCompare(null);
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     destinations.forEach(d => {
                         const free = parseInt(d.free_slots, 10) || 0;
