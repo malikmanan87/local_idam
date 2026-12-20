@@ -565,20 +565,25 @@
                     $('#relocateReason').val(prefillReason);
 
                     // RBM-168: 3-column day comparison table (source samples | destination free slots | remaining checkbox)
+                    // RBM-169: checkboxes default ticked when destination selected; ticked rows show N need relocate (0 if sufficient)
                     const renderDayCompare = (dest) => {
                         const destByDay = (dest && dest.free_by_day) ? dest.free_by_day : null;
+                        const checked   = !!destByDay;
                         let rows = '';
                         RELOCATE_DAY_LABELS.forEach((label, day) => {
                             const src  = parseInt(sourceByDay[day] ?? 0, 10) || 0;
                             const free = destByDay ? (parseInt(destByDay[day] ?? 0, 10) || 0) : null;
                             const remaining = destByDay ? Math.max(0, src - free) : 0;
-                            const canCheck = !!destByDay && src > 0 && remaining > 0;
+                            const badgeClass = remaining > 0 ? 'bg-warning text-dark' : 'bg-success';
+                            const remainHtml = destByDay
+                                ? `<span class="badge ${badgeClass}">${remaining} need relocate</span>`
+                                : '';
                             rows += `<tr>
                                 <td>${label} — <b>${src}</b></td>
                                 <td>${destByDay ? `${label} — <b>${free}</b>` : `${label} — <span class="text-muted">—</span>`}</td>
                                 <td class="text-nowrap">
-                                    <input type="checkbox" class="form-check-input relocate-day-check" data-day="${day}" data-remaining="${remaining}" ${canCheck ? '' : 'disabled'}>
-                                    <span class="relocate-remain-text ms-1"></span>
+                                    <input type="checkbox" class="form-check-input relocate-day-check" data-day="${day}" data-remaining="${remaining}" ${checked ? 'checked' : 'disabled'}>
+                                    <span class="relocate-remain-text ms-1">${remainHtml}</span>
                                 </td>
                             </tr>`;
                         });
@@ -588,7 +593,8 @@
                             const $txt = $chk.siblings('.relocate-remain-text');
                             if ($chk.is(':checked')) {
                                 const rem = parseInt($chk.data('remaining'), 10) || 0;
-                                $txt.html(`<span class="badge bg-warning text-dark">${rem} need relocate</span>`);
+                                const badgeClass = rem > 0 ? 'bg-warning text-dark' : 'bg-success';
+                                $txt.html(`<span class="badge ${badgeClass}">${rem} need relocate</span>`);
                             } else {
                                 $txt.empty();
                             }
