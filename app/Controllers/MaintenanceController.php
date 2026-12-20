@@ -622,20 +622,58 @@ class MaintenanceController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Reason is required.']);
         }
 
+        // RBM-172: Optional selected_days (comma-separated or array). Omitted = all days (backward compatible).
+        $rawSelectedDays = $this->request->getPost('selected_days');
+        $selectedDays = [0, 1, 2, 3, 4, 5, 6];
+        if ($rawSelectedDays !== null) {
+            if (!is_array($rawSelectedDays) && trim((string)$rawSelectedDays) === '') {
+                return $this->response->setJSON(['success' => false, 'message' => 'Please select at least one day to relocate.']);
+            }
+            $tokens = is_array($rawSelectedDays) ? $rawSelectedDays : explode(',', (string)$rawSelectedDays);
+            $parsedDays = [];
+            foreach ($tokens as $token) {
+                $token = trim((string)$token);
+                if ($token === '' || !ctype_digit($token) || (int)$token < 0 || (int)$token > 6) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Invalid day selection.']);
+                }
+                $parsedDays[(int)$token] = (int)$token;
+            }
+            if (empty($parsedDays)) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Please select at least one day to relocate.']);
+            }
+            ksort($parsedDays);
+            $selectedDays = array_values($parsedDays);
+        }
+
         $db = \Config\Database::connect();
         $db->transBegin();
 
         try {
-            // Validate source storage exists (RBM-162: Builder has no first(); use getRowArray())
-            $sourceStorage = $db->table('storages')->where('storage_id', $sourceStorageId)->get()->getRowArray();
+            // RBM-172: Lock source & destination storage rows in ascending ID order so metadata/status
+            // cannot change mid-relocation and lock acquisition order stays deterministic.
+            $lockStorageIds = [$sourceStorageId, $destStorageId];
+            sort($lockStorageIds, SORT_NUMERIC);
+            $storageRows = [];
+            foreach ($lockStorageIds as $lockStorageId) {
+                $lockedStorage = $db->query(
+                    'SELECT * FROM storages WHERE storage_id = ? FOR UPDATE',
+                    [(int)$lockStorageId]
+                )->getRowArray();
+                if ($lockedStorage) {
+                    $storageRows[(int)$lockStorageId] = $lockedStorage;
+                }
+            }
+
+            // Validate source storage exists
+            $sourceStorage = $storageRows[$sourceStorageId] ?? null;
             if (!$sourceStorage) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'Source storage not found.']);
             }
 
             // Validate destination storage exists and is active
-            $destStorage = $db->table('storages')->where('storage_id', $destStorageId)->where('status', 1)->get()->getRowArray();
-            if (!$destStorage) {
+            $destStorage = $storageRows[$destStorageId] ?? null;
+            if (!$destStorage || (int)$destStorage['status'] !== 1) {
                 $db->transRollback();
                 return $this->response->setJSON(['success' => false, 'message' => 'Destination storage not found or not active.']);
             }
@@ -699,23 +737,30 @@ class MaintenanceController extends BaseController
                 }
             }
 
-            // Lock source containers and matching active destination containers in a consistent order
-            // (prevents concurrent relocations from colliding and avoids deadlocks).
-            $containerRows = $db->query(
-                'SELECT container_id, storage_id, duration_id, container_day, container_label, container_number, status
-                 FROM containers
-                 WHERE storage_id = ?
-                    OR (storage_id = ? AND status = 1 AND duration_id = ?)
-                 ORDER BY container_id ASC
-                 FOR UPDATE',
-                [$sourceStorageId, $destStorageId, $sourceDuration]
+            // RBM-172: Lock containers one by one in ascending container_id order for deterministic lock ordering.
+            $containerIdRows = $db->query(
+                'SELECT container_id FROM containers
+                 WHERE storage_id = ? OR storage_id = ?
+                 ORDER BY container_id ASC',
+                [$sourceStorageId, $destStorageId]
             )->getResultArray();
 
             $sourceContainerIds = [];
             $destContainers     = [];
-            foreach ($containerRows as $c) {
+            foreach ($containerIdRows as $containerIdRow) {
+                $cid = (int)$containerIdRow['container_id'];
+                $c = $db->query(
+                    'SELECT container_id, storage_id, duration_id, container_day, container_label, container_number, status
+                     FROM containers
+                     WHERE container_id = ?
+                     FOR UPDATE',
+                    [$cid]
+                )->getRowArray();
+                if (!$c) {
+                    continue;
+                }
                 if ((int)$c['storage_id'] === $sourceStorageId) {
-                    $sourceContainerIds[] = (int)$c['container_id'];
+                    $sourceContainerIds[] = $cid;
                 } elseif ((int)$c['storage_id'] === $destStorageId
                     && (int)$c['status'] === 1
                     && (int)$c['duration_id'] === $sourceDuration) {
@@ -735,8 +780,8 @@ class MaintenanceController extends BaseController
 
             // Lock eligible source specimens (oldest first / FIFO) together with source container day
             $sourcePlaceholders = implode(',', array_fill(0, count($sourceContainerIds), '?'));
-            $specimens = $db->query(
-                "SELECT s.specimens_id, s.container_id, s.slot_no, c.container_day
+            $allSourceSpecimens = $db->query(
+                "SELECT s.specimens_id, s.container_id, s.slot_no, s.remark, c.container_day
                  FROM specimens s
                  JOIN containers c ON s.container_id = c.container_id
                  WHERE s.container_id IN ({$sourcePlaceholders})
@@ -747,9 +792,17 @@ class MaintenanceController extends BaseController
                 $sourceContainerIds
             )->getResultArray();
 
+            // RBM-172: Relocate only specimens whose day category is ticked/selected.
+            $specimens = [];
+            foreach ($allSourceSpecimens as $specimenRow) {
+                if (in_array((int)$specimenRow['container_day'], $selectedDays, true)) {
+                    $specimens[] = $specimenRow;
+                }
+            }
+
             if (empty($specimens)) {
                 $db->transRollback();
-                return $this->response->setJSON(['success' => false, 'message' => 'No active, unrequested specimens to relocate.']);
+                return $this->response->setJSON(['success' => false, 'message' => 'No active, unrequested specimens to relocate for the selected day(s).']);
             }
 
             // Lock destination specimens and compute occupied slots (active status=1 only)
@@ -814,9 +867,10 @@ class MaintenanceController extends BaseController
                 $target = $freeSlotsByDay[$day][$idx];
                 $dayCursor[$day] = $idx + 1;
                 $assignments[] = [
-                    'specimens_id' => $spec['specimens_id'],
-                    'container_id' => $target['container_id'],
-                    'slot_no'      => $target['slot_no'],
+                    'specimens_id'    => $spec['specimens_id'],
+                    'container_id'    => $target['container_id'],
+                    'slot_no'         => $target['slot_no'],
+                    'previous_remark' => $spec['remark'] ?? '',
                 ];
             }
 
@@ -835,12 +889,17 @@ class MaintenanceController extends BaseController
             $currentUserId   = session()->get('user_email') ?? session()->get('email') ?? 'system';
 
             foreach ($assignments as $assignment) {
+                // RBM-172: Append relocation note instead of overwriting prior history.
+                $relocationNote = 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason));
+                $previousRemark = trim((string)($assignment['previous_remark'] ?? ''));
+                $newRemark = $previousRemark !== '' ? ($previousRemark . ' | ' . $relocationNote) : $relocationNote;
+
                 $db->table('specimens')
                     ->where('specimens_id', $assignment['specimens_id'])
                     ->update([
                         'container_id' => $assignment['container_id'],
                         'slot_no'      => $assignment['slot_no'],
-                        'remark'       => 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason)),
+                        'remark'       => $newRemark,
                     ]);
             }
 
@@ -850,39 +909,68 @@ class MaintenanceController extends BaseController
             }
 
             $db->transCommit();
-
-            AuditTrailService::log(
-                'MAINTENANCE',
-                'STORAGE_RELOCATE',
-                "Relocated {$relocatedCount} specimen(s) from storage {$sourceStorage['storage_name']} (#{$sourceStorageId}) to storage {$destStorage['storage_name']} (#{$destStorageId})"
-                    . ($remainingCount > 0 ? " - {$remainingCount} specimen(s) remaining in source" : ''),
-                "storage:{$sourceStorageId}:{$destStorageId}"
-            );
-
-            $destinations = $this->buildRelocateDestinations($db, $sourceStorage, $sourceStorageId, $role, $sessionUnitIds);
-
-            $message = $remainingCount > 0
-                ? "Relocated {$relocatedCount} of {$requiredSlots} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}. {$remainingCount} specimen(s) still remaining."
-                : "Successfully relocated {$relocatedCount} specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.";
-
-            return $this->response->setJSON([
-                'success'              => true,
-                'message'              => $message,
-                'partial'              => $remainingCount > 0,
-                'relocated_count'      => $relocatedCount,
-                'remaining_count'      => $remainingCount,
-                'remaining_free_slots' => $availableSlots - $relocatedCount,
-                'destinations'         => $destinations,
-                'source_by_day'        => $this->buildSourceRemainingByDay($db, $sourceStorageId),
-            ]);
         } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', '[relocateStorage] ' . $e->getMessage());
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'Server error: ' . $e->getMessage(),
+                'message' => 'Server error. Please try again.',
             ]);
         }
+
+        // RBM-172: Post-commit work is isolated so logging/response query failure never reports
+        // a committed relocation as failed.
+        try {
+            AuditTrailService::log(
+                'MAINTENANCE',
+                'STORAGE_RELOCATE',
+                "Relocated {$relocatedCount} specimen(s) from storage {$sourceStorage['storage_name']} (#{$sourceStorageId}) to storage {$destStorage['storage_name']} (#{$destStorageId})"
+                    . ($remainingCount > 0 ? " - {$remainingCount} specimen(s) remaining in source" : '')
+                    . ($reason !== '' ? " - Reason: {$reason}" : ''),
+                "storage:{$sourceStorageId}:{$destStorageId}"
+            );
+        } catch (\Throwable $e) {
+            log_message('error', '[relocateStorage][audit] ' . $e->getMessage());
+        }
+
+        $destinations = [];
+        try {
+            $destinations = $this->buildRelocateDestinations($db, $sourceStorage, $sourceStorageId, $role, $sessionUnitIds);
+        } catch (\Throwable $e) {
+            log_message('error', '[relocateStorage][destinations] ' . $e->getMessage());
+        }
+
+        $sourceByDay = array_fill(0, 7, 0);
+        try {
+            $sourceByDay = $this->buildSourceRemainingByDay($db, $sourceStorageId);
+        } catch (\Throwable $e) {
+            log_message('error', '[relocateStorage][source_by_day] ' . $e->getMessage());
+        }
+
+        // Selected-day breakdown keeps partial-relocation preview consistent with remaining_count.
+        $selectedByDay = $sourceByDay;
+        foreach ([0, 1, 2, 3, 4, 5, 6] as $dayIdx) {
+            if (!in_array($dayIdx, $selectedDays, true)) {
+                $selectedByDay[$dayIdx] = 0;
+            }
+        }
+
+        $message = $remainingCount > 0
+            ? "Relocated {$relocatedCount} of {$requiredSlots} selected specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}. {$remainingCount} selected specimen(s) still remaining."
+            : "Successfully relocated {$relocatedCount} selected specimen(s) from {$sourceStorage['storage_name']} to {$destStorage['storage_name']}.";
+
+        return $this->response->setJSON([
+            'success'              => true,
+            'message'              => $message,
+            'partial'              => $remainingCount > 0,
+            'relocated_count'      => $relocatedCount,
+            'remaining_count'      => $remainingCount,
+            'remaining_free_slots' => $availableSlots - $relocatedCount,
+            'destinations'         => $destinations,
+            'source_by_day'        => $sourceByDay,
+            'selected_by_day'      => $selectedByDay,
+            'selected_days'        => $selectedDays,
+        ]);
     }
 
     /* ===================== UPDATE CONTAINER ===================== */
@@ -908,7 +996,7 @@ class MaintenanceController extends BaseController
         if (empty($label)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Container label is required.']);
         }
-        if (!in_array($durationId, [1, 2, 3, 4])) {
+        if (!in_array($durationId, [1, 2, 3, 4, 5], true)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid duration.']);
         }
         if (!in_array($status, [1, 2, 3])) {
@@ -916,6 +1004,24 @@ class MaintenanceController extends BaseController
         }
         if (!in_array($day, [0, 1, 2, 3, 4, 5, 6])) {
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid day selection.']);
+        }
+
+        // RBM-172: Container duration must match parent storage; day cannot change while active specimens exist.
+        $storage = $this->storagesModel->find((int)$container['storage_id']);
+        if (!$storage) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Parent storage not found.']);
+        }
+        if ((int)$storage['duration_id'] !== $durationId) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Container duration must match parent storage retention duration.']);
+        }
+        if ($day !== (int)$container['container_day']) {
+            $activeCount = \Config\Database::connect()->table('specimens')
+                ->where('container_id', $id)
+                ->where('status', 1)
+                ->countAllResults();
+            if ($activeCount > 0) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Cannot change day schedule while container has active specimens.']);
+            }
         }
 
         // Semak pendua (container_number + container_day + storage_id) kecuali rekod semasa
@@ -961,8 +1067,8 @@ class MaintenanceController extends BaseController
             ]);
         }
 
-        $storage_id       = $this->request->getPost('storage_id');
-        $duration_id      = $this->request->getPost('duration_id');
+        $storage_id       = (int)$this->request->getPost('storage_id');
+        $duration_id      = (int)$this->request->getPost('duration_id');
         $container_number = (int)$this->request->getPost('container_number');
         $status           = (int)$this->request->getPost('status');
         $remark           = $this->request->getPost('remark');
@@ -973,6 +1079,25 @@ class MaintenanceController extends BaseController
         if (!$container_number) return $this->response->setJSON(['success' => false, 'message' => 'Container number tracker missing']);
         if (empty($days) || !is_array($days)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Select at least one workspace active schedule day']);
+        }
+
+        // RBM-172: Container duration must match parent storage retention duration.
+        $storage = $this->storagesModel->find($storage_id);
+        if (!$storage) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Storage not found']);
+        }
+        if (!in_array($duration_id, [1, 2, 3, 4, 5], true)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Invalid duration']);
+        }
+        if ((int)$storage['duration_id'] !== $duration_id) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Container duration must match parent storage retention duration.']);
+        }
+
+        $days = array_values(array_unique(array_map('intval', $days)));
+        foreach ($days as $dayInt) {
+            if ($dayInt < 0 || $dayInt > 6) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Invalid day selection']);
+            }
         }
 
         $dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

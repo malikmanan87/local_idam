@@ -196,6 +196,8 @@
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
+                                                        <?php $canRelocateStorage = ((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true); ?>
+                                                        <?php if ($canRelocateStorage): ?>
                                                         <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage"
                                                             data-id="<?= $s['storage_id'] ?>"
                                                             data-name="<?= esc($s['storage_name'], 'attr') ?>"
@@ -203,6 +205,7 @@
                                                             title="Relocate active specimens to another storage">
                                                             <i class="fa-solid fa-arrow-right me-1"></i> Relocate
                                                         </button>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </div>
                                             </td>
@@ -461,6 +464,16 @@
         const RELOCATE_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const normalizeDayBreakdown = (byDay) => RELOCATE_DAY_LABELS
             .map((_, day) => parseInt((byDay && byDay[day]) ?? 0, 10) || 0);
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+        const dayMatchCapacity = (dest, sourceByDay) => {
+            if (!dest || !dest.free_by_day) return 0;
+            return normalizeDayBreakdown(sourceByDay).reduce((total, src, day) => {
+                const free = parseInt((dest.free_by_day && dest.free_by_day[day]) ?? 0, 10) || 0;
+                return total + Math.min(src, free);
+            }, 0);
+        };
 
         const buildRelocateTargets = (sourceId) => {
             const sourceStorage = allStorages.find(s => parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) || null;
@@ -512,7 +525,7 @@
             const sourceByDay    = normalizeDayBreakdown(initialSourceByDay);
 
             Swal.fire({
-                title: 'Relocate Samples from ' + sourceName + '?',
+                title: 'Relocate Samples from ' + escapeHtml(sourceName) + '?',
                 html: `
                     <div class="text-start small">
                         <p class="text-secondary mb-2">
@@ -541,6 +554,7 @@
                         <div class="alert alert-warning text-start small border border-warning mb-0" style="font-size: 0.8rem;">
                             <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
                             Only specimens <b>not yet requested for disposal</b> will be relocated.
+                            <b>Only ticked day rows will be relocated</b> — untick a day to leave its specimens in source.
                             Specimens are placed into destination containers with the <b>same day category (Sun-Sat)</b>.
                             If the selected destination has fewer free slots for a day, available slots will be filled first and you will be prompted to select the next destination; specimens without a matching day container remain in source.
                         </div>
@@ -607,7 +621,7 @@
                             renderDayCompare(null);
                             return;
                         }
-                        $info.html(`Remaining empty slots on <b>${dest.storage_name}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).`);
+                        $info.html(`Remaining empty slots on <b>${escapeHtml(dest.storage_name)}</b>: <b>${dest.free_slots}</b> (${dest.active_containers} active container(s), max 100 slots each).`);
                         renderDayCompare(dest);
                     };
 
@@ -615,14 +629,16 @@
                     $sel.empty().append('<option value="">-- Select destination storage --</option>');
                     destinations.forEach(d => {
                         const free = parseInt(d.free_slots, 10) || 0;
-                        $sel.append(`<option value="${d.storage_id}" ${free === 0 ? 'disabled' : ''}>${d.storage_name} (${d.units_code}) — ${free} slots free</option>`);
+                        const match = dayMatchCapacity(d, sourceByDay);
+                        const disabled = (free === 0 || match === 0) ? 'disabled' : '';
+                        $sel.append(`<option value="${parseInt(d.storage_id, 10)}" ${disabled}>${escapeHtml(d.storage_name)} (${escapeHtml(d.units_code)}) — ${free} slots free</option>`);
                     });
 
                     $sel.on('change', updateSlotInfo);
 
                     if (!$sel.find('option:not([disabled])').length) {
                         $sel.prop('disabled', true);
-                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type, retention duration, and free slots.');
+                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type, retention duration, and free slots for the selected source day(s).');
                     } else {
                         updateSlotInfo();
                     }
@@ -630,22 +646,29 @@
                 preConfirm: () => {
                     const destId = $('#relocateDestStorage').val();
                     const reason = $('#relocateReason').val().trim();
+                    const selectedDays = $('.relocate-day-check:checked').map(function() {
+                        return parseInt(this.value, 10);
+                    }).get();
                     if (!destId) {
                         Swal.showValidationMessage('Please select a destination storage with free slots.');
+                        return false;
+                    }
+                    if (selectedDays.length === 0) {
+                        Swal.showValidationMessage('Please tick at least one day to relocate.');
                         return false;
                     }
                     if (!reason) {
                         Swal.showValidationMessage('Reason is required.');
                         return false;
                     }
-                    return { dest_id: destId, reason: reason };
+                    return { dest_id: destId, reason: reason, selected_days: selectedDays };
                 }
             }).then(result => {
                 if (!result.isConfirmed) {
                     if ((opts.totalRelocated || 0) > 0) {
                         Swal.fire(
                             'Relocation Paused',
-                            `${opts.totalRelocated} specimen(s) relocated. ${remainingCount} specimen(s) still remain in ${sourceName}.`,
+                            `${opts.totalRelocated} specimen(s) relocated. ${remainingCount} specimen(s) still remain in ${escapeHtml(sourceName)}.`,
                             'info'
                         ).then(() => location.reload());
                     }
@@ -655,7 +678,8 @@
                 const dataPayload = {
                     source_storage_id: sourceId,
                     dest_storage_id:   result.value.dest_id,
-                    reason:            result.value.reason
+                    reason:            result.value.reason,
+                    selected_days:     result.value.selected_days.join(',')
                 };
                 dataPayload['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
 
@@ -669,6 +693,11 @@
                 $.post('<?= base_url("maintenance/relocateStorage") ?>', dataPayload, function(res) {
                     Swal.close();
                     if (!res.success) {
+                        if ((opts.totalRelocated || 0) > 0) {
+                            Swal.fire('Failed', `${escapeHtml(res.message)}<br><br>${opts.totalRelocated} specimen(s) were already relocated earlier. The page will reload to refresh current data.`, 'error')
+                                .then(() => location.reload());
+                            return;
+                        }
                         Swal.fire('Failed', res.message, 'error');
                         return;
                     }
@@ -678,13 +707,14 @@
 
                     if (remaining > 0) {
                         const nextDestinations = res.destinations || [];
-                        const hasCapacity = nextDestinations.some(d => parseInt(d.free_slots, 10) > 0);
+                        const nextSourceByDay = normalizeDayBreakdown(res.selected_by_day || res.source_by_day || []);
+                        const hasCapacity = nextDestinations.some(d => dayMatchCapacity(d, nextSourceByDay) > 0);
 
                         Swal.fire({
                             title: 'Partially Relocated',
                             html: `<div class="text-start small">
                                 <p class="mb-2"><b>${res.relocated_count}</b> specimen(s) relocated to the selected destination.</p>
-                                <p class="mb-0"><b>${remaining}</b> specimen(s) still remaining in <b>${sourceName}</b>.</p>
+                                <p class="mb-0"><b>${remaining}</b> specimen(s) still remaining in <b>${escapeHtml(sourceName)}</b>.</p>
                             </div>`,
                             icon: 'info',
                             confirmButtonText: hasCapacity ? 'Select Next Destination' : 'OK'
@@ -692,7 +722,7 @@
                             if (!hasCapacity) {
                                 Swal.fire(
                                     'Incomplete Relocation',
-                                    `${remaining} specimen(s) still remain, but no compatible destination storage has free slots. Total relocated: ${totalRelocated}.`,
+                                    `${remaining} specimen(s) still remain, but no compatible destination storage has free slots for the remaining source day(s). Total relocated: ${totalRelocated}.`,
                                     'warning'
                                 ).then(() => location.reload());
                                 return;
@@ -703,19 +733,24 @@
                                 remainingCount: remaining,
                                 reason: result.value.reason,
                                 destinations: nextDestinations,
-                                sourceByDay: res.source_by_day,
+                                sourceByDay: res.selected_by_day || res.source_by_day,
                                 totalRelocated: totalRelocated
                             });
                         });
                     } else {
                         Swal.fire(
                             'Success',
-                            `Total ${totalRelocated} specimen(s) relocated from ${sourceName}. ${res.message}`,
+                            `Total ${totalRelocated} specimen(s) relocated from ${escapeHtml(sourceName)}. ${escapeHtml(res.message)}`,
                             'success'
                         ).then(() => location.reload());
                     }
                 }).fail(function() {
                     Swal.close();
+                    if ((opts.totalRelocated || 0) > 0) {
+                        Swal.fire('Network Fault', `${opts.totalRelocated} specimen(s) were already relocated earlier. The page will reload to refresh current data.`, 'error')
+                            .then(() => location.reload());
+                        return;
+                    }
                     Swal.fire('Network Fault', 'Server did not respond.', 'error');
                 });
             });
@@ -795,6 +830,9 @@
                 { val: 3, label: 'Freezer (21 days)' },
                 { val: 5, label: 'Custom Days' }
             ];
+            const storageId = parseInt(btn.data('storage'), 10);
+            const storageRecord = allStorages.find(s => parseInt(s.storage_id, 10) === storageId) || null;
+            const effectiveDuration = storageRecord ? parseInt(storageRecord.duration_id, 10) : duration;
 
             Swal.fire({
                 title: 'Edit Container',
@@ -811,8 +849,8 @@
                             ${daysArrEdit.map((d, i) => `<option value="${i}" ${i === day ? 'selected' : ''}>${d}</option>`).join('')}
                         </select>
                         <label class="form-label small fw-bold">Duration</label>
-                        <select id="ec_duration" class="form-select mb-2">
-                            ${durationOptions.map(d => `<option value="${d.val}" ${d.val === duration ? 'selected' : ''}>${d.label}</option>`).join('')}
+                        <select id="ec_duration" class="form-select mb-2" disabled>
+                            ${durationOptions.map(d => `<option value="${d.val}" ${d.val === effectiveDuration ? 'selected' : ''}>${d.label}</option>`).join('')}
                         </select>
                         <label class="form-label small fw-bold">Status</label>
                         <select id="ec_status" class="form-select mb-2">
