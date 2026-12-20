@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
+use App\Libraries\SystemSettingsService;
 use App\Models\StoragesModel;
 use App\Models\ContainersModel;
 use App\Models\UnitsModel;
@@ -70,6 +71,10 @@ class MaintenanceController extends BaseController
         }
 
         $data['allowedUnitCodes'] = $allowedUnitCodes;
+
+        // RBM-173: Relocate button lock controlled by Admin-only setting (default locked when absent).
+        $allSettings = SystemSettingsService::getAllSettings($db);
+        $data['relocateEnabled'] = (($allSettings['relocate_enabled'] ?? '0') === '1');
 
         // Containers with storage info
         $builder = $this->containersModel
@@ -604,6 +609,15 @@ class MaintenanceController extends BaseController
         $role = (int)(session()->get('role') ?? 0);
         if (!in_array($role, [2, 3], true)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Unauthorized access.']);
+        }
+
+        // RBM-173: Server-side gate for Admin-only relocate switch (default locked when absent).
+        $allSettings = SystemSettingsService::getAllSettings(\Config\Database::connect());
+        if (($allSettings['relocate_enabled'] ?? '0') !== '1') {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Storage relocation is currently locked. Please contact an Administrator to enable it in Settings.',
+            ]);
         }
 
         $sourceStorageId = (int)($this->request->getPost('source_storage_id') ?? 0);

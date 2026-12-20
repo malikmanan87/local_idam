@@ -108,6 +108,7 @@ $routes->post('reports/exportAuditAjax', 'ReportController::exportAuditAjax', ['
 $routes->get('admin/settings', 'AdminController::settings', ['filter' => 'role:3']);
 // Laluan untuk memproses borang simpanan (POST)
 $routes->post('admin/saveSettings', 'AdminController::saveSettings', ['filter' => 'role:3']);
+$routes->post('admin/saveRelocateSwitch', 'AdminController::saveRelocateSwitch', ['filter' => 'role:3']);
 $routes->post('admin/saveAnnouncement', 'AdminController::saveAnnouncement', ['filter' => 'role:3']);
 $routes->post('admin/backupDatabase', 'AdminController::backupDatabase', ['filter' => 'role:3']);
 $routes->get('admin/downloadBackup/(:segment)', 'AdminController::downloadBackup/$1', ['filter' => 'role:3']);

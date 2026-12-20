@@ -120,6 +120,28 @@
 
                             <div class="row g-4">
                                 <div class="col-lg-7 col-xl-7">
+                                    <!-- RBM-173: Admin-only master switch for Maintenance > Relocate button -->
+                                    <form action="<?= base_url('admin/saveRelocateSwitch') ?>" method="POST" id="relocateSwitchForm"
+                                        class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-start justify-content-between gap-3 shadow-xs">
+                                        <?= csrf_field() ?>
+                                        <div style="max-width: 80%;">
+                                            <label class="form-check-label fw-bold text-dark d-block mb-1" for="relocateEnabledSwitch" style="cursor: pointer;">
+                                                <i class="fa-solid fa-right-left text-info me-1"></i>Enable Storage Relocation
+                                            </label>
+                                            <div class="form-text text-muted small" style="line-height: 1.4;">
+                                                Master switch for the <strong>Relocate</strong> button in Maintenance. When OFF (default), the button shows a lock icon and is disabled, and relocation requests are rejected. Only Administrators (Role 3) can change this switch.
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="form-check form-switch pt-1">
+                                                <input class="form-check-input" type="checkbox" name="relocate_enabled" id="relocateEnabledSwitch" value="1"
+                                                    style="width: 2.8em; height: 1.5em; cursor: pointer;"
+                                                    <?= !empty($relocate_enabled) ? 'checked' : '' ?>>
+                                            </div>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">Save</button>
+                                        </div>
+                                    </form>
+
                                     <form action="<?= base_url('admin/saveSettings') ?>" method="POST" id="maintenanceForm">
                                         <?= csrf_field() ?>
 

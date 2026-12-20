@@ -198,12 +198,18 @@
                                                         <?php endforeach; ?>
                                                         <?php $canRelocateStorage = ((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true); ?>
                                                         <?php if ($canRelocateStorage): ?>
-                                                        <button type="button" class="btn btn-sm btn-outline-info btnRelocateStorage"
+                                                        <?php $relocateEnabled = !empty($relocateEnabled ?? false); ?>
+                                                        <button type="button" class="btn btn-sm <?= $relocateEnabled ? 'btn-outline-info' : 'btn-outline-secondary' ?> btnRelocateStorage"
                                                             data-id="<?= $s['storage_id'] ?>"
                                                             data-name="<?= esc($s['storage_name'], 'attr') ?>"
                                                             data-active-count="<?= $eligibleByStorage[(int)$s['storage_id']] ?? 0 ?>"
-                                                            title="Relocate active specimens to another storage">
-                                                            <i class="fa-solid fa-arrow-right me-1"></i> Relocate
+                                                            title="<?= $relocateEnabled ? 'Relocate active specimens to another storage' : 'Storage relocation is locked. Enable it in Settings (Admin only).' ?>"
+                                                            <?= $relocateEnabled ? '' : 'disabled aria-disabled="true"' ?>>
+                                                            <?php if ($relocateEnabled): ?>
+                                                                <i class="fa-solid fa-arrow-right me-1"></i> Relocate
+                                                            <?php else: ?>
+                                                                <i class="fa-solid fa-lock me-1"></i> Relocate
+                                                            <?php endif; ?>
                                                         </button>
                                                         <?php endif; ?>
                                                     </div>
@@ -758,6 +764,9 @@
 
         $(document).on('click', '.btnRelocateStorage', function() {
             const btn        = $(this);
+            if (btn.is(':disabled')) {
+                return;
+            }
             const sourceId   = btn.data('id');
             const sourceName = btn.data('name');
             const activeCnt  = parseInt(btn.data('active-count') || 0, 10);

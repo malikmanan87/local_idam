@@ -44,6 +44,7 @@ class AdminController extends BaseController
             'system_health'        => SystemSettingsService::getSystemHealth($db),
             'reset_state'          => SystemSettingsService::getDataResetState($db),
             'impersonation_enabled' => ($allSettings['impersonation_enabled'] ?? '0') === '1',
+            'relocate_enabled'     => ($allSettings['relocate_enabled'] ?? '0') === '1',
         ];
 
         return view('admin/settings', $data);
@@ -100,6 +101,33 @@ class AdminController extends BaseController
         AuditTrailService::log('SYSTEM', $actionLabel, implode(' | ', $detailParts), 'maintenance_mode');
 
         return redirect()->back()->with('success', 'Maintenance Mode configuration synchronized successfully.');
+    }
+
+    /**
+     * RBM-173: Suis utama Relocate (Admin Role 3 sahaja).
+     * Bila OFF (atau tiada rekod), butang Relocate dikunci dan endpoint relocateStorage ditolak.
+     */
+    public function saveRelocateSwitch()
+    {
+        if ((int)session()->get('role') !== 3) {
+            return redirect()->to(base_url('/'))->with('error', 'Unauthorized operation attempted.');
+        }
+
+        $db      = \Config\Database::connect();
+        $enabled = $this->request->getPost('relocate_enabled') ? '1' : '0';
+
+        SystemSettingsService::upsertSetting($db, 'relocate_enabled', $enabled);
+
+        $actor  = session()->get('username') ?: (session()->get('email') ?: 'Admin');
+        $userId = session()->get('user_id') ? (int)session()->get('user_id') : null;
+        $label  = $enabled === '1' ? 'RELOCATE_ENABLED' : 'RELOCATE_DISABLED';
+        $stateText = $enabled === '1' ? 'ENABLED' : 'DISABLED';
+
+        SystemSettingsService::logAudit($db, $label, 'Storage relocation master switch set to ' . $stateText, $actor, $userId);
+        AuditTrailService::log('MAINTENANCE', $label, 'Storage relocation master switch set to ' . $stateText, 'relocate_switch');
+
+        return redirect()->to(base_url('admin/settings#tab-maintenance'))
+            ->with('success', 'Storage relocation is now ' . ($enabled === '1' ? 'ENABLED' : 'LOCKED') . '.');
     }
 
     /**
