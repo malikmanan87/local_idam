@@ -273,6 +273,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-166** | Relocate padanan hari container (`container_day`) + pecahan slot ikut hari — `relocateContainers` hantar `day`; `buildRelocateDestinations()` kira `free_by_day[0..6]` (Ahad–Sabtu) dan pulangkan dalam respons; `relocateStorage()` bina `freeSlotsByDay` ikut `container_day` dan agih spesimen sumber hanya ke container destinasi **hari yang sama** (mana-mana kotak aktif pada hari itu); spesimen yang tiada container/slot pada hari berkenaan dilangkau dan kekal di sumber (`remaining_count`); tolak jika tiada slot untuk hari berkenaan; UI papar `By day: Sun x · Mon x · …` pada info box dan setiap pilihan dropdown (kekal jumlah keseluruhan); teks amaran modal dikemas kini | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `ff56340` |
 | **RBM-167** | Pecahan spesimen layak ikut hari pada alert Relocate Samples — `index()` kira `eligibleByDay` per storan (`status=1`, `request_to_dispose_at IS NULL`, group `storage_id`, `container_day`); view embed `const eligibleByDay`; modal Relocate papar `This storage has N active specimen(s) that have not been requested for disposal.` + `By day: Sun x · Mon x · …` (konsep sama seperti destinasi); `relocateStorage()` pulangkan `source_by_day` segar selepas commit dan digunakan semula dalam modal batch seterusnya; helper generik `formatDayBreakdown` / `normalizeDayBreakdown` | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `e64a499` |
 | **RBM-168** | Jadual perbandingan 3 kolum dalam modal Relocate — kolum 1 `Source (Sun–Sat)` (hari + bilangan spesimen layak), kolum 2 `Destination Free Slots (Sun–Sat)` (hari + slot kosong destinasi terpilih; `—` + checkbox disabled sebelum destinasi dipilih), kolum 3 `Remaining` (checkbox per hari, disabled jika sumber 0 atau slot destinasi cukup; bila ditick papar badge `N need relocate` = `max(0, source − free)`); checkbox reset apabila destinasi ditukar (render semula); teks ringkasan sumber & destinasi + `By day` dikekalkan; tiada perubahan backend | `app/Views/tables/maintenance.php` | **SELESAI** | `ec123cb` |
+| **RBM-169** | Ubah checkbox jadual Relocate — apabila destinasi dipilih, semua checkbox **default ticked** dan papar badge `X need relocate` terus (badge hijau `0 need relocate` jika slot mencukupi / sumber 0); checkbox `disabled` hanya sebelum destinasi dipilih; untick → teks dikosongkan; destinasi ditukar → render semula kekal default ticked | `app/Views/tables/maintenance.php` | **SELESAI** | `fbc3f65` |
 
 ---
 
@@ -1664,7 +1665,39 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   | `maintenance_mode` dipulihkan ke `1` | ✅ |
 
 * **Commit**: `ec123cb` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-167; menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
+
+---
+
+### RBM-169: Checkbox Jadual Relocate Default Ticked + Paparan `0 need relocate`
+
+* **Tujuan**: Mempercepatkan aliran Relocate dengan menetapkan semua checkbox hari dalam jadual perbandingan **default ticked** sebaik sahaja destinasi dipilih, dan terus memaparkan `X need relocate` (termasuk `0 need relocate` jika slot destinasi mencukupi).
+
+* **Perubahan** ([app/Views/tables/maintenance.php](file:///c:/xampp/htdocs/idam/app/Views/tables/maintenance.php)):
+  * `renderDayCompare(dest)`:
+    * Apabila `dest` dipilih (`checked = !!destByDay`), semua checkbox hari `checked` (bukan `disabled`).
+    * Sebelum destinasi dipilih / tiada destinasi: checkbox `disabled` dan tiada teks baki.
+    * Setiap baris ticked terus memaparkan badge `${remaining} need relocate` (`remaining = max(0, src − free)`).
+    * Badge `bg-warning text-dark` jika `remaining > 0`; badge `bg-success` jika `remaining = 0` (slot cukup / sumber 0).
+    * Untick → teks dikosongkan; tick semula → badge dipaparkan semula.
+    * Destinasi ditukar → jadual dijana semula, semua checkbox kembali default ticked dengan angka terkini.
+  * Logik `canCheck` (disable bila sumber 0 / cukup) dibuang.
+  * Tiada perubahan backend / DB; teks ringkasan sumber & destinasi kekal.
+
+* **Ujian localhost** (`rbm169_test.php`; 18 PASS, 0 FAIL):
+
+  | Ujian | Keputusan |
+  |-------|-----------|
+  | `checked = !!destByDay` + checkbox `checked` apabila destinasi dipilih, `disabled` sebelum | ✅ |
+  | Badge `N need relocate` dipaparkan terus pada baris ticked; warna warning (>0) / success (0) | ✅ |
+  | `canCheck` lama dibuang; formula `max(0, src − free)` kekal | ✅ |
+  | Render semula pada perubahan destinasi + partial loop `source_by_day` | ✅ |
+  | Teks ringkasan sumber/destinasi & `By day` dikekalkan | ✅ |
+  | `php -l app/Views/tables/maintenance.php` | ✅ 0 ralat sintaks |
+  | `maintenance_mode` dipulihkan ke `1` | ✅ |
+
+* **Commit**: `fbc3f65` (kod)
+* **Status live**: Belum deploy (live kini pada RBM-168; menunggu kebenaran **YA** untuk rclone).
 
 ---
 
