@@ -1940,6 +1940,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Tindakan tambahan** (kod PHP):
   * `SpecimenController::save()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → redirect dengan mesej mesra: 'Slot already occupied by an active specimen. Please choose another slot or container.'
   * `SpecimenController::saveBulk()` — catch block ditambah semak yang sama → redirect dengan input dan mesej mesra: 'Slot already occupied by an active specimen. Batch registration aborted.'
+  * `app/Views/forms/bulk_registration.php` — tambah bahagian "Slot Guard (Unique Active per Slot)" dalam Operations Guide modal (menu New Entry / Bulk Entry +) bagi menjelaskan konsep guard kepada pengguna.
   * PHP 8.2.34 — `str_contains` tersedia.
 
 * **Ujian localhost**:
@@ -1961,8 +1962,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * rclone copy untuk `SpecimenController.php` dan `idamlogs.md`.
   * Recovery tag mesti wujud di GitHub sebelum deploy.
 
-* **Commit**: `14bc53a` (kod PHP), `0e2fc5f` (log)
-* **Status live**: Kod PHP (`SpecimenController.php`) + dokumentasi telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences). **`ALTER TABLE` pada live DB belum dijalankan** — perlu eksekusi SQL berikut pada live DB secara manual:
+* **Commit**: `14bc53a` (kod PHP SpecimenController), `f62bf02` (kod PHP bulk_registration guide), `0e2fc5f` (log awal)
+* **Status live**: Kod PHP (`SpecimenController.php`, `bulk_registration.php`) + dokumentasi telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences). **`ALTER TABLE` pada live DB belum dijalankan** — perlu eksekusi SQL berikut pada live DB secara manual:
   ```sql
   ALTER TABLE specimens DROP INDEX uk_container_slot;
   ALTER TABLE specimens ADD COLUMN active_slot_no INT GENERATED ALWAYS AS (CASE WHEN status = 1 THEN slot_no ELSE NULL END) VIRTUAL, ADD UNIQUE KEY uk_active_container_slot (container_id, active_slot_no);
