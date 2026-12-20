@@ -196,7 +196,8 @@
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
-                                                        <?php $canRelocateStorage = ((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true); ?>
+                                                        <?php $canRelocateStorage = (((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true))
+                                                            && ((int)($eligibleByStorage[(int)$s['storage_id']] ?? 0) > 0); ?>
                                                         <?php if ($canRelocateStorage): ?>
                                                         <?php $relocateEnabled = !empty($relocateEnabled ?? false); ?>
                                                         <button type="button" class="btn btn-sm <?= $relocateEnabled ? 'btn-outline-info' : 'btn-outline-secondary' ?> btnRelocateStorage"
