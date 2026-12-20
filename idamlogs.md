@@ -280,7 +280,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-173** | Kunci butang Relocate menu Maintenance — simbol kunci pada butang; switch ON/OFF dalam menu Settings (`admin/saveRelocateSwitch`) untuk `relocate_enabled` dalam `system_settings`; default lock (tiada rekod = dikunci); hanya Admin (Role 3) boleh on/kan via Settings; butang dipaparkan disabled + ikon kunci dikunci, enabled paparkan ikon panah; klik butang dikunci diabaikan di frontend; backend `relocateStorage()` menolak permintaan jika switch OFF; log audit `RELOCATE_ENABLED`/`RELOCATE_DISABLED` dalam `system_audit_logs` dan `maintenance_audit_logs` | `app/Controllers/AdminController.php`, `app/Controllers/MaintenanceController.php`, `app/Config/Routes.php`, `app/Views/admin/settings.php`, `app/Views/tables/maintenance.php` | **SELESAI** | `bac21ec` |
 | **RBM-174** | Susun semula paparan suis Relocate — pindah butang "Enable Storage Relocation" daripada tab Maintenance Mode kepada tab baharu bernama "Storage Relocate" dalam menu Settings (`app/Views/admin/settings.php`); endpoint `admin/saveRelocateSwitch` (Role 3 sahaja) dan gate backend `relocateStorage()` tidak berubah; butang Relocate masih dipaparkan locked (ikon kunci, disabled) default dan dibuka hanya apabila Admin nyalakan suis dalam tab Storage Relocate | `app/Views/admin/settings.php` | **SELESAI** | `431c83e` |
 | **RBM-175** | Butang Relocate hanya dipaparkan untuk stor dengan spesimen aktif — syarat butang Relocate di menu Maintenance ditambah dengan `eligibleByStorage[storage_id] > 0`, supaya stor yang tidak ada sebarang spesimen aktif tidak papar butang Relocate sama sekali (tidak aktif dan tidak dikunci). Hanya stor yang mempunyai spesimen aktif layak dipindahkan akan tunjuk butang (dikunci/default atau aktif jika switch Relocate ON) | `app/Views/tables/maintenance.php` | **SELESAI** | `6d87a40` |
-| **RBM-176** | UNIQUE constraint pada slot aktif — ganti `uk_container_slot` (pada `slot_no` mentah) dengan generated column `active_slot_no` (CASE WHEN status=1 THEN slot_no ELSE NULL END) + UNIQUE `uk_active_container_slot` pada `(container_id, active_slot_no)`. Ini mencegah lebih daripada satu specimen **aktif** berkongsi sama slot dalam sebuah container, sambil membolehkan banyak specimen disposed/pending kongsi slot yang sama (NULL) | `app/Views/tables/all_list.php` (paparan sahaja, tiada ubah kod), skema DB `specimens` | **SELESAI** | `localhost-only-belum-deploy` |
+| **RBM-176** | UNIQUE constraint pada slot aktif — ganti `uk_container_slot` (pada `slot_no` mentah) dengan generated column `active_slot_no` (CASE WHEN status=1 THEN slot_no ELSE NULL END) + UNIQUE `uk_active_container_slot` pada `(container_id, active_slot_no)`. Ini mencegah lebih daripada satu specimen **aktif** berkongsi sama slot dalam sebuah container, sambil membolehkan banyak specimen disposed/pending kongsi slot yang sama (NULL). Kod PHP `SpecimenController::save()` dan `saveBulk()` ditambah penanganan ERROR 1062 dengan mesej mesra pengguna: 'Slot already occupied by an active specimen.' | `app/Controllers/SpecimenController.php`, skema DB `specimens` | **SELESAI** | `14bc53a` |
 
 ---
 
@@ -1930,14 +1930,21 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Tujuan**: Mencegah lebih daripada satu specimen **aktif** (status=1) berkongsi sama `container_id` + `slot_no` dalam sebuah container. Specimen disposed (status=2) dan pending (status=0) dibenarkan kongsi slot yang sama (nilai `active_slot_no = NULL`, banyak NULL dibenarkan dalam UNIQUE index).
 
-* **Skop**: Perubahan skema DB (`ALTER TABLE` pada `specimens`). Tiada ubah kod PHP — paparan `all_list.php` terus bekerja seperti biasa.
+* **Skop**: Perubahan skema DB (`ALTER TABLE` pada `specimens`) + kod PHP (`SpecimenController::save()` dan `saveBulk()`) untuk paparan mesej error mesra.
 
 * **Tindakan** (skema DB):
   * Drop index lama `uk_container_slot` (pada `slot_no` mentah — gagal pada data live kerana specimen disposed kongsi slot).
   * Add generated column `active_slot_no INT GENERATED ALWAYS AS (CASE WHEN status = 1 THEN slot_no ELSE NULL END) VIRTUAL`.
   * Add `UNIQUE KEY uk_active_container_slot (container_id, active_slot_no)`.
 
+* **Tindakan tambahan** (kod PHP):
+  * `SpecimenController::save()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → redirect dengan mesej mesra: 'Slot already occupied by an active specimen. Please choose another slot or container.'
+  * `SpecimenController::saveBulk()` — catch block ditambah semak yang sama → redirect dengan input dan mesej mesra: 'Slot already occupied by an active specimen. Batch registration aborted.'
+  * PHP 8.2.34 — `str_contains` tersedia.
+
 * **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * PHP 8.2.34 — `str_contains` tersedia.
   * `ALTER TABLE` berjaya pada localhost kosong (baseline specimens=0).
   * Ujian transaksi: insert aktif slot yang sama → **ERROR 1062 Duplicate entry** (disebabkan, betul); insert disposed slot yang sama ×2 → **berjaya** (NULL dibenarkan).
   * Rollback transaksi → baseline dipulihkan (specimens=0, tiada data ujian tertinggal).
@@ -1951,10 +1958,10 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
     ALTER TABLE specimens DROP INDEX uk_container_slot;
     ALTER TABLE specimens ADD COLUMN active_slot_no INT GENERATED ALWAYS AS (CASE WHEN status = 1 THEN slot_no ELSE NULL END) VIRTUAL, ADD UNIQUE KEY uk_active_container_slot (container_id, active_slot_no);
     ```
-  * Tiada fail PHP untuk rclone copy. Perintah rclone hanya untuk idamlogs.md dokumentasi.
+  * rclone copy untuk `SpecimenController.php` dan `idamlogs.md`.
   * Recovery tag mesti wujud di GitHub sebelum deploy.
 
-* **Commit**: belum (menunggu)
+* **Commit**: `14bc53a` (kod PHP), `a9683c8` (log awal)
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk menjalankan ALTER TABLE pada live).
 
 ---
