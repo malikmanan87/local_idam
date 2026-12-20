@@ -1890,8 +1890,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Regresi `rbm172_test.php` — **59 PASS, 0 FAIL**; `rbm171_test.php` — **31 PASS, 0 FAIL**.
   * Baseline DB dipulihkan (`specimens=0`, `containers=70`, `storages=5`, `users=5`, `settings=6`, `maintenance_mode=1`).
 
-* **Commit**: `431c83e` (kod)
-* **Status live**: Belum deploy (live kini pada RBM-173; menunggu kebenaran **YA** untuk rclone).
+* **Commit**: `431c83e` (kod), `17ede7b` (log)
+* **Status live**: Telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences).
 
 ---
 
