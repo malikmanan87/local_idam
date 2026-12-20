@@ -1962,7 +1962,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * rclone copy untuk `SpecimenController.php` dan `idamlogs.md`.
   * Recovery tag mesti wujud di GitHub sebelum deploy.
 
-* **Commit**: `14bc53a` (kod PHP SpecimenController), `f62bf02` (kod PHP bulk_registration guide), `0e2fc5f` (log awal)
+* **Commit**: `14bc53a` (kod PHP SpecimenController), `f62bf02` (kod PHP bulk_registration guide), `ae9a158` (log)
 * **Status live**: Kod PHP (`SpecimenController.php`, `bulk_registration.php`) + dokumentasi telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences). **`ALTER TABLE` pada live DB belum dijalankan** — perlu eksekusi SQL berikut pada live DB secara manual:
   ```sql
   ALTER TABLE specimens DROP INDEX uk_container_slot;
