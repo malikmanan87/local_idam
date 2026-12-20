@@ -1961,8 +1961,13 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * rclone copy untuk `SpecimenController.php` dan `idamlogs.md`.
   * Recovery tag mesti wujud di GitHub sebelum deploy.
 
-* **Commit**: `14bc53a` (kod PHP), `a9683c8` (log awal)
-* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk menjalankan ALTER TABLE pada live).
+* **Commit**: `14bc53a` (kod PHP), `0e2fc5f` (log)
+* **Status live**: Kod PHP (`SpecimenController.php`) + dokumentasi telah deploy ke live pada 20 Disember 2026 (159 fail sepadan, 0 differences). **`ALTER TABLE` pada live DB belum dijalankan** — perlu eksekusi SQL berikut pada live DB secara manual:
+  ```sql
+  ALTER TABLE specimens DROP INDEX uk_container_slot;
+  ALTER TABLE specimens ADD COLUMN active_slot_no INT GENERATED ALWAYS AS (CASE WHEN status = 1 THEN slot_no ELSE NULL END) VIRTUAL, ADD UNIQUE KEY uk_active_container_slot (container_id, active_slot_no);
+  ```
+  Sebelum jalankan `ALTER TABLE`, pastikan tiada duplicate `(container_id, slot_no)` di kalangan specimen aktif (status=1) pada live.
 
 ---
 
