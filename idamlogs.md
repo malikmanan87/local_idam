@@ -1,6 +1,54 @@
-# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
+﻿# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
 **Tarikh Dikemaskini:** 20 Disember 2026  
+
+---
+
+## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule — IRON RULE)
+
+**Ini adalah atasan tetap (iron rule) yang tidak boleh dilanggar.** Setiap perubahan kod atau dokumentasi antara persekitaran tempatan (Localhost) dan pelayan langsung (Live Server) wajib mematuhi aliran kerja berikut secara berurutan, tanpa lompat langkah:
+
+### Langkah 1: Lakukan Request/Perubahan pada Localhost IDAM dan Semak Error-Free
+Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terlebih dahulu:
+* Lakukan semua perubahan kod pada `c:\xampp\htdocs\idam` (localhost).
+* Uji sepenuhnya di localhost untuk memastikan tiada error (contoh: `php -l` untuk sintaks, ujian fungsional melalui browser atau CLI).
+* Pastikan tidak ada sebarang error sebelum melanjutkan ke langkah berikutnya.
+
+### Langkah 2: Push kepada Git dan Pastikan Boleh Revert jika Error Berlaku
+* Lakukan komit dan push semua perubahan kod dan dokumentasi ke GitHub:
+  ```powershell
+  git add <fail-terlibat>
+  git commit -m "<mesej komit berstruktur>"
+  git push origin main
+  ```
+* Pastikan tag pemulihan (recovery tag) dicipta di GitHub sebelum sebarang deploy, untuk memungkinkan revert dengan cepat jika berlaku error pada live.
+
+### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail idamlogs.md
+* Rakamkan setiap perubahan/permintaan ke dalam fail idamlogs.md mengikut format asal **RBM-XXX**.
+* Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
+* Lakukan komit dan push fail dokumentasi ke GitHub.
+
+### Langkah 4: Dapatkan Kebenaran untuk rclone pada Live Server (PENTING)
+**SEBELUM** menjalankan command rclone manapun pada live server, anda **WAJIB** mendapatkan kebenaran bertulis (YA / TIDAK) daripada saya (pengguna) terlebih dahulu.
+* Saya akan paparkan kod perintah resmi `rclone copy`.
+* Anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan sebarang command.
+* Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
+
+**Penegasan (RBM-136) — tidak boleh ditafsir secara longgar:**
+* Kebenaran **YA** hanya sah untuk **satu** deploy tertentu. Ia **tidak** boleh digunakan semula untuk deploy berikutnya.
+* **Dilarang menggabungkan Langkah 4 dan Langkah 5** dalam respons yang sama. Langkah 4 mesti berhenti dan menunggu jawapan pengguna.
+* Peraturan ini terpakai kepada **SEMUA** perubahan tanpa pengecualian — termasuk pembetulan satu baris, pembetulan typo, pembetulan bug JavaScript, hotfix kepada deploy yang baru dijalankan, atau perubahan dokumentasi sahaja.
+* Persetujuan terdahulu (contoh: "ya" untuk deploy sebelum ini) **bukan** kebenaran untuk deploy seterusnya.
+* Jika teragak-agak sama ada perlu kebenaran — **tanya**. Jangan andaikan.
+
+### Langkah 5: Deploy ke Live Hanya Selepas Kebenaran Diberikan
+Hanya jika jawapan adalah **YA**, kod perintah resmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
+
+```powershell
+C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
+```
+
+**Tiada lompat langkah. Tiada deploy tanpa kebenaran. Tiada perubahan tanpa dokumentasi terlebih dahulu.**
 
 ---
 
@@ -403,7 +451,28 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Semak rujukan fail `specimen_registration.php` — 0 dapatan (tiada fail merujuk kepadanya).
 
 * **Commit**: `1a98fb5` (kod)
-* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 21 Disember 2026 (158 fail sepadan, 0 differences).
+
+---
+
+### RBM-182: Buang Fungsi `save()` dan Route `POST /specimen/save`
+
+* **Tujuan**: Buang fungsi `save()` (pendaftaran tunggal) dan route `POST /specimen/save` kerana tidak digunakan lagi. Sistem sekarang hanya menggunakan `saveBulk()` untuk semua pendaftaran specimen melalui menu Maintenance > List & Container.
+
+* **Skop**: Kod PHP (`app/Controllers/SpecimenController.php`) + Route (`app/Config/Routes.php`). Tiada perubahan skema DB.
+
+* **Tindakan**:
+  * Padam fungsi `save()` daripada `SpecimenController.php`.
+  * Padang route `POST /specimen/save` daripada `app/Config/Routes.php`.
+  * Sistem sekarang hanya menggunakan `saveBulk()` untuk semua pendaftaran specimen.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Config/Routes.php` — ✅ 0 ralat sintaks.
+  * Semak rujukan route `specimen/save` — 0 dapatan (tiada route yang merujuk kepadanya).
+
+* **Commit**: `ccfbbcb` (kod)
+* **Status live**: Telah deploy ke live pada 21 Disember 2026 (158 fail sepadan, 0 differences).
 
 ---
 
@@ -2093,48 +2162,3 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 ---
 
-## 2.3 Peraturan Tetap Operasi Pentadbir (Standing Deployment Rule — IRON RULE)
-
-**Ini adalah atasan tetap (iron rule) yang tidak boleh dilanggar.** Setiap perubahan kod atau dokumentasi antara persekitaran tempatan (Localhost) dan pelayan langsung (Live Server) wajib mematuhi aliran kerja berikut secara berurutan, tanpa lompat langkah:
-
-### Langkah 1: Lakukan Request/Perubahan pada Localhost IDAM dan Semak Error-Free
-Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terlebih dahulu:
-* Lakukan semua perubahan kod pada `c:\xampp\htdocs\idam` (localhost).
-* Uji sepenuhnya di localhost untuk memastikan tiada error (contoh: `php -l` untuk sintaks, ujian fungsional melalui browser atau CLI).
-* Pastikan tidak ada sebarang error sebelum melanjutkan ke langkah berikutnya.
-
-### Langkah 2: Push kepada Git dan Pastikan Boleh Revert jika Error Berlaku
-* Lakukan komit dan push semua perubahan kod dan dokumentasi ke GitHub:
-  ```powershell
-  git add <fail-terlibat>
-  git commit -m "<mesej komit berstruktur>"
-  git push origin main
-  ```
-* Pastikan tag pemulihan (recovery tag) dicipta di GitHub sebelum sebarang deploy, untuk memungkinkan revert dengan cepat jika berlaku error pada live.
-
-### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail idamlogs.md
-* Rakamkan setiap perubahan/permintaan ke dalam fail idamlogs.md mengikut format asal **RBM-XXX**.
-* Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
-* Lakukan komit dan push fail dokumentasi ke GitHub.
-
-### Langkah 4: Dapatkan Kebenaran untuk rclone pada Live Server (PENTING)
-**SEBELUM** menjalankan command rclone manapun pada live server, anda **WAJIB** mendapatkan kebenaran bertulis (YA / TIDAK) daripada saya (pengguna) terlebih dahulu.
-* Saya akan paparkan kod perintah resmi `rclone copy`.
-* Anda mesti menjawab **YA** atau **TIDAK** sebelum saya jalankan sebarang command.
-* Sekiranya jawapan adalah **TIDAK**, command rclone **TIDAK** akan dijalankan dan kod akan tinggal di GitHub sahaja.
-
-**Penegasan (RBM-136) — tidak boleh ditafsir secara longgar:**
-* Kebenaran **YA** hanya sah untuk **satu** deploy tertentu. Ia **tidak** boleh digunakan semula untuk deploy berikutnya.
-* **Dilarang menggabungkan Langkah 4 dan Langkah 5** dalam respons yang sama. Langkah 4 mesti berhenti dan menunggu jawapan pengguna.
-* Peraturan ini terpakai kepada **SEMUA** perubahan tanpa pengecualian — termasuk pembetulan satu baris, pembetulan typo, pembetulan bug JavaScript, hotfix kepada deploy yang baru dijalankan, atau perubahan dokumentasi sahaja.
-* Persetujuan terdahulu (contoh: "ya" untuk deploy sebelum ini) **bukan** kebenaran untuk deploy seterusnya.
-* Jika teragak-agak sama ada perlu kebenaran — **tanya**. Jangan andaikan.
-
-### Langkah 5: Deploy ke Live Hanya Selepas Kebenaran Diberikan
-Hanya jika jawapan adalah **YA**, kod perintah resmi `rclone copy` akan dipaparkan dan dijalankan ke Live Server:
-
-```powershell
-C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
-```
-
-**Tiada lompat langkah. Tiada deploy tanpa kebenaran. Tiada perubahan tanpa dokumentasi terlebih dahulu.**
