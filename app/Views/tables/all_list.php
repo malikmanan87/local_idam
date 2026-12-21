@@ -236,7 +236,8 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
                                                 : '';
                                         ?>
                                             <div class="text-center mb-4 <?= $boxBorderClass ?>">
-                                                <h6 class="fw-bold text-dark small mb-1" style="letter-spacing: 0.3px; font-size: 0.85rem; max-width: 250px; line-height: 1.4; word-wrap: break-word;"><?= esc($fullCombinedTitle) ?></h6>
+                                                <?php $durLabel = (function($d){ return [1=>'7-days',4=>'14-days',2=>'14-days',3=>'21-days',5=>'Custom'][$d] ?? '7-days'; })((int)($c['duration_id'] ?? 1)); ?>
+                                                <h6 class="fw-bold text-dark small mb-1" style="letter-spacing: 0.3px; font-size: 0.85rem; max-width: 250px; line-height: 1.4; word-wrap: break-word;"><?= esc($fullCombinedTitle) ?> - [Storage: <?= esc($durLabel) ?>]</h6>
                                                 <?php if ($isNonActive): ?>
                                                     <div class="mb-1">
                                                         <?php if ($isMaintenance): ?>
