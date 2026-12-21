@@ -285,6 +285,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-178** | English Alerts untuk Registration (Waiting + Success + Error) — `SpecimenController::save()` dan `saveBulk()` ditambah AJAX JSON response support (isAJAX() check, balik JSON alih-alih redirect untuk AJAX request). Frontend `bulk_registration.php` dan `specimen_registration.php` ditukar daripada traditional form submit kepada AJAX dengan SweetAlert: waiting alert ('Processing...'), success alert ('Registration Successful'), error alert ('Registration Failed' / 'Server Error'). ERROR 1062 duplicate slot ditangkap dengan mesej mesra. CSRF token dikemaskini dari respons backend. | `app/Controllers/SpecimenController.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `8bdae44` |
 | **RBM-179** | Disable butang hantar apabila duplikata dalam textarea — `app/Views/forms/bulk_registration.php` `processBulkAutoPopulationMapping()` ditambah logik disable butang `#submitBtn` apabila kod duplikata didapati dalam textarea, dan enable kembali apabila tiada duplikata. Butang juga disabled apabila tiada kod specimen atau tiada slot kosong. | `app/Views/forms/bulk_registration.php` | **SELESAI** | `74bbd4a` |
 | **RBM-180** | Paparkan Retention Lifespan pada tajuk container menu Maintenance > List & Container — `app/Views\tables\all_list.php` butang tajuk container ditambah paparan ` - [Storage: X-days]` berdasarkan `duration_id` storan (1=7-days, 2/4=14-days, 3=21-days, 5=Custom) bagi memudahkan pengenalan tempoh simpanan setiap container. | `app/Views/tables/all_list.php` | **SELESAI** | `c571f39` |
+| **RBM-181** | Buang fail orphan `app/Views/forms/specimen_registration.php` — fail ini tidak dirujuk oleh mana-mana route atau controller dalam sistem semasa (menu Maintenance > List & Container menggunakan `bulk_registration.php` melalui `SpecimenController::index()`). Pindahan fail ini mengurangkan risiko kod mati (dead code) dan memastikan fail view yang aktif adalah `bulk_registration.php` sahaja. | `app/Views/forms/specimen_registration.php` | **SELESAI** | `1a98fb5` |
 
 ---
 
@@ -379,6 +380,28 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * `php -l app/Views/tables/all_list.php` — ✅ 0 ralat sintaks.
 
 * **Commit**: `c571f39` (kod)
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
+
+### RBM-181: Buang Fail Orphan `specimen_registration.php`
+
+* **Tujuan**: Buang fail view `specimen_registration.php` yang tidak dirujuk oleh mana-mana route atau controller dalam sistem semasa (fail orphan / dead code).
+
+* **Skop**: Fail view sahaja (`app/Views/forms/specimen_registration.php`). Tiada perubahan skema DB, tiada perubahan kod controller atau route.
+
+* **Tindakan**:
+  * Padam fail `app/Views/forms/specimen_registration.php`.
+  * Menu Maintenance > List & Container menggunakan `bulk_registration.php` melalui `SpecimenController::index()` (route `GET /specimen`), tidak bergantung kepada `specimen_registration.php`.
+  * Tiada sebarang fail lain dalam `app/` merujuk kepada fail ini (disemak melalui ripgrep).
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/forms/bulk_registration.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Config/Routes.php` — ✅ 0 ralat sintaks.
+  * Semak rujukan fail `specimen_registration.php` — 0 dapatan (tiada fail merujuk kepadanya).
+
+* **Commit**: `1a98fb5` (kod)
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
