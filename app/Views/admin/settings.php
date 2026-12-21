@@ -31,6 +31,19 @@
                 </div>
             <?php endif; ?>
 
+            <?php if (!empty($backup_today) === false): ?>
+                <div class="alert alert-warning border-0 shadow-sm mb-3">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    <strong>Peringatan: Backup harian belum dibuat!</strong>
+                    <div class="mt-2 small">
+                        Sejumlah hari ini belum ada backup pangkalan data. Sila klik butang <strong>Generate Backup</strong> di bawah untuk memastikan data selamat.
+                    </div>
+                    <a href="<?= base_url('admin/downloadBackup/' . rawurlencode($rs['backup_file'] ?? '')) ?>" class="btn btn-sm btn-outline-primary mt-2" onclick="return confirm('Generate full database backup now?')">
+                        <i class="fa-solid fa-database me-1"></i> Generate Backup Sekarang
+                    </a>
+                </div>
+            <?php endif; ?>
+
             <style>
                 .card-header-tabs .nav-link {
                     color: #495057;

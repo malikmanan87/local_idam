@@ -27,6 +27,18 @@ class AdminController extends BaseController
             ->get()
             ->getResultArray();
 
+        // Auto-backup daily check: tampilkan banner jika tiada backup untuk hari ini
+        $today       = date('Y-m-d');
+        $lastBackup  = trim($allSettings['last_full_backup_at'] ?? '');
+        $backupToday = false;
+
+        if (!empty($lastBackup)) {
+            $backupDate = date('Y-m-d', strtotime($lastBackup));
+            if ($backupDate === $today) {
+                $backupToday = true;
+            }
+        }
+
         $data = [
             'maintenance_active'   => $state['manual_active'] ? 1 : 0,
             'is_effective_active'  => $state['is_active'],
@@ -45,6 +57,7 @@ class AdminController extends BaseController
             'reset_state'          => SystemSettingsService::getDataResetState($db),
             'impersonation_enabled' => ($allSettings['impersonation_enabled'] ?? '0') === '1',
             'relocate_enabled'     => ($allSettings['relocate_enabled'] ?? '0') === '1',
+            'backup_today'         => $backupToday,
         ];
 
         return view('admin/settings', $data);
