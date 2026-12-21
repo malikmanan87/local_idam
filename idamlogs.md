@@ -284,6 +284,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-177** | Tangani ERROR 1062 Duplicate entry dari DB dalam `relocateStorage()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → balik JSON mesej mesra pengguna: 'Slot already occupied by an active specimen. Relocation aborted.' | `app/Controllers/MaintenanceController.php` | **SELESAI** | `80b165f` |
 | **RBM-178** | English Alerts untuk Registration (Waiting + Success + Error) — `SpecimenController::save()` dan `saveBulk()` ditambah AJAX JSON response support (isAJAX() check, balik JSON alih-alih redirect untuk AJAX request). Frontend `bulk_registration.php` dan `specimen_registration.php` ditukar daripada traditional form submit kepada AJAX dengan SweetAlert: waiting alert ('Processing...'), success alert ('Registration Successful'), error alert ('Registration Failed' / 'Server Error'). ERROR 1062 duplicate slot ditangkap dengan mesej mesra. CSRF token dikemaskini dari respons backend. | `app/Controllers/SpecimenController.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `8bdae44` |
 | **RBM-179** | Disable butang hantar apabila duplikata dalam textarea — `app/Views/forms/bulk_registration.php` `processBulkAutoPopulationMapping()` ditambah logik disable butang `#submitBtn` apabila kod duplikata didapati dalam textarea, dan enable kembali apabila tiada duplikata. Butang juga disabled apabila tiada kod specimen atau tiada slot kosong. | `app/Views/forms/bulk_registration.php` | **SELESAI** | `74bbd4a` |
+| **RBM-180** | Paparkan Retention Lifespan pada tajuk container menu Maintenance > List & Container — `app/Views\tables\all_list.php` butang tajuk container ditambah paparan ` - [Storage: X-days]` berdasarkan `duration_id` storan (1=7-days, 2/4=14-days, 3=21-days, 5=Custom) bagi memudahkan pengenalan tempoh simpanan setiap container. | `app/Views/tables/all_list.php` | **SELESAI** | `c571f39` |
 
 ---
 
@@ -359,6 +360,25 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Ujian manual: Masukkan kod duplikata dalam textarea → butang hantar menjadi disabled; buang kod duplikata → butang hantar menjadi enabled.
 
 * **Commit**: `74bbd4a` (kod)
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
+
+### RBM-180: Paparkan Retention Lifespan pada Tajuk Container
+
+* **Tujuan**: Paparkan tempoh simpanan (Retention Lifespan) pada tajuk container di menu Maintenance > List & Container bagi memudahkan pengenalan tempoh simpanan setiap container pada first glance.
+
+* **Skop**: Kod PHP view (`app/Views/tables/all_list.php`). Tiada perubahan skema DB.
+
+* **Tindakan**:
+  * Tajuk container ditambah paparan ` - [Storage: X-days]` berdasarkan `duration_id` storan.
+  * Pemetaan duration_id: 1=7-days, 2/4=14-days, 3=21-days, 5=Custom.
+  * Contoh paparan: `Chiller B IMMUNO (Week 2) - No. 1 - Monday - [Storage: 14-days]`.
+
+* **Ujian localhost**:
+  * `php -l app/Views/tables/all_list.php` — ✅ 0 ralat sintaks.
+
+* **Commit**: `c571f39` (kod)
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
