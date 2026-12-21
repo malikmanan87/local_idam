@@ -192,6 +192,7 @@ class SpecimenController extends BaseController
     {
         $model = new SpecimensModel();
         $data  = $this->request->getPost();
+        $isAjax = $this->request->isAJAX();
 
         // Validation
         $rules = [
@@ -202,6 +203,9 @@ class SpecimenController extends BaseController
         ];
 
         if (! $this->validate($rules)) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => implode(', ', $this->validator->getErrors())]);
+            }
             return redirect()->back()->with('error', implode(', ', $this->validator->getErrors()));
         }
 
@@ -217,17 +221,26 @@ class SpecimenController extends BaseController
 
             if (! $container) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Invalid container selected.']);
+                }
                 return redirect()->back()->with('error', 'Invalid container selected.');
             }
 
             if ((int)$container['status'] !== 1) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Selected container is not active.']);
+                }
                 return redirect()->back()->with('error', 'Selected container is not active.');
             }
 
             $today = (int) date('w');
             if ((int)$container['container_day'] !== $today) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Selected container is not valid for today.']);
+                }
                 return redirect()->back()->with('error', 'Selected container is not valid for today.');
             }
 
@@ -238,6 +251,9 @@ class SpecimenController extends BaseController
             )->getRowArray();
             if ($activeSpecimen) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Specimen code already exists and is active.']);
+                }
                 return redirect()->back()->with('error', 'Specimen code already exists and is active.');
             }
 
@@ -248,6 +264,9 @@ class SpecimenController extends BaseController
             )->getRowArray();
             if ($slotOccupied) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Slot already occupied by an active specimen. Please choose another slot or container.']);
+                }
                 return redirect()->back()->with('error', 'Slot already occupied.');
             }
 
@@ -263,6 +282,9 @@ class SpecimenController extends BaseController
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Database layer lock error encountered.']);
+                }
                 return redirect()->back()->with('error', 'Database layer lock error encountered.');
             }
 
@@ -272,9 +294,15 @@ class SpecimenController extends BaseController
             $errorMessage = $e->getMessage();
             // RBM-176: Paparkan mesej mesra pengguna untuk Duplicate entry slot aktif (ERROR 1062).
             if (str_contains($errorMessage, '1062') || str_contains($errorMessage, 'Duplicate entry')) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Slot already occupied by an active specimen. Please choose another slot or container.']);
+                }
                 return redirect()->back()->with('error', 'Slot already occupied by an active specimen. Please choose another slot or container.');
             }
             log_message('error', '[save] ' . $errorMessage);
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'A critical system error occurred during registration.']);
+            }
             return redirect()->back()->with('error', 'A critical system error occurred during registration.');
         }
 
@@ -285,6 +313,9 @@ class SpecimenController extends BaseController
             $data['specimens_code']
         );
 
+        if ($isAjax) {
+            return $this->response->setJSON(['success' => true, 'message' => 'Specimen registered successfully.', 'csrf_token' => csrf_token(), 'csrf_hash' => csrf_hash()]);
+        }
         return redirect()->back()->with('success', 'Specimen registered successfully.');
     }
 
@@ -294,6 +325,8 @@ class SpecimenController extends BaseController
     public function saveBulk()
     {
         $model = new SpecimensModel();
+
+        $isAjax = $this->request->isAJAX();
 
         $unitId = $this->request->getPost('unit_id');
         $containerId = $this->request->getPost('container_id');
@@ -307,9 +340,15 @@ class SpecimenController extends BaseController
 
         if (!empty($storageDate) && strtotime($storageDate)) {
             if ($storageDate > $todayDateStr) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Registration Blocked: Storage date cannot be in the future.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Registration Blocked: Storage date cannot be in the future.');
             }
             if ($storageDate < $minDateStr) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Registration Blocked: Backdated storage date cannot exceed 7 days in the past.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Registration Blocked: Backdated storage date cannot exceed 7 days in the past.');
             }
             if ($storageDate !== $todayDateStr) {
@@ -322,6 +361,9 @@ class SpecimenController extends BaseController
         }
 
         if (!$unitId || !$containerId || empty(trim($rawCodesText))) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Required bulk parameters or code inputs are missing.']);
+            }
             return redirect()->back()->with('error', 'Required bulk parameters or code inputs are missing.');
         }
 
@@ -329,17 +371,26 @@ class SpecimenController extends BaseController
         $codes = array_values(array_unique(array_filter(array_map('trim', explode("\n", $rawCodesText)), 'strlen')));
 
         if (empty($codes)) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'No valid specimen strings found.']);
+            }
             return redirect()->back()->with('error', 'No valid specimen strings found.');
         }
 
         $container = (new ContainersModel())->find($containerId);
         if (!$container) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Target container box identifier does not exist.']);
+            }
             return redirect()->back()->with('error', 'Target container box identifier does not exist.');
         }
 
         // Semak status container — sekat jika inactive atau under maintenance
         if ((int)$container['status'] !== 1) {
             $statusLabel = (int)$container['status'] === 2 ? 'Inactive' : 'Under Maintenance';
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => "Registration Blocked: Container box is currently [{$statusLabel}] and cannot accept new specimens."]);
+            }
             return redirect()->back()->with('error', "Registration Blocked: Container box is currently [{$statusLabel}] and cannot accept new specimens.");
         }
 
@@ -347,10 +398,16 @@ class SpecimenController extends BaseController
         $storage = (new StoragesModel())->find($container['storage_id']);
         if (!$storage || (int)$storage['status'] !== 1) {
             $storageLabel = isset($storage['status']) && (int)$storage['status'] === 3 ? 'Under Maintenance' : 'Inactive';
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => "Registration Blocked: Parent storage [{$storage['storage_name']}] is currently [{$storageLabel}] and is locked from new registrations."]);
+            }
             return redirect()->back()->with('error', "Registration Blocked: Parent storage [{$storage['storage_name']}] is currently [{$storageLabel}] and is locked from new registrations.");
         }
 
         if ((int)$container['container_day'] !== $targetDay) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Selected container box is invalid for the chosen storage date schedule.']);
+            }
             return redirect()->back()->with('error', 'Selected container box is invalid for the chosen storage date schedule.');
         }
 
@@ -359,9 +416,15 @@ class SpecimenController extends BaseController
         if ((int)($container['duration_id'] ?? 0) === 5) {
             $rawExpiryDate = trim($this->request->getPost('expiry_date') ?? '');
             if (empty($rawExpiryDate) || !strtotime($rawExpiryDate)) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Registration Blocked: Target Disposal Date is required for Custom Days containers.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Registration Blocked: Target Disposal Date is required for Custom Days containers.');
             }
             if ($rawExpiryDate < $storageDate) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Registration Blocked: Target Disposal Date cannot be earlier than the storage date.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Registration Blocked: Target Disposal Date cannot be earlier than the storage date.');
             }
             $expiryDateTime = date('Y-m-d', strtotime($rawExpiryDate)) . ' 00:00:00';
@@ -387,12 +450,18 @@ class SpecimenController extends BaseController
 
             if (!$lockedContainer) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Target container box identifier does not exist.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Target container box identifier does not exist.');
             }
 
             if ((int)$lockedContainer['status'] !== 1) {
                 $db->transRollback();
                 $statusLabel = (int)$lockedContainer['status'] === 2 ? 'Inactive' : 'Under Maintenance';
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => "Registration Blocked: Container box is currently [{$statusLabel}] and cannot accept new specimens."]);
+                }
                 return redirect()->back()->withInput()->with('error', "Registration Blocked: Container box is currently [{$statusLabel}] and cannot accept new specimens.");
             }
 
@@ -412,6 +481,9 @@ class SpecimenController extends BaseController
 
             if (count($codes) > count($availableSlots)) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Batch size (' . count($codes) . ') exceeds available container load spaces (' . count($availableSlots) . ' slots left).']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Batch size (' . count($codes) . ') exceeds available container load spaces (' . count($availableSlots) . ' slots left).');
             }
 
@@ -424,6 +496,9 @@ class SpecimenController extends BaseController
 
                 if ($isActive) {
                     $db->transRollback();
+                    if ($isAjax) {
+                        return $this->response->setJSON(['success' => false, 'message' => 'Registration Aborted: Specimen Code "' . esc($specimenCode) . '" is already active inside a laboratory system rack.']);
+                    }
                     return redirect()->back()->withInput()->with('error', 'Registration Aborted: Specimen Code "' . esc($specimenCode) . '" is already active inside a laboratory system rack.');
                 }
 
@@ -451,6 +526,9 @@ class SpecimenController extends BaseController
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Database layer lock error encountered.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Database layer lock error encountered.');
             }
 
@@ -467,15 +545,24 @@ class SpecimenController extends BaseController
                 "container:{$containerId}"
             );
 
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => true, 'message' => $successMsg, 'csrf_token' => csrf_token(), 'csrf_hash' => csrf_hash()]);
+            }
             return redirect()->to(base_url('specimen'))->with('success', $successMsg);
         } catch (\Throwable $e) {
             $db->transRollback();
             $errorMessage = $e->getMessage();
             // RBM-176: Paparkan mesej mesra pengguna untuk Duplicate entry slot aktif (ERROR 1062).
             if (str_contains($errorMessage, '1062') || str_contains($errorMessage, 'Duplicate entry')) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Slot already occupied by an active specimen. Batch registration aborted.']);
+                }
                 return redirect()->back()->withInput()->with('error', 'Slot already occupied by an active specimen. Batch registration aborted.');
             }
             log_message('error', '[saveBulk Exception Root Handler] ' . $errorMessage);
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'A critical system error occurred during batch writes.']);
+            }
             return redirect()->back()->withInput()->with('error', 'A critical system error occurred during batch writes.');
         }
     }

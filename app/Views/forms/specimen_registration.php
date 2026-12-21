@@ -444,7 +444,66 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 confirmButtonText: 'Confirm Submission',
                 cancelButtonText: 'Cancel'
             }).then(result => {
-                if (result.isConfirmed) form.submit();
+                if (result.isConfirmed) {
+                    // Show waiting alert while registration is processed
+                    const waitSwal = Swal.fire({
+                        title: 'Processing...',
+                        html: 'Registering specimen into storage coordinates.<br>Please wait, do not close this page.',
+                        icon: 'info',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        showConfirmButton: false,
+                        didOpen: () => { Swal.showLoading(); }
+                    });
+
+                    const formData = new FormData(form);
+
+                    $.ajax({
+                        url: '<?= base_url("specimen/save") ?>',
+                        method: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        dataType: 'json',
+                        success: function(res) {
+                            waitSwal.close();
+                            // Update CSRF token if returned by backend
+                            if (res.csrf_token) activeCsrfTokenName = res.csrf_token;
+                            if (res.csrf_hash) activeCsrfHashValue = res.csrf_hash;
+                            $('input[name="' + activeCsrfTokenName + '"]').val(activeCsrfHashValue);
+
+                            if (res.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Registration Successful',
+                                    text: res.message || 'Specimen registered successfully.',
+                                    timer: 2000,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Registration Failed',
+                                    text: res.message || 'An error occurred during registration.',
+                                    confirmButtonText: 'OK',
+                                    confirmButtonColor: '#dc3545'
+                                });
+                            }
+                        },
+                        error: function(xhr) {
+                            waitSwal.close();
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Server Error',
+                                text: 'Server did not respond. Please try again.',
+                                confirmButtonText: 'OK',
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    });
+                }
             });
         });
 
