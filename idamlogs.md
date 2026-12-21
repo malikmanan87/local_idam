@@ -283,6 +283,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-176** | UNIQUE constraint pada slot aktif — ganti `uk_container_slot` (pada `slot_no` mentah) dengan generated column `active_slot_no` (CASE WHEN status=1 THEN slot_no ELSE NULL END) + UNIQUE `uk_active_container_slot` pada `(container_id, active_slot_no)`. Ini mencegah lebih daripada satu specimen **aktif** berkongsi sama slot dalam sebuah container, sambil membolehkan banyak specimen disposed/pending kongsi slot yang sama (NULL). Kod PHP `SpecimenController::save()` dan `saveBulk()` ditambah penanganan ERROR 1062 dengan mesej mesra pengguna: 'Slot already occupied by an active specimen.' | `app/Controllers/SpecimenController.php`, skema DB `specimens` | **SELESAI** | `14bc53a` |
 | **RBM-177** | Tangani ERROR 1062 Duplicate entry dari DB dalam `relocateStorage()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → balik JSON mesej mesra pengguna: 'Slot already occupied by an active specimen. Relocation aborted.' | `app/Controllers/MaintenanceController.php` | **SELESAI** | `80b165f` |
 | **RBM-178** | English Alerts untuk Registration (Waiting + Success + Error) — `SpecimenController::save()` dan `saveBulk()` ditambah AJAX JSON response support (isAJAX() check, balik JSON alih-alih redirect untuk AJAX request). Frontend `bulk_registration.php` dan `specimen_registration.php` ditukar daripada traditional form submit kepada AJAX dengan SweetAlert: waiting alert ('Processing...'), success alert ('Registration Successful'), error alert ('Registration Failed' / 'Server Error'). ERROR 1062 duplicate slot ditangkap dengan mesej mesra. CSRF token dikemaskini dari respons backend. | `app/Controllers/SpecimenController.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `8bdae44` |
+| **RBM-179** | Disable butang hantar apabila duplikata dalam textarea — `app/Views/forms/bulk_registration.php` `processBulkAutoPopulationMapping()` ditambah logik disable butang `#submitBtn` apabila kod duplikata didapati dalam textarea, dan enable kembali apabila tiada duplikata. Butang juga disabled apabila tiada kod specimen atau tiada slot kosong. | `app/Views/forms/bulk_registration.php` | **SELESAI** | `74bbd4a` |
 
 ---
 
@@ -336,6 +337,28 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * AJAX JSON response support diuji pada `save()` dan `saveBulk()` — backward-compatible dengan traditional form submission (non-AJAX masih menerima redirect + flash message).
 
 * **Commit**: `8bdae44` (kod)
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
+
+### RBM-179: Disable Butang Hantar Apabila Duplikata dalam Textarea
+
+* **Tujuan**: Mencegah pengguna menghantar borang bulk registration apabila terdapat kod specimen duplikata dalam textarea, mengurangkan kemungkinan kegagalan batch di backend.
+
+* **Skop**: Frontend JS (`app/Views/forms/bulk_registration.php`). Tiada perubahan skema DB.
+
+* **Tindakan**:
+  * `processBulkAutoPopulationMapping()` ditambah logik:
+    * Jika kod duplikata didapati dalam textarea → disable butang `#submitBtn` dengan tajuk 'Remove duplicate scans before registering'.
+    * Jika tiada duplikata → enable butang `#submitBtn` dan buang tajuk.
+    * Jika tiada kod specimen atau tiada slot kosong → disable butang `#submitBtn` dengan tajuk 'Add specimen codes and select a container with free slots'.
+  * Butang submit (`#submitBtn`) hanya boleh diklik apabila tiada duplikata dalam textarea dan terdapat slot kosong yang tersedia.
+
+* **Ujian localhost**:
+  * `php -l app/Views/forms/bulk_registration.php` — ✅ 0 ralat sintaks.
+  * Ujian manual: Masukkan kod duplikata dalam textarea → butang hantar menjadi disabled; buang kod duplikata → butang hantar menjadi enabled.
+
+* **Commit**: `74bbd4a` (kod)
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
