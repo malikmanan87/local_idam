@@ -1171,8 +1171,8 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                     <div class="p-2 bg-light border border-success rounded mb-2 small text-muted">
                         <i class="fa-solid fa-shield-halved text-success me-1"></i>
                         <strong class="text-dark">Slot Guard (Unique Active per Slot):</strong>
-                        <div class="small mt-1">Hanya <b>satu specimen aktif</b> dibenarkan untuk setiap slot dalam sebuah container. Specimen disposed/pending boleh kongsi slot yang sama.</div>
-                        <div class="small mt-1">Jika cuba daftar specimen aktif ke slot yang sudah dihuni, sistem akan tolak:<br>
+                        <div class="small mt-1">Only <b>one active specimen</b> is allowed per slot in a container. Disposed/pending specimens may share the same slot.</div>
+                        <div class="small mt-1">If you try to register an active specimen to an occupied slot, the system will reject:<br>
                         <span class="badge bg-danger text-white">「Slot already occupied by an active specimen. Please choose another slot or container.」</span></div>
                     </div>
                 </div>
