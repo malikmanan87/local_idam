@@ -507,6 +507,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
         $('#specimens_codes').removeClass('is-invalid');
 
         if (codeCount === 0 || availableSlotsList.length === 0) {
+            $('#submitBtn').prop('disabled', true).attr('title', 'Add specimen codes and select a container with free slots');
             return;
         }
 
@@ -530,8 +531,11 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 <i class="fa-solid fa-triangle-exclamation"></i> Duplicate entries detected in your text area!<br>
                 Please remove the repeated scans for: <span class="badge bg-danger">${escapeHtml(duplicateList)}</span>
             `);
+            $('#submitBtn').prop('disabled', true).attr('title', 'Remove duplicate scans before registering');
             return;
         }
+
+        $('#submitBtn').prop('disabled', false).removeAttr('title');
 
         const targetCount = Math.min(codeCount, availableSlotsList.length);
         for (let i = 0; i < targetCount; i++) {
