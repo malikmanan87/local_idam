@@ -282,6 +282,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-175** | Butang Relocate hanya dipaparkan untuk stor dengan spesimen aktif — syarat butang Relocate di menu Maintenance ditambah dengan `eligibleByStorage[storage_id] > 0`, supaya stor yang tidak ada sebarang spesimen aktif tidak papar butang Relocate sama sekali (tidak aktif dan tidak dikunci). Hanya stor yang mempunyai spesimen aktif layak dipindahkan akan tunjuk butang (dikunci/default atau aktif jika switch Relocate ON) | `app/Views/tables/maintenance.php` | **SELESAI** | `6d87a40` |
 | **RBM-176** | UNIQUE constraint pada slot aktif — ganti `uk_container_slot` (pada `slot_no` mentah) dengan generated column `active_slot_no` (CASE WHEN status=1 THEN slot_no ELSE NULL END) + UNIQUE `uk_active_container_slot` pada `(container_id, active_slot_no)`. Ini mencegah lebih daripada satu specimen **aktif** berkongsi sama slot dalam sebuah container, sambil membolehkan banyak specimen disposed/pending kongsi slot yang sama (NULL). Kod PHP `SpecimenController::save()` dan `saveBulk()` ditambah penanganan ERROR 1062 dengan mesej mesra pengguna: 'Slot already occupied by an active specimen.' | `app/Controllers/SpecimenController.php`, skema DB `specimens` | **SELESAI** | `14bc53a` |
 | **RBM-177** | Tangani ERROR 1062 Duplicate entry dari DB dalam `relocateStorage()` — catch block ditambah semak `str_contains($errorMessage, '1062')` / `'Duplicate entry'` → balik JSON mesej mesra pengguna: 'Slot already occupied by an active specimen. Relocation aborted.' | `app/Controllers/MaintenanceController.php` | **SELESAI** | `80b165f` |
+| **RBM-178** | English Alerts untuk Registration (Waiting + Success + Error) — `SpecimenController::save()` dan `saveBulk()` ditambah AJAX JSON response support (isAJAX() check, balik JSON alih-alih redirect untuk AJAX request). Frontend `bulk_registration.php` dan `specimen_registration.php` ditukar daripada traditional form submit kepada AJAX dengan SweetAlert: waiting alert ('Processing...'), success alert ('Registration Successful'), error alert ('Registration Failed' / 'Server Error'). ERROR 1062 duplicate slot ditangkap dengan mesej mesra. CSRF token dikemaskini dari respons backend. | `app/Controllers/SpecimenController.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php` | **SELESAI** | `8bdae44` |
 
 ---
 
@@ -312,6 +313,32 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 ---
 
+### RBM-178: English Alerts untuk Registration (Waiting + Success + Error)
+
+* **Tujuan**: Tambah English SweetAlert (waiting, success, error) untuk pendaftaran specimen melalui `save()` dan `saveBulk()`, termasuk tangangan ERROR 1062 duplicate slot aktif dari DB.
+
+* **Skop**: Kod PHP (`app/Controllers/SpecimenController.php`) + Frontend JS (`app/Views/forms/bulk_registration.php`, `app/Views/forms/specimen_registration.php`). Tiada perubahan skema DB.
+
+* **Tindakan** (kod PHP):
+  * `SpecimenController::save()` — tambah `$isAjax = $this->request->isAJAX()`; semua `redirect()->back()->with(...)` ditambah conditional JSON response untuk AJAX request.
+  * `SpecimenController::saveBulk()` — sama seperti `save()`; semua return ditambah conditional JSON response.
+  * AJAX success response menyertakan `csrf_token` dan `csrf_hash` untuk kemaskini token di frontend.
+
+* **Tindakan** (frontend JS):
+  * `bulk_registration.php` — `triggerBulkRegistrationConfirm()` ditukar daripada `document.getElementById('specimenForm').submit()` kepada AJAX POST ke `specimen/saveBulk`; menunjukkan waiting Swal (`Processing...`), success Swal (`Registration Successful` + reload), error Swal (`Registration Failed` / `Server Error`).
+  * `specimen_registration.php` — form submit handler ditukar daripada `form.submit()` kepada AJAX POST ke `specimen/save`; menunjukkan waiting Swal, success Swal, error Swal.
+  * ERROR 1062 duplicate slot ditangkap dengan mesej mesra: `'Slot already occupied by an active specimen. Please choose another slot or container.'` (tunggal) atau `'Slot already occupied by an active specimen. Batch registration aborted.'` (bulk).
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/forms/bulk_registration.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/forms/specimen_registration.php` — ✅ 0 ralat sintaks.
+  * AJAX JSON response support diuji pada `save()` dan `saveBulk()` — backward-compatible dengan traditional form submission (non-AJAX masih menerima redirect + flash message).
+
+* **Commit**: `8bdae44` (kod)
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
 
 ### RBM-01: Auto-Redirect & Pembersihan Butang Manual Logout
 * **Tujuan**: Memastikan staf makmal yang mendaftar keluar dialihkan secara automatik kembali ke portal rasmi iStaff UniSZA tanpa memerlukan klik tambahan.
