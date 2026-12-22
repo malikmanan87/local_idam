@@ -533,19 +533,19 @@ class SpecimenController extends BaseController
         }
         $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
 
-        // 2. Query Builder ringan untuk Grid Matrix Visualizer (hanya 6 lajur diperlukan)
+        // 2. Query Builder ringan untuk Grid Matrix Visualizer (7 lajur diperlukan)
         $specimensQuery = $db->table('specimens s')
             ->select([
                 's.specimens_code AS specimenCode',
                 's.slot_no',
                 's.container_id',
+                's.status',
                 'c.container_label',
                 'st.storage_name',
                 'c.duration_id',
             ])
             ->join('containers c', 's.container_id = c.container_id', 'left')
             ->join('storages st', 'c.storage_id = st.storage_id', 'left')
-            ->where('s.status', self::STATUS_ACTIVE)
             ->where('s.container_id IS NOT NULL')
             ->where('s.slot_no IS NOT NULL')
             ->where('s.specimens_code !=', '');
@@ -559,7 +559,7 @@ class SpecimenController extends BaseController
             }
         }
 
-        $specimens = $specimensQuery->get()->getResultArray();
+        $allSpecimenRows = $specimensQuery->get()->getResultArray();
 
         // 3. Query Builder untuk Senarai Kotak Kontena (Containers Grid)
         // Kekalkan kontena AKTIF, serta kontena Inactive/Maintenance yang masih mempunyai baki spesimen aktif
@@ -584,9 +584,28 @@ class SpecimenController extends BaseController
 
         // 4. Pemetaan Kedudukan Slot Aktif & Pengumpulan Kontena Mengikut Unit
         $occupiedMap = [];
-        foreach ($specimens as $s) {
+        $activeSlotKeys = [];
+        $specimens = [];
+        foreach ($allSpecimenRows as $s) {
+            if ((int)($s['status'] ?? 0) !== self::STATUS_ACTIVE) {
+                continue;
+            }
             if (!empty($s['container_id']) && !empty($s['slot_no'])) {
                 $occupiedMap[$s['container_id']][$s['slot_no']] = $s['duration_id'];
+                $activeSlotKeys[$s['container_id'] . ':' . $s['slot_no']] = true;
+            }
+            $specimens[] = $s;
+        }
+
+        // Sertakan specimen bukan-aktif (Inactive/Disposed) yang berkongsi slot dengan
+        // specimen aktif untuk paparan status pada modal Slot Info. Grid dan kiraan
+        // penghunian kekal berasaskan specimen aktif sahaja.
+        foreach ($allSpecimenRows as $s) {
+            if ((int)($s['status'] ?? 0) === self::STATUS_ACTIVE) {
+                continue;
+            }
+            if (isset($activeSlotKeys[$s['container_id'] . ':' . $s['slot_no']])) {
+                $specimens[] = $s;
             }
         }
 

@@ -51,11 +51,18 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
         $fullCombinedTitle = $cleanTitleFunc($s['storage_name'], $s['container_label']);
         $slotNo = $s['slot_no'] ?? 0;
         $specimenCode = trim($s['specimenCode'] ?? '-');
+        $specimenStatus = (int)($s['status'] ?? 0);
+        $statusInfo = $statusMap[$specimenStatus] ?? ['label' => 'Inactive', 'class' => 'bg-danger'];
 
         if (!isset($slotSpecimens[$fullCombinedTitle][$slotNo])) {
             $slotSpecimens[$fullCombinedTitle][$slotNo] = [];
         }
-        $slotSpecimens[$fullCombinedTitle][$slotNo][] = $specimenCode;
+        $slotSpecimens[$fullCombinedTitle][$slotNo][] = [
+            'code' => $specimenCode,
+            'status' => $specimenStatus,
+            'statusLabel' => $statusInfo['label'],
+            'statusClass' => $statusInfo['class'],
+        ];
     }
 }
 ?>
@@ -288,6 +295,12 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
 <script>
     var slotSpecimens = <?= json_encode($slotSpecimens ?? []) ?>;
 
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function(ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+    }
+
     $(function() {
         let selectedDuration = 'all';
 
@@ -393,12 +406,16 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
             const container = $(this).data('container');
             const slot = $(this).data('slot');
             const specimens = (slotSpecimens[container] && slotSpecimens[container][slot]) || [];
-            const specimenText = specimens.length > 0 ? specimens.join(', ') : 'Empty';
+            const specimenHtml = specimens.length > 0
+                ? specimens.map(function(s) {
+                    return `<span class="badge ${escapeHtml(s.statusClass)} text-white small me-1 mb-1">${escapeHtml(s.code)} - ${escapeHtml(s.statusLabel)}</span>`;
+                }).join(' ')
+                : '<span class="text-muted small">Empty</span>';
 
             $('#slotInfoText').html(`
-                <strong>Storage Unit Axis:</strong> <span class="text-primary fw-medium">${container}</span><br>
-                <strong>Slot Placement Coordinate:</strong> No. ${slot}<br>
-                <strong>Specimen Identifier(s):</strong> ${specimenText}
+                <strong>Storage Unit Axis:</strong> <span class="text-primary fw-medium">${escapeHtml(container)}</span><br>
+                <strong>Slot Placement Coordinate:</strong> No. ${escapeHtml(slot)}<br>
+                <strong>Specimen Identifier(s):</strong> <span class="d-inline-block mt-1">${specimenHtml}</span>
             `);
 
             slotModal.show();
