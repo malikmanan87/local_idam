@@ -337,7 +337,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-182** | Buang fungsi `save()` dan route `POST /specimen/save` — `app/Controllers/SpecimenController.php` fungsi `save()` dipadam kerana tidak digunakan lagi (menu pendaftaran specimen menggunakan `saveBulk()` melalui `bulk_registration.php`). Route `POST /specimen/save` dipadam daripada `app/Config/Routes.php`. Sistem sekarang hanya menggunakan `saveBulk()` untuk semua pendaftaran specimen. | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `ccfbbcb` |
 | **RBM-183** | Banner peringatan backup harian untuk Admin — `AdminController::settings()` kira status backup hari ini (`backup_today`) dan `settings.php` papar banner amaran jika tiada backup penuh bagi tarikh semasa. | `app/Controllers/AdminController.php`, `app/Views/admin/settings.php` | **SELESAI** | `7036960` |
 | **RBM-184** | Paparkan status specimen pada modal Slot Info grid container — `slotSpecimens` bertukar kepada objek `{code,status,statusLabel,statusClass}` dan modal memaparkan badge status. | `app/Views/tables/all_list.php` | **REVERTED (500 Internal Server Error)** | `d7fef48`, revert `dd19140` |
-| **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI (uji lokal)** | `35d512b` |
+| **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI** | `35d512b` |
+| **RBM-186** | Hadkan paparan grid container/modal Slot Info kepada specimen **aktif sahaja** — tambah `where('s.status', STATUS_ACTIVE)` pada query `all_list()`, buang penambahan specimen bukan-aktif (Inactive/Disposed) dari `$specimens`, kekalkan badge `Active` dan `escapeHtml`. | `app/Controllers/SpecimenController.php` | **SELESAI (uji lokal)** | `103adc5` |
 
 ---
 
@@ -547,6 +548,34 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `35d512b` (kod)
 * **Recovery tag**: `backup/pre-rbm185-2026-12-22` (pada `dd19140`) telah di-push ke GitHub sebelum deploy.
+* **Status live**: Telah deploy ke live pada 22 Disember 2026 (158 fail sepadan, 0 differences).
+
+---
+
+### RBM-186: Hadkan Paparan Modal Slot Info kepada Specimen Aktif Sahaja
+
+* **Tujuan**: Grid container (warna slot & kiraan penghunian) dan modal Slot Info hanya memaparkan specimen berstatus **Active** (`status = 1`). Specimen bukan-aktif (Inactive/Disposed) tidak lagi dipaparkan dalam modal Slot Info.
+
+* **Skop**: Kod PHP (`app/Controllers/SpecimenController.php`). Tiada perubahan skema DB. `app/Views/tables/all_list.php` tidak berubah (kekal badge `Active`/`bg-success` dan `escapeHtml`).
+
+* **Tindakan** (`SpecimenController::all_list()`):
+  * Tambah semula `->where('s.status', self::STATUS_ACTIVE)` pada query grid specimen.
+  * Tukar `$allSpecimenRows` kepada `$specimens` (hanya specimen aktif) dan buang gelung penambahan specimen bukan-aktif (Inactive/Disposed) serta `$activeSlotKeys` yang tidak lagi digunakan.
+  * `$occupiedMap` kekal dibina daripada specimen aktif; `s.status` dikekalkan dalam `select` supaya struktur `slotSpecimens` (`code`, `status`, `statusLabel`, `statusClass`) stabil.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/tables/all_list.php` — ✅ 0 ralat sintaks.
+  * `rbm186_test.php` — **61 PASS, 0 FAIL**:
+    * Role 3 Admin (`malikmanan@unisza.edu.my`), Role 2 (`firdausaliff@unisza.edu.my`, unit 1,2), Role 1 (`nadiamdzaki@unisza.edu.my`, unit 1,2): HTTP 200, tiada teks ralat/500.
+    * Semua entri `slotSpecimens` berstatus `1`, `statusLabel = Active`, `statusClass = bg-success`; **0 entri bukan-aktif** dipaparkan.
+    * Jumlah entri dan multiset kod specimen sepadan tepat dengan specimen aktif DB sahaja (Role 3: 1800 entri; Role 1/2: 1159 entri).
+    * Slot contoh `Chiller B-No. 1 - Sunday` / slot 1 kini hanya memaparkan `237220 - Active` (1 entri); specimen Disposed `226917/229304/231797/234312` tersembunyi.
+    * Tiada log ralat baharu ditambah selepas fetch berulang.
+  * Ujian interaksi sebenar Microsoft Edge headless (klik slot `Chiller B-No. 1 - Sunday` / slot 1): **PASS, `errors=[]`, `badgeCount=1`** — modal hanya memaparkan `237220 - Active`.
+
+* **Commit**: `103adc5` (kod)
+* **Recovery tag**: `backup/pre-rbm186-2026-12-22` (pada `de299af`) telah di-push ke GitHub sebelum deploy.
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
