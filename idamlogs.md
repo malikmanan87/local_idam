@@ -1,6 +1,6 @@
 ﻿# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
-**Tarikh Dikemaskini:** 20 Disember 2026  
+**Tarikh Dikemaskini:** 22 Disember 2026  
 
 ---
 
@@ -335,6 +335,9 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-180** | Paparkan Retention Lifespan pada tajuk container menu Maintenance > List & Container — `app/Views\tables\all_list.php` butang tajuk container ditambah paparan ` - [Storage: X-days]` berdasarkan `duration_id` storan (1=7-days, 2/4=14-days, 3=21-days, 5=Custom) bagi memudahkan pengenalan tempoh simpanan setiap container. | `app/Views/tables/all_list.php` | **SELESAI** | `c571f39` |
 | **RBM-181** | Buang fail orphan `app/Views/forms/specimen_registration.php` — fail ini tidak dirujuk oleh mana-mana route atau controller dalam sistem semasa (menu Maintenance > List & Container menggunakan `bulk_registration.php` melalui `SpecimenController::index()`). Pindahan fail ini mengurangkan risiko kod mati (dead code) dan memastikan fail view yang aktif adalah `bulk_registration.php` sahaja. | `app/Views/forms/specimen_registration.php` | **SELESAI** | `1a98fb5` |
 | **RBM-182** | Buang fungsi `save()` dan route `POST /specimen/save` — `app/Controllers/SpecimenController.php` fungsi `save()` dipadam kerana tidak digunakan lagi (menu pendaftaran specimen menggunakan `saveBulk()` melalui `bulk_registration.php`). Route `POST /specimen/save` dipadam daripada `app/Config/Routes.php`. Sistem sekarang hanya menggunakan `saveBulk()` untuk semua pendaftaran specimen. | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `ccfbbcb` |
+| **RBM-183** | Banner peringatan backup harian untuk Admin — `AdminController::settings()` kira status backup hari ini (`backup_today`) dan `settings.php` papar banner amaran jika tiada backup penuh bagi tarikh semasa. | `app/Controllers/AdminController.php`, `app/Views/admin/settings.php` | **SELESAI** | `7036960` |
+| **RBM-184** | Paparkan status specimen pada modal Slot Info grid container — `slotSpecimens` bertukar kepada objek `{code,status,statusLabel,statusClass}` dan modal memaparkan badge status. | `app/Views/tables/all_list.php` | **REVERTED (500 Internal Server Error)** | `d7fef48`, revert `dd19140` |
+| **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI (uji lokal)** | `35d512b` |
 
 ---
 
@@ -473,6 +476,78 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `ccfbbcb` (kod)
 * **Status live**: Telah deploy ke live pada 21 Disember 2026 (158 fail sepadan, 0 differences).
+
+---
+
+### RBM-183: Banner Peringatan Backup Harian untuk Admin
+
+* **Tujuan**: Paparkan banner amaran dalam menu Settings kepada Admin apabila belum ada backup penuh bagi tarikh semasa, sebagai peringatan operasi.
+
+* **Skop**: Kod PHP (`app/Controllers/AdminController.php`, `app/Views/admin/settings.php`). Tiada perubahan skema DB. Tiada cron/auto-backup dilaksanakan.
+
+* **Tindakan**:
+  * `AdminController::settings()` mengira `backup_today` berdasarkan `last_full_backup_at` berbanding tarikh hari ini.
+  * `app/Views/admin/settings.php` memaparkan banner amaran backup harian untuk Admin jika tiada backup penuh hari ini.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/AdminController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/admin/settings.php` — ✅ 0 ralat sintaks.
+  * Halaman Settings Admin menilai `backup_today` dan memaparkan banner apabila tidak ada backup tarikh semasa.
+
+* **Commit**: `7036960` (kod)
+* **Status live**: Telah deploy ke live pada 21 Disember 2026 (158 fail sepadan, 0 differences; rclone transfer `app/Views/admin/settings.php`).
+
+---
+
+### RBM-184: Paparkan Status Specimen pada Modal Slot Info (Direvert)
+
+* **Tujuan**: Paparkan label/warna status (Active/Disposed/Pending) bagi setiap specimen identifier pada modal Slot Info apabila slot dalam grid container diklik.
+
+* **Skop**: Kod PHP/JS (`app/Views/tables/all_list.php`). Tiada perubahan skema DB.
+
+* **Tindakan**:
+  * `$slotSpecimens[$fullCombinedTitle][$slotNo]` ditukar daripada senarai kod kepada objek `{code,status,statusLabel,statusClass}`.
+  * JS modal Slot Info memaparkan badge status dan menambah fungsi `escapeHtml()`.
+
+* **Punca kegagalan (Internal Server Error)**:
+  * `SpecimenController::all_list()` hanya memilih 6 lajur dan **tidak** memilih `s.status`; rujukan `$s['status']` dalam view mencetuskan `Undefined array key "status"` yang ditukar kepada `ErrorException` oleh CodeIgniter 4 → HTTP 500 semasa render halaman.
+  * Tambahan lagi, JS memanggil `escHtml(...)` sedangkan fungsi yang ditakrifkan ialah `escapeHtml(...)`; ini akan mencetuskan `ReferenceError` semasa klik slot.
+  * Query asal hanya menapis specimen aktif (`status=1`), jadi badge status tidak akan menunjukkan Disposed/Inactive.
+
+* **Commit**: `d7fef48` (kod), revert `dd19140`
+* **Status live**: Telah deploy kemudian direvert pada 22 Disember 2026 kerana 500 Internal Server Error (158 fail sepadan, 0 differences selepas revert).
+
+---
+
+### RBM-185: Pembaikan Paparan Status Specimen pada Modal Slot Info
+
+* **Tujuan**: Membetulkan RBM-184 sepenuhnya — paparan status specimen pada modal Slot Info tanpa ralat 500, dengan menyokong paparan status bukan-aktif yang berkongsi slot dengan specimen aktif.
+
+* **Skop**: Kod PHP/JS (`app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php`). Tiada perubahan skema DB.
+
+* **Tindakan** (`SpecimenController::all_list()`):
+  * Tambah `s.status` dalam senarai `select` query grid.
+  * Buang penapis awal `where('s.status', STATUS_ACTIVE)` untuk mengambil semua status bagi paparan slot; grid/penghunian (`$occupiedMap`) dan kiraan `$activeSlotKeys` dibina daripada specimen aktif (`status=1`) sahaja supaya paparan grid dan kiraan slot tidak berubah.
+  * `$specimens` (dihantar sebagai `allSpecimens`) mengandungi specimen aktif + specimen bukan-aktif (Inactive/Disposed) yang berkongsi `container_id` + `slot_no` dengan specimen aktif sahaja.
+
+* **Tindakan** (`app/Views/tables/all_list.php`):
+  * Setiap entri `$slotSpecimens` mengandungi `code`, `status`, `statusLabel`, `statusClass` menggunakan `$statusMap` sedia ada (`0=Inactive/bg-danger`, `1=Active/bg-success`, `2=Disposed/bg-secondary`), dengan fallback selamat.
+  * Tambah fungsi JS `escapeHtml()` sekali sahaja sebelum `$(function() { ... })`; betulkan panggilan tersalah nama `escHtml()` → `escapeHtml()`.
+  * Handler klik `.slot-rect` memaparkan badge status per specimen (`code - statusLabel`) dan escape `container`, `slot`, `code`, `statusLabel`, `statusClass`.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/tables/all_list.php` — ✅ 0 ralat sintaks.
+  * `rbm185_test.php` — **65 PASS, 0 FAIL**:
+    * Role 3 Admin (`malikmanan@unisza.edu.my`), Role 2 (`firdausaliff@unisza.edu.my`, unit 1,2) dan Role 1 (`nadiamdzaki@unisza.edu.my`, unit 1,2): HTTP 200, tiada teks ralat/500, `slotSpecimens` JSON sah.
+    * Schema setiap entri lengkap & sah; kiraan specimen aktif sepadan DB; jumlah entri sepadan DB (aktif + bukan-aktif yang berkongsi slot aktif).
+    * Data lokal: Role 3 Admin jumlah 6635 entri (1800 Active, 2 Inactive, 4833 Disposed; 1409 slot bercampur status); Role 1/2 jumlah 4726 entri (1159 Active, 1 Inactive, 3566 Disposed; 1063 slot bercampur status).
+    * Tiada log ralat baharu ditambah selepas fetch berulang; tiada `escHtml(` tersalah nama.
+  * Ujian interaksi sebenar menggunakan Microsoft Edge headless (klik slot grid `Chiller B-No. 1 - Sunday` / slot 1): **PASS, `errors=[]`** — modal memaparkan `237220 - Active` (badge hijau) dan `226917, 229304, 231797, 234312 - Disposed` (badge kelabu).
+
+* **Commit**: `35d512b` (kod)
+* **Recovery tag**: `backup/pre-rbm185-2026-12-22` (pada `dd19140`) telah di-push ke GitHub sebelum deploy.
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
 
