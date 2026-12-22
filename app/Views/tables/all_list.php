@@ -55,7 +55,14 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
         if (!isset($slotSpecimens[$fullCombinedTitle][$slotNo])) {
             $slotSpecimens[$fullCombinedTitle][$slotNo] = [];
         }
-        $slotSpecimens[$fullCombinedTitle][$slotNo][] = $specimenCode;
+        $statusClass = ($s['status'] == 1) ? 'bg-success' : ($s['status'] == 2 ? 'bg-secondary' : 'bg-warning');
+        $statusLabel = ($s['status'] == 1) ? 'Active' : ($s['status'] == 2 ? 'Disposed' : 'Pending');
+        $slotSpecimens[$fullCombinedTitle][$slotNo][] = [
+            'code' => $specimenCode,
+            'status' => $s['status'],
+            'statusLabel' => $statusLabel,
+            'statusClass' => $statusClass
+        ];
     }
 }
 ?>
@@ -393,17 +400,25 @@ if (!empty($allSpecimens) && is_array($allSpecimens)) {
             const container = $(this).data('container');
             const slot = $(this).data('slot');
             const specimens = (slotSpecimens[container] && slotSpecimens[container][slot]) || [];
-            const specimenText = specimens.length > 0 ? specimens.join(', ') : 'Empty';
+            const specimenHtml = specimens.length > 0
+                ? specimens.map(s => `<span class="badge ${s.statusClass} text-white small">${escHtml(s.code)} ${s.statusLabel}</span>`).join(' ')
+                : '<span class="text-muted small">Empty</span>';
 
             $('#slotInfoText').html(`
                 <strong>Storage Unit Axis:</strong> <span class="text-primary fw-medium">${container}</span><br>
                 <strong>Slot Placement Coordinate:</strong> No. ${slot}<br>
-                <strong>Specimen Identifier(s):</strong> ${specimenText}
+                <strong>Specimen Identifier(s):</strong> ${specimenHtml}
             `);
 
             slotModal.show();
         });
     });
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
 
     function showStorageMatrixGuide() {
         Swal.fire({
