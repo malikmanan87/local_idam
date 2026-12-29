@@ -1,6 +1,6 @@
 ﻿# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
-**Tarikh Dikemaskini:** 22 Disember 2026  
+**Tarikh Dikemaskini:** 29 Disember 2026  
 
 ---
 
@@ -339,6 +339,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-184** | Paparkan status specimen pada modal Slot Info grid container — `slotSpecimens` bertukar kepada objek `{code,status,statusLabel,statusClass}` dan modal memaparkan badge status. | `app/Views/tables/all_list.php` | **REVERTED (500 Internal Server Error)** | `d7fef48`, revert `dd19140` |
 | **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI** | `35d512b` |
 | **RBM-186** | Hadkan paparan grid container/modal Slot Info kepada specimen **aktif sahaja** — tambah `where('s.status', STATUS_ACTIVE)` pada query `all_list()`, buang penambahan specimen bukan-aktif (Inactive/Disposed) dari `$specimens`, kekalkan badge `Active` dan `escapeHtml`. | `app/Controllers/SpecimenController.php` | **SELESAI (uji lokal)** | `103adc5` |
+| **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `8bf0df1` |
 
 ---
 
@@ -576,6 +577,41 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `103adc5` (kod)
 * **Recovery tag**: `backup/pre-rbm186-2026-12-22` (pada `de299af`) telah di-push ke GitHub sebelum deploy.
+* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+
+---
+
+### RBM-187: Butang View Registered & Modal Senarai Specimen Active (ID + Slot No)
+
+* **Tujuan**: Memudahkan pengguna menyemak specimen yang telah didaftarkan dalam container yang sedang dipilih melalui butang **View Registered** yang membuka modal **Registered List** dengan hanya dua maklumat: **Specimen ID** dan **Slot No** bagi specimen Active (`status = 1`).
+
+* **Skop**: Kod PHP/JS (`app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php`). Tiada perubahan skema DB. Aliran pendaftaran sedia ada (`saveBulk`, `getSpecimens`, `cancel`, backdated, custom days, DataTables, guide) tidak diubah.
+
+* **Tindakan**:
+  * **Butang UI** (`bulk_registration.php`): tambah butang `#btnViewRegistered` berlabel **View Registered** dengan ikon mata (`fa-solid fa-eye`) sebaris selepas legenda `Available`. Butang disabled secara lalai sebelum container dipilih dan enabled selepas container dipilih; disabled semula apabila pilihan direset (Unit/Storage/Box/Container/Tarikh).
+  * **Modal** (`bulk_registration.php`): modal Bootstrap `#registeredListModal` bertajuk `Registered List — [Container Label]` dengan jadual 2 lajur sahaja (`Specimen ID`, `Slot No`), keadaan loading, empty state (`No registered specimens in this container.`) dan ralat. Baris dirender menggunakan `textContent` (escaping selamat).
+  * **Endpoint AJAX** (`SpecimenController::registeredList($container_id)` + route `GET specimen/registeredList/(:num)`): memulangkan JSON `success`, `container_id`, `container_label`, `total`, `specimens` (setiap entri hanya `specimen_code` + `slot_no`), specimen Active (`status = 1`) bagi container berkenaan, disusun mengikut `slot_no` menaik (numerik).
+  * **Kawalan akses**: Role 1 & 2 disekat kepada unit dalam sesi (semakan unit container + `specimens.units_id`); Role 3 (Admin) mempunyai akses semua unit. Container tidak wujud memulangkan HTTP 404; container luar skop memulangkan HTTP 403 tanpa data specimen.
+  * **JS**: klik butang mengambil `selectedContainerId`, membatalkan permintaan AJAX terdahulu jika ada, memaparkan loading, kemudian mengisi jadual atau mesej kosong/ralat.
+
+* **Ujian localhost**:
+  * `php -l app/Controllers/SpecimenController.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Config/Routes.php` — ✅ 0 ralat sintaks.
+  * `php -l app/Views/forms/bulk_registration.php` — ✅ 0 ralat sintaks.
+  * `rbm187_test.php` — **149 PASS, 0 FAIL**:
+    * Role 3 Admin (`malikmanan@unisza.edu.my`), Role 2 (`firdausaliff@unisza.edu.my`, unit 1,2) dan Role 1 (`nadiamdzaki@unisza.edu.my`, unit 1,2): halaman `/specimen` HTTP 200, tiada teks ralat/500, butang + ikon mata + modal 2 lajur hadir, butang disabled secara lalai dan sebaris selepas `Available`.
+    * Endpoint Admin container #1 (`No. 1 - Sunday`): 100 specimen Active, padanan tepat dengan DB (ID + slot), hanya 2 kunci setiap entri, susunan slot 1–100, mengecualikan specimen bukan-aktif dalam container sama.
+    * Container kosong (#8): HTTP 200, `total = 0`, `specimens = []`.
+    * Container tidak wujud (999999): HTTP 404 JSON `success=false`.
+    * Role 1 & 2: container unit sendiri HTTP 200 dengan data sepadan DB; container di luar unit (container #29 unit 4) HTTP 403 tanpa kunci `specimens` dan tiada kebocoran kod specimen.
+    * Tanpa sesi: endpoint tidak memulangkan HTTP 200 / data berjaya.
+    * Regresi New Entry: `getSpecimens` kekal bentuk `{used,max,slots}` (100 slot, tiada `specimen_code` ditambah), `used` sepadan DB; endpoint `storages`, `containers/numbers`, `containers/today` kekal HTTP 200 JSON.
+    * Regresi modul lain (Admin): Dashboard, List & Containers, Disposal Management, Reports, Maintenance, Users/Role, Admin Settings — semua HTTP 200 tanpa teks ralat.
+    * Tiada log ralat baharu selepas fetch berulang; tiada mutasi jadual DB oleh permintaan ujian (3 rekod audit `AUTH/LOGIN` adalah kesan normal proses login ujian).
+  * Ujian interaksi Microsoft Edge headless: **PASS, `errors=[]`** — butang disabled sebelum pilih container; klik container sebenar (handler sedia ada) mengaktifkan butang dan grid 100 slot dirender; klik **View Registered** memaparkan modal `Registered List — No. 1 - Sunday`, 100 baris, lajur tepat `Specimen ID` + `Slot No` (baris pertama `237220` / `1`, terakhir `237353` / `100`); container kosong memaparkan mesej kosong; respons 403 memaparkan mesej ralat tanpa jadual; klik unit button/reset menyahtaktifkan butang semula.
+
+* **Commit**: `8bf0df1` (kod)
+* **Recovery tag**: `backup/pre-rbm187-2026-12-29` (pada `7e0fe0a`) telah di-push ke GitHub sebelum deploy.
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
