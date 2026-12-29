@@ -70,6 +70,7 @@ $routes->group('specimen', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->get('containers/numbers/(:num)', 'SpecimenController::getContainerNumbers/$1');
     $routes->get('containers/today/(:num)/(:num)', 'SpecimenController::getTodayContainers/$1/$2');
     $routes->get('specimens/(:num)', 'SpecimenController::getSpecimens/$1');
+    $routes->get('registeredList/(:num)', 'SpecimenController::registeredList/$1');
     $routes->post('cancel', 'SpecimenController::cancel');
     $routes->get('all_list', 'SpecimenController::all_list');
     $routes->post('allSpecimensAjax', 'SpecimenController::allSpecimensAjax');
