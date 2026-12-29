@@ -339,7 +339,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-184** | Paparkan status specimen pada modal Slot Info grid container — `slotSpecimens` bertukar kepada objek `{code,status,statusLabel,statusClass}` dan modal memaparkan badge status. | `app/Views/tables/all_list.php` | **REVERTED (500 Internal Server Error)** | `d7fef48`, revert `dd19140` |
 | **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI** | `35d512b` |
 | **RBM-186** | Hadkan paparan grid container/modal Slot Info kepada specimen **aktif sahaja** — tambah `where('s.status', STATUS_ACTIVE)` pada query `all_list()`, buang penambahan specimen bukan-aktif (Inactive/Disposed) dari `$specimens`, kekalkan badge `Active` dan `escapeHtml`. | `app/Controllers/SpecimenController.php` | **SELESAI (uji lokal)** | `103adc5` |
-| **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `8bf0df1` |
+| **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI** | `8bf0df1` |
+| **RBM-188** | Betulkan modal **Registered List** tidak boleh dismiss — pindahkan elemen modal ke `document.body` sebelum Bootstrap Modal dipaparkan supaya modal dan `.modal-backdrop` berada dalam stacking context yang sama (bukan dalam `#layoutSidenav` `z-index:1`). Diuji localhost: `php -l` lulus, regresi RBM-187 **149 PASS, 0 FAIL**, ujian browser Edge headless **PASS, `errors=[]`** (klik X, butang Close, Escape, klik luar modal semuanya menutup modal dan membuang backdrop). | `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `57d06e9` |
 
 ---
 
@@ -612,6 +613,35 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `8bf0df1` (kod)
 * **Recovery tag**: `backup/pre-rbm187-2026-12-29` (pada `7e0fe0a`) telah di-push ke GitHub sebelum deploy.
+* **Status live**: Telah deploy ke live pada 29 Disember 2026 (158 fail sepadan, 0 differences).
+
+---
+
+### RBM-188: Betulkan Modal Registered List Tidak Boleh Dismiss (Backdrop Menghalang Klik)
+
+* **Tujuan**: Membetulkan modal **Registered List** (RBM-187) yang tidak boleh ditutup kerana `.modal-backdrop fade show` menghalang klik pada butang Close. Backdrop kekal menutup halaman selepas modal dipaparkan.
+
+* **Punca akar**: Markup modal berada dalam `$this->section('content')` yang dirender di dalam `<div id="layoutSidenav">`. Layout menetapkan `#layoutSidenav { position: relative; z-index: 1; }` yang mewujudkan stacking context terasing. Bootstrap pula menambah `.modal-backdrop` ke `document.body` pada `z-index: 1050`. Akibatnya backdrop (1050) berada di atas modal (1055 dalam stacking context `z-index: 1`), menutup modal dan menangkap klik butang Close. Corak modal sedia ada (`all_list.php`, `disposal_list.php`) mengelak isu ini dengan append modal ke `body`.
+
+* **Skop**: Kod JS (`app/Views/forms/bulk_registration.php`). Tiada perubahan pada controller, route, query, atau skema DB.
+
+* **Tindakan**:
+  * Dalam handler klik `#btnViewRegistered`, sebelum `new bootstrap.Modal(modalEl)`, pindahkan elemen modal ke `document.body` jika belum child `BODY` (`document.body.appendChild(modalEl)`).
+  * Selepas dipindahkan, modal dan backdrop berada dalam stacking context yang sama (`BODY`), modal `z-index: 1055` berada di atas backdrop `z-index: 1050`, jadi butang X, butang Close, Escape dan klik di luar modal berfungsi serta backdrop dibuang.
+
+* **Ujian localhost**:
+  * `php -l app/Views/forms/bulk_registration.php` — ✅ 0 ralat sintaks.
+  * Regresi penuh RBM-187 (`rbm187_test.php`) — **149 PASS, 0 FAIL** (halaman, endpoint, akses Role 1/2/3, regresi modul, tiada log ralat baharu, tiada mutasi DB).
+  * Ujian browser Microsoft Edge headless (`rbm188_ui.php`) — **PASS, `errors=[]`**:
+    * Modal parent `BODY`, backdrop parent `BODY`; hit-test pada posisi butang X mengenai `BUTTON.btn-close` (bukan backdrop).
+    * Klik X: modal `display:none`, backdrop tiada, `body.modal-open` dibuang, `padding-right` dipulihkan.
+    * Klik butang Close footer: modal tertutup dan backdrop dibuang.
+    * Tekan Escape: modal tertutup dan backdrop dibuang.
+    * Klik di luar dialog (elemen `.modal`): modal tertutup dan backdrop dibuang.
+    * Data modal kekal betul: 100 baris, 2 lajur `Specimen ID` + `Slot No`, butang disabled sebelum pilih container dan enabled selepas pilih.
+
+* **Commit**: `57d06e9` (kod)
+* **Recovery tag**: `backup/pre-rbm188-2026-12-29` (pada `a1e517a`) telah di-push ke GitHub sebelum deploy.
 * **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
 
 ---
