@@ -339,8 +339,9 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-184** | Paparkan status specimen pada modal Slot Info grid container — `slotSpecimens` bertukar kepada objek `{code,status,statusLabel,statusClass}` dan modal memaparkan badge status. | `app/Views/tables/all_list.php` | **REVERTED (500 Internal Server Error)** | `d7fef48`, revert `dd19140` |
 | **RBM-185** | Betulkan RBM-184 — tambah `s.status` dalam query `all_list()`, sertakan specimen bukan-aktif yang berkongsi slot dengan specimen aktif untuk paparan status, betulkan typo `escHtml`→`escapeHtml`, escape container/slot dalam modal. Diuji penuh di localhost (65 PASS + ujian klik browser headless lulus). | `app/Controllers/SpecimenController.php`, `app/Views/tables/all_list.php` | **SELESAI** | `35d512b` |
 | **RBM-186** | Hadkan paparan grid container/modal Slot Info kepada specimen **aktif sahaja** — tambah `where('s.status', STATUS_ACTIVE)` pada query `all_list()`, buang penambahan specimen bukan-aktif (Inactive/Disposed) dari `$specimens`, kekalkan badge `Active` dan `escapeHtml`. | `app/Controllers/SpecimenController.php` | **SELESAI (uji lokal)** | `103adc5` |
-| **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI** | `8bf0df1` |
-| **RBM-188** | Betulkan modal **Registered List** tidak boleh dismiss — pindahkan elemen modal ke `document.body` sebelum Bootstrap Modal dipaparkan supaya modal dan `.modal-backdrop` berada dalam stacking context yang sama (bukan dalam `#layoutSidenav` `z-index:1`). Diuji localhost: `php -l` lulus, regresi RBM-187 **149 PASS, 0 FAIL**, ujian browser Edge headless **PASS, `errors=[]`** (klik X, butang Close, Escape, klik luar modal semuanya menutup modal dan membuang backdrop). | `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `57d06e9` |
+| **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **REVERTED (RBM-189)** | `8bf0df1`, revert `f9804b2` |
+| **RBM-188** | Betulkan modal **Registered List** tidak boleh dismiss — pindahkan elemen modal ke `document.body` sebelum Bootstrap Modal dipaparkan supaya modal dan `.modal-backdrop` berada dalam stacking context yang sama (bukan dalam `#layoutSidenav` `z-index:1`). Diuji localhost: `php -l` lulus, regresi RBM-187 **149 PASS, 0 FAIL**, ujian browser Edge headless **PASS, `errors=[]`** (klik X, butang Close, Escape, klik luar modal semuanya menutup modal dan membuang backdrop). | `app/Views/forms/bulk_registration.php` | **REVERTED (RBM-189)** | `57d06e9`, revert `f9804b2` |
+| **RBM-189** | Batalkan keseluruhan ciri **View Registered** (RBM-187/188) dan pulangkan kod kepada keadaan asal `7e0fe0a` tanpa butang, modal, endpoint atau route `registeredList` — termasuk pembatalan perubahan paging yang belum di-commit. Diuji localhost: 27 PASS, 0 FAIL (`/specimen` tanpa butang/modal, `/specimen/registeredList/1` HTTP 404, semua modul sedia ada HTTP 200, tiada log ralat baharu). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `f9804b2` |
 
 ---
 
@@ -613,7 +614,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `8bf0df1` (kod)
 * **Recovery tag**: `backup/pre-rbm187-2026-12-29` (pada `7e0fe0a`) telah di-push ke GitHub sebelum deploy.
-* **Status live**: Telah deploy ke live pada 29 Disember 2026 (158 fail sepadan, 0 differences).
+* **Status live**: Telah deploy ke live pada 29 Disember 2026 (158 fail sepadan, 0 differences); kemudian **direvert melalui RBM-189** (`f9804b2`) pada localhost dan menunggu deploy revert ke live (kebenaran **YA**).
 
 ---
 
@@ -642,7 +643,32 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `57d06e9` (kod)
 * **Recovery tag**: `backup/pre-rbm188-2026-12-29` (pada `a1e517a`) telah di-push ke GitHub sebelum deploy.
-* **Status live**: Belum deploy (menunggu kebenaran **YA** untuk rclone).
+* **Status live**: Tidak pernah deploy; dibatalkan melalui RBM-189 (`f9804b2`).
+
+---
+
+### RBM-189: Revert Keseluruhan Ciri View Registered (RBM-187/188)
+
+* **Tujuan**: Membatalkan semua perubahan berkaitan butang **View Registered**, modal **Registered List**, endpoint `specimen/registeredList`, dan route berkaitan, serta memulangkan kod kepada keadaan asal tanpa butang (`7e0fe0a`).
+
+* **Skop**: `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` dipulihkan tepat kepada kandungan `7e0fe0a`. Tiada perubahan skema DB. Perubahan paging RBM-189 yang belum di-commit turut dibatalkan.
+
+* **Tindakan**:
+  * `git checkout 7e0fe0a -- app/Controllers/SpecimenController.php app/Config/Routes.php app/Views/forms/bulk_registration.php`.
+  * Buang `registeredList()` daripada `SpecimenController`, route `specimen/registeredList/(:num)` daripada `Routes.php`, serta butang `#btnViewRegistered`, modal `#registeredListModal`, dan JS berkaitan daripada `bulk_registration.php`.
+  * Pastikan `git diff 7e0fe0a` bagi ketiga-tiga fail adalah kosong.
+
+* **Ujian localhost** (`rbm189_revert_test.php`) — **27 PASS, 0 FAIL**:
+  * `php -l` — 0 ralat sintaks pada ketiga-tiga fail.
+  * `/specimen` HTTP 200, halaman New Entry dirender, tiada teks ralat; butang `btnViewRegistered`, label `View Registered`, modal `registeredListModal`, dan semua rujukan `registeredList` tiada dalam halaman.
+  * `/specimen/registeredList/1` memulangkan HTTP 404 (endpoint telah dibuang).
+  * Endpoint New Entry sedia ada (`getSpecimens`, `storages`) HTTP 200 dengan bentuk respons asal.
+  * Dashboard, List & Containers, Disposal Management, Reports, Maintenance, Users/Role, Admin Settings — semua HTTP 200 tanpa teks ralat.
+  * Tiada log ralat baharu selepas fetch berulang.
+
+* **Commit**: `f9804b2` (revert kod)
+* **Recovery tag**: `backup/pre-rbm189-2026-12-29` (pada `a1e517a`, keadaan live semasa sebelum revert) telah di-push ke GitHub sebelum deploy.
+* **Status live**: Belum deploy revert (menunggu kebenaran **YA** untuk rclone). Live masih berada pada RBM-187; selepas deploy revert, live akan kembali kepada keadaan tanpa butang (`7e0fe0a`).
 
 ---
 
