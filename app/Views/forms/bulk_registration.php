@@ -1192,6 +1192,13 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 return;
             }
 
+            // RBM-188: Pindahkan modal ke body supaya berada dalam stacking context yang sama
+            // dengan .modal-backdrop (Bootstrap append backdrop ke body). Jika kekal dalam
+            // #layoutSidenav (z-index: 1), backdrop (z-index: 1050) akan menutup modal & klik Close.
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+
             if (!registeredListModalInstance) {
                 registeredListModalInstance = new bootstrap.Modal(modalEl);
             }
