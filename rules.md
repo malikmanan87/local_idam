@@ -361,6 +361,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-197** | Baiki Relocate Storage yang gagal dari skrin (`Invalid day selection`), hadkan relocate kepada unit yang sama, dan kemas kini Operations Guide dengan langkah storan simpanan. | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `9ea7624` |
 | **RBM-198** | Backup harian automatik tanpa cron (dicetuskan oleh pengguna pertama setiap hari), baiki butang Generate Backup pada notis, dan kemas kini Operations Guide Settings untuk semua 8 tab. | `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Libraries/SystemSettingsService.php`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `75d3903` |
 | **RBM-199** | Papar masa dan status backup terakhir dalam footer untuk semua peranan. | `app/Views/layout/page_layout.php`, `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Views/admin/settings.php` | **SELESAI** | `53b1d06` |
+| **RBM-200** | Letak Last backup sebaris dengan teks "Best viewed with" dalam footer. | `app/Views/layout/page_layout.php` | **SELESAI** | `eadae0e` |
 
 ---
 
@@ -938,6 +939,18 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm199-2026-12-30` (pada `c624f78`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 53b1d06`.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-200: Last Backup Sebaris dalam Footer
+
+* **Tujuan**: Menjadikan footer satu baris. Last backup (RBM-199) kini di sebelah kanan teks "Best viewed with Microsoft Edge / Google Chrome". Pada skrin sempit ia turun ke baris seterusnya.
+* **Skop**: Susun atur sahaja. Status, warna dan pautan Admin tidak berubah.
+* **Ujian localhost**: `php -l` 0 ralat sintaks. Footer dalam Microsoft Edge headless: **22 PASS, 0 FAIL**.
+* **Commit**: `eadae0e` (kod)
+* **Recovery tag**: `backup/pre-rbm200-2026-12-30` (pada `d4cbac1`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert eadae0e`.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
