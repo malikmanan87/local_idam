@@ -1,4 +1,4 @@
-﻿# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
+# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
 **Tarikh Dikemaskini:** 30 Disember 2026  
 
@@ -30,8 +30,8 @@ Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terleb
 * **Live server**: nyatakan cara revert semasa meminta kebenaran (Langkah 4). Revert di live ialah satu deploy dan memerlukan **YA** yang baharu.
 * **Had `rclone copy`**: fail baharu tidak dipadam di live semasa revert, dan `--update` melangkau fail yang lebih baharu di live. Bandingkan fail localhost dengan live selepas setiap deploy atau revert.
 
-### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail idamlogs.md
-* Rakamkan setiap perubahan/permintaan ke dalam fail idamlogs.md mengikut format asal **RBM-XXX**.
+### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail rules.md
+* Rakamkan setiap perubahan/permintaan ke dalam fail rules.md mengikut format asal **RBM-XXX**.
 * Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
 * Lakukan komit dan push fail dokumentasi ke GitHub.
 
@@ -350,6 +350,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-188** | Betulkan modal **Registered List** tidak boleh dismiss — pindahkan elemen modal ke `document.body` sebelum Bootstrap Modal dipaparkan supaya modal dan `.modal-backdrop` berada dalam stacking context yang sama (bukan dalam `#layoutSidenav` `z-index:1`). Diuji localhost: `php -l` lulus, regresi RBM-187 **149 PASS, 0 FAIL**, ujian browser Edge headless **PASS, `errors=[]`** (klik X, butang Close, Escape, klik luar modal semuanya menutup modal dan membuang backdrop). | `app/Views/forms/bulk_registration.php` | **REVERTED (RBM-189)** | `57d06e9`, revert `f9804b2` |
 | **RBM-189** | Batalkan keseluruhan ciri **View Registered** (RBM-187/188) dan pulangkan kod kepada keadaan asal `7e0fe0a` tanpa butang, modal, endpoint atau route `registeredList` — termasuk pembatalan perubahan paging yang belum di-commit. Diuji localhost: 27 PASS, 0 FAIL (`/specimen` tanpa butang/modal, `/specimen/registeredList/1` HTTP 404, semua modul sedia ada HTTP 200, tiada log ralat baharu). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `f9804b2` |
 | **RBM-190** | Tambah **Syarat Revert** pada Iron Rule (seksyen 2.3, Langkah 2) — setiap perubahan selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug (kod, database, fail luar git, live server). Dokumentasi sahaja. | `idamlogs.md` | **SELESAI** | `e107952` |
+| **RBM-191** | Tukar nama fail `idamlogs.md` kepada `rules.md` dan kemaskini rujukan pada halaman Change Log. Rekod RBM terdahulu yang menyebut `idamlogs.md` merujuk kepada fail yang sama. | `rules.md`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php` | **SELESAI** | `d979d0e` |
 
 ---
 
@@ -692,6 +693,24 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm190-2026-12-30` (pada `8cc4e24`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert e107952`.
 * **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
+
+---
+
+### RBM-191: Tukar Nama idamlogs.md kepada rules.md
+
+* **Tujuan**: Menukar nama fail peraturan dan rekod perubahan kepada `rules.md` atas permintaan pengguna.
+
+* **Skop**: `rules.md` (dahulu `idamlogs.md`), `AdminController.php`, `Routes.php` (komen sahaja), `change_log.php`. Tiada perubahan skema DB. Rekod RBM terdahulu yang menyebut `idamlogs.md` merujuk kepada fail yang sama.
+
+* **Ujian localhost** (server sementara, `idam_db_local`):
+  * `php -l`: 0 ralat sintaks pada ketiga-tiga fail PHP.
+  * 10 halaman utama sebagai Role 3: semua HTTP 200.
+  * `admin/change-log/ajax` sebagai Role 3: berjaya, 160 entri. Role 1: disekat (HTTP 302).
+
+* **Commit**: `d979d0e`
+* **Recovery tag**: `backup/pre-rbm191-2026-12-30` (pada `957f0d8`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert` commit rekod RBM-191 dahulu, kemudian `git revert d979d0e`.
+* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone). Selepas deploy, `idamlogs.md` lama kekal di live kerana `rclone copy` tidak memadam fail.
 
 ---
 
