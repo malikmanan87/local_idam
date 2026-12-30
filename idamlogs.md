@@ -23,6 +23,13 @@ Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terleb
   ```
 * Pastikan tag pemulihan (recovery tag) dicipta di GitHub sebelum sebarang deploy, untuk memungkinkan revert dengan cepat jika berlaku error pada live.
 
+**Syarat Revert (RBM-190) — setiap perubahan yang dibuat selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug:**
+* **Kod**: cipta tag `backup/pre-rbmXXX-YYYY-MM-DD` pada keadaan asal **sebelum** perubahan, push, dan sahkan tag wujud di GitHub. Setiap RBM mempunyai commit kod tersendiri supaya `git revert <commit>` tidak menjejaskan RBM lain. Dilarang force-push.
+* **Database**: buat backup DB dan sediakan SQL undur sebelum menjalankan sebarang perubahan skema/data. Git tidak melindungi data.
+* **Fail di luar git** (`.env`, `rclone.conf`): simpan salinan asal di luar folder web sebelum mengubah.
+* **Live server**: nyatakan cara revert semasa meminta kebenaran (Langkah 4). Revert di live ialah satu deploy dan memerlukan **YA** yang baharu.
+* **Had `rclone copy`**: fail baharu tidak dipadam di live semasa revert, dan `--update` melangkau fail yang lebih baharu di live. Bandingkan fail localhost dengan live selepas setiap deploy atau revert.
+
 ### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail idamlogs.md
 * Rakamkan setiap perubahan/permintaan ke dalam fail idamlogs.md mengikut format asal **RBM-XXX**.
 * Catat ID (RBM-xxx), modul terlibat, ringkasan impak, dan nombor commit Git yang terhasil.
