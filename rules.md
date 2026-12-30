@@ -753,7 +753,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Recovery tag**: `backup/pre-rbm193-2026-12-30` telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert` commit RBM-193.
-* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone 1/1 fail, tanpa ralat).
 
 ---
 
