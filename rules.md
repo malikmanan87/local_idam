@@ -354,7 +354,8 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-190** | Tambah **Syarat Revert** pada Iron Rule (seksyen 2.3, Langkah 2) — setiap perubahan selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug (kod, database, fail luar git, live server). Dokumentasi sahaja. | `idamlogs.md` | **SELESAI** | `e107952` |
 | **RBM-191** | Tukar nama fail `idamlogs.md` kepada `rules.md` dan kemaskini rujukan pada halaman Change Log. Rekod RBM terdahulu yang menyebut `idamlogs.md` merujuk kepada fail yang sama. | `rules.md`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php` | **SELESAI** | `d979d0e`, `a4cd0a7` |
 | **RBM-192** | Pulihkan ciri **View Registered** (RBM-187) bersama pembetulan backdrop (RBM-188), dan betulkan dua pepijat: `ReferenceError: resetGridMatrix is not defined` semasa menukar tarikh simpanan, serta mesej ralat server yang tidak dipaparkan dalam modal. | `app/Views/forms/bulk_registration.php`, `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `79e3802` |
-| **RBM-193** | Ubah Iron Rule: deploy dengan satu `rclone copy` sahaja, tanpa bandingan localhost dengan live, untuk mengelakkan SSH disekat. Dokumentasi sahaja. | `rules.md` | **SELESAI** | Commit "RBM-193" |
+| **RBM-193** | Ubah Iron Rule: deploy dengan satu `rclone copy` sahaja, tanpa bandingan localhost dengan live, untuk mengelakkan SSH disekat. Dokumentasi sahaja. | `rules.md` | **SELESAI** | `830f392` |
+| **RBM-194** | Betulkan Change Log (Settings) yang tidak memaparkan 12 entri RBM kerana format status/commit berbeza, dan buang penanda Markdown daripada tajuk. | `app/Controllers/AdminController.php`, `rules.md` | **SELESAI** | `a358f9b` |
 
 ---
 
@@ -754,6 +755,30 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm193-2026-12-30` telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert` commit RBM-193.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone 1/1 fail, tanpa ralat).
+
+---
+
+### RBM-194: Change Log Memaparkan Semua Entri RBM
+
+* **Tujuan**: Memastikan Settings > Change Log sepadan dengan senarai RBM dalam `rules.md`.
+
+* **Punca**: Pola dalam `changeLogAjax()` hanya menerima status satu perkataan huruf besar, commit dalam backtick dan nombor RBM tanpa huruf. 12 baris tercicir: RBM-52, 53, 96b, 96c, 96d, 96e, 184, 186, 187, 188, 189 dan 193.
+
+* **Tindakan**:
+  * `AdminController::changeLogAjax()`: hanya nombor RBM (boleh berhuruf) dan tajuk disemak; penanda Markdown dibuang daripada tajuk.
+  * `rules.md`: betulkan ruang commit pada baris RBM-193.
+
+* **Skop**: Tiada perubahan skema DB. RBM lama yang tiada baris dalam jadual ringkasan (contoh: 55, 58, 120 hingga 126) kekal tidak dipaparkan.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks.
+  * Change Log dalam Microsoft Edge headless: semua baris jadual dipaparkan, terbaharu di atas, butang Refresh berfungsi, Role 1 disekat (HTTP 403), tiada ralat JavaScript.
+  * API dan regresi modul: **149 PASS, 0 FAIL**. Tiada log ralat baharu.
+
+* **Commit**: `a358f9b` (kod)
+* **Recovery tag**: `backup/pre-rbm194-2026-12-30` (pada `e65a900`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert a358f9b`.
+* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
 
 ---
 
