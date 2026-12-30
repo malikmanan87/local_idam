@@ -156,6 +156,29 @@ $wallpaperCatalog = [
             }
             ?>
 
+            <?php
+            // RBM-201: masa backup terakhir di sebelah unit, untuk semua peranan
+            $dailyBackupStatus = $role > 0 ? \App\Libraries\DailyBackup::status($systemState['settings'], $isMaintenanceActive) : '';
+            ?>
+            <?php if ($dailyBackupStatus !== ''): ?>
+                <?php
+                [$backupDot, $backupNote] = [
+                    'done'    => ['#28c76f', ''],
+                    'due'     => ['#0dcaf0', "(today's backup in progress)"],
+                    'running' => ['#0dcaf0', "(today's backup in progress)"],
+                    'failed'  => ['#ffc107', "(today's backup not completed)"],
+                    'paused'  => ['#adb5bd', '(paused during maintenance)'],
+                ][$dailyBackupStatus];
+                $backupTime = \App\Libraries\DailyBackup::lastLabel($systemState['settings']);
+                $backupTag  = $role === 3 ? 'a' : 'span';
+                ?>
+                <<?= $backupTag ?> id="navLastBackup" class="d-none d-lg-inline-block text-white small text-decoration-none text-nowrap me-2" title="<?= esc(trim("Last backup: {$backupTime} {$backupNote}"), 'attr') ?>"<?php if ($backupTag === 'a'): ?> href="<?= base_url('admin/settings#tab-reset') ?>"<?php endif; ?>>
+                    <span class="backup-dot" style="color: <?= $backupDot ?>;">&#9679;</span>
+                    Last backup: <span class="backup-time"><?= esc($backupTime) ?></span>
+                    <span class="backup-note d-none d-xl-inline"><?= esc($backupNote) ?></span>
+                </<?= $backupTag ?>>
+            <?php endif; ?>
+
             <?php if ($role === 3): ?>
                 <div class="dropdown" id="unitViewSelector">
                     <button type="button" class="btn btn-sm <?= $unitViewIds === [] ? 'btn-outline-light' : 'btn-warning' ?> dropdown-toggle d-flex align-items-center"
@@ -826,7 +849,6 @@ $wallpaperCatalog = [
         });
     </script>
 
-    <?php $dailyBackupStatus = (int)session('role') > 0 ? \App\Libraries\DailyBackup::status($systemState['settings'], $isMaintenanceActive) : ''; ?>
     <?php if ($dailyBackupStatus === 'due'): ?>
         <script>
             // RBM-198: backup harian automatik — berjalan senyap selepas halaman siap dimuat
@@ -840,13 +862,14 @@ $wallpaperCatalog = [
                     })
                         .then(function (res) { return res.json(); })
                         .then(function (data) {
-                            // RBM-199: kemas kini baris Last backup di footer
-                            const line = document.getElementById('footerLastBackup');
+                            // RBM-199: kemas kini Last backup di bar atas
+                            const line = document.getElementById('navLastBackup');
                             if (line && (data.status === 'done' || data.status === 'failed')) {
                                 const done = data.status === 'done';
                                 line.querySelector('.backup-dot').style.color = done ? '#28c76f' : '#ffc107';
                                 if (done) line.querySelector('.backup-time').textContent = data.last_backup;
                                 line.querySelector('.backup-note').textContent = done ? '' : "(today's backup not completed)";
+                                line.title = line.textContent.replace(/\s+/g, ' ').trim().replace(/^\S+ /, '');
                             }
                             document.dispatchEvent(new CustomEvent('idam:daily-backup', { detail: data.status }));
                         })
@@ -862,24 +885,6 @@ $wallpaperCatalog = [
     <footer class="text-center text-muted py-3 border-top small">
         Developed by <strong>JTM HoSZA</strong> &copy; 2026 &nbsp;|&nbsp; i-DAM System &nbsp;|&nbsp;
         <small>Best viewed with Microsoft Edge / Google Chrome</small>
-        <?php if ($dailyBackupStatus !== ''): // RBM-199: masa backup terakhir untuk semua peranan ?>
-            <?php
-            [$backupDot, $backupNote] = [
-                'done'    => ['#28c76f', ''],
-                'due'     => ['#0dcaf0', "(today's backup in progress)"],
-                'running' => ['#0dcaf0', "(today's backup in progress)"],
-                'failed'  => ['#ffc107', "(today's backup not completed)"],
-                'paused'  => ['#adb5bd', '(paused during maintenance)'],
-            ][$dailyBackupStatus];
-            $backupTag = (int)session('role') === 3 ? 'a' : 'span';
-            ?>
-            &nbsp;|&nbsp;
-            <<?= $backupTag ?> id="footerLastBackup" class="badge bg-dark text-white fw-normal text-decoration-none text-wrap position-relative" style="font-size: 0.8rem; z-index: 2;"<?php if ($backupTag === 'a'): ?> href="<?= base_url('admin/settings#tab-reset') ?>" title="Open Settings &gt; Data Reset"<?php endif; ?>>
-                <span class="backup-dot" style="color: <?= $backupDot ?>;">&#9679;</span>
-                Last backup: <span class="backup-time"><?= esc(\App\Libraries\DailyBackup::lastLabel($systemState['settings'])) ?></span>
-                <span class="backup-note"><?= esc($backupNote) ?></span>
-            </<?= $backupTag ?>>
-        <?php endif; ?>
     </footer>
 </body>
 

@@ -922,8 +922,8 @@
         }
         // ==== RBM-139 END ====
 
-        // RBM-199: pautan Last backup di footer — buka tab Data Reset tanpa muat semula jika sudah di halaman ini
-        document.getElementById('footerLastBackup')?.addEventListener('click', function (e) {
+        // RBM-199: pautan Last backup di bar atas — buka tab Data Reset tanpa muat semula jika sudah di halaman ini
+        document.getElementById('navLastBackup')?.addEventListener('click', function (e) {
             if (activateSettingsTab('#tab-reset')) {
                 e.preventDefault();
                 window.scrollTo({ top: 0 });
