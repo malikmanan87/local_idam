@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\UnitScope;
 use App\Models\UnitsModel;
 use App\Models\SpecimensModel;
 use DateTime;
@@ -35,15 +36,7 @@ class ReportController extends BaseController
      */
     protected function getSessionUnitIds()
     {
-        $raw = session()->get('unit_id') ?? [];
-        if (is_string($raw)) {
-            $ids = explode(',', $raw);
-        } elseif (is_numeric($raw)) {
-            $ids = [(int)$raw];
-        } else {
-            $ids = (array)$raw;
-        }
-        return array_filter(array_map('intval', array_map('trim', $ids)));
+        return UnitScope::ids();
     }
 
     public function index()
@@ -52,14 +45,13 @@ class ReportController extends BaseController
         $db = \Config\Database::connect();
         $unitsModel = new UnitsModel();
 
-        $role = (int)session()->get('role');
         $sessionUnitIds = $this->getSessionUnitIds();
 
         // Indikator Tab Aktif (Default: stats)
         $activeTab = $this->request->getGet('tab') ?? 'stats';
 
         // Sekatan Unit: Admin (3) melihat semua unit; Super User (2) hanya unit sendiri
-        if ($role === 3) {
+        if (!UnitScope::restricted()) {
             $unitsData = $unitsModel->where('status', '1')->findAll();
         } else {
             $unitsData = !empty($sessionUnitIds)
@@ -93,7 +85,7 @@ class ReportController extends BaseController
         $unitFilterSql = "";
         $queryParams   = [$startDateStats];
 
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $placeholders = implode(',', array_fill(0, count($sessionUnitIds), '?'));
                 $unitFilterSql = " AND s.units_id IN ($placeholders) ";
@@ -143,7 +135,7 @@ class ReportController extends BaseController
         return view('tables/combined_report', [
             'title'              => 'Centralized Reports',
             'units'              => $unitsData,
-            'userRole'           => $role,
+            'allUnits'           => !UnitScope::restricted(),
             // Tab 1
             'statsReports'       => $statsReports,
             'selectedDuration'   => $duration,
@@ -167,7 +159,6 @@ class ReportController extends BaseController
      */
     public function disposalAuditAjax()
     {
-        $role = (int)(session()->get('role') ?? 0);
         $sessionUnitIds = $this->getSessionUnitIds();
 
         $draw        = (int)($this->request->getPost('draw') ?? 1);
@@ -192,7 +183,7 @@ class ReportController extends BaseController
             ->where('s.disposed_at IS NOT NULL');
 
         // Sekatan Keselamatan: Role bukan 3 (Admin) terhad kepada spesimen unit sendiri
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $builder->whereIn('s.units_id', $sessionUnitIds);
             } else {
@@ -309,7 +300,6 @@ class ReportController extends BaseController
      */
     public function cancelledAuditAjax()
     {
-        $role = (int)(session()->get('role') ?? 0);
         $sessionUnitIds = $this->getSessionUnitIds();
 
         $draw        = (int)($this->request->getPost('draw') ?? 1);
@@ -333,7 +323,7 @@ class ReportController extends BaseController
             ->where('s.status', 0);
 
         // Sekatan Keselamatan: Role bukan 3 (Admin) terhad kepada spesimen unit sendiri
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $builder->whereIn('s.units_id', $sessionUnitIds);
             } else {
@@ -443,7 +433,6 @@ class ReportController extends BaseController
     {
         $this->enforceSecurityClearance();
 
-        $role = (int)(session()->get('role') ?? 0);
         $sessionUnitIds = $this->getSessionUnitIds();
 
         $type = $this->request->getPost('type') ?? 'disposal';
@@ -463,7 +452,7 @@ class ReportController extends BaseController
                 ->where('s.disposed_at IS NOT NULL');
 
             // Sekatan Keselamatan: Role bukan 3 (Admin) terhad kepada spesimen unit sendiri
-            if ($role !== 3) {
+            if (UnitScope::restricted()) {
                 if (!empty($sessionUnitIds)) {
                     $builder->whereIn('s.units_id', $sessionUnitIds);
                 } else {
@@ -528,7 +517,7 @@ class ReportController extends BaseController
                 ->where('s.status', 0);
 
             // Sekatan Keselamatan: Role bukan 3 (Admin) terhad kepada spesimen unit sendiri
-            if ($role !== 3) {
+            if (UnitScope::restricted()) {
                 if (!empty($sessionUnitIds)) {
                     $builder->whereIn('s.units_id', $sessionUnitIds);
                 } else {

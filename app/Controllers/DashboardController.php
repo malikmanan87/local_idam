@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\UnitScope;
 use App\Models\SpecimensModel;
 
 class DashboardController extends BaseController
@@ -14,22 +15,11 @@ class DashboardController extends BaseController
         // ============================================================
         // ROLE-BASED SESSION FILTERING
         // ============================================================
-        $role = (int) session()->get('role');
-        $rawSessionUnits = session()->get('unit_id') ?? [];
+        $sessionUnitIds = UnitScope::ids();
 
-        // Normalisasi unit_id sesi kepada array integer bersih
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
-
-        // Helper: tapis query ikut unit jika role bukan 3 (Admin)
-        $applyUnitFilter = function ($query, $unitColumn = 'specimens.units_id') use ($role, $sessionUnitIds) {
-            if ($role !== 3) {
+        // Helper: tapis query ikut skop unit (RBM-196: termasuk Unit View Admin)
+        $applyUnitFilter = function ($query, $unitColumn = 'specimens.units_id') use ($sessionUnitIds) {
+            if (UnitScope::restricted()) {
                 if (!empty($sessionUnitIds)) {
                     $query->whereIn($unitColumn, $sessionUnitIds);
                 } else {
@@ -158,7 +148,7 @@ class DashboardController extends BaseController
         }
 
         // Resolve unit label for dashboard title
-        if ($role === 3) {
+        if (!UnitScope::restricted()) {
             $unitLabel = 'All Units';
         } elseif (!empty($sessionUnitIds)) {
             $unitNames = $db->table('units')

@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
 use App\Libraries\SystemSettingsService;
+use App\Libraries\UnitScope;
 use App\Models\StoragesModel;
 use App\Models\ContainersModel;
 use App\Models\UnitsModel;
@@ -31,30 +32,11 @@ class MaintenanceController extends BaseController
         // RBM-162: Allowed unit codes for relocate dropdown
         // Role 2 restricted to assigned units; Role 3 (Admin) sees all units.
         // Frontend uses restrictUnits flag (fail-closed when empty).
-        $role = (int)(session()->get('role') ?? 0);
         $allowedUnitCodes = [];
 
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             try {
-                $rawSessionUnits = session()->get('unit_id') ?? [];
-                if (is_array($rawSessionUnits)) {
-                    $sessionUnitIds = $rawSessionUnits;
-                } elseif (is_string($rawSessionUnits)) {
-                    $sessionUnitIds = explode(',', $rawSessionUnits);
-                } elseif (is_numeric($rawSessionUnits)) {
-                    $sessionUnitIds = [(int)$rawSessionUnits];
-                } else {
-                    $sessionUnitIds = [];
-                }
-
-                $sessionUnitIds = array_values(array_unique(array_filter(array_map(
-                    static function ($v) {
-                        return (int) trim((string) $v);
-                    },
-                    $sessionUnitIds
-                ), static function ($v) {
-                    return $v > 0;
-                })));
+                $sessionUnitIds = UnitScope::ids();
 
                 if (!empty($sessionUnitIds)) {
                     // NOTE: CI4 has no pluck(); use getResultArray() + array_column()
@@ -72,6 +54,14 @@ class MaintenanceController extends BaseController
 
         $data['allowedUnitCodes'] = $allowedUnitCodes;
 
+        // RBM-196: Unit View Admin turut menapis senarai unit, storan dan container di halaman ini
+        $adminView = UnitScope::adminUnits() !== [];
+        if ($adminView) {
+            $inView = static fn ($row) => in_array($row['units_code'], $allowedUnitCodes, true);
+            $data['units']    = array_values(array_filter($data['units'], $inView));
+            $data['storages'] = array_values(array_filter($data['storages'], $inView));
+        }
+
         // RBM-173: Relocate button lock controlled by Admin-only setting (default locked when absent).
         $allSettings = SystemSettingsService::getAllSettings($db);
         $data['relocateEnabled'] = (($allSettings['relocate_enabled'] ?? '0') === '1');
@@ -85,6 +75,9 @@ class MaintenanceController extends BaseController
             ->get();
 
         $data['containers'] = $builder->getResultArray();
+        if ($adminView) {
+            $data['containers'] = array_values(array_filter($data['containers'], $inView));
+        }
 
         // Count active specimens (status = 1) per unit, storage, and container for safety warnings
         $activeByUnit = [];
@@ -493,7 +486,7 @@ class MaintenanceController extends BaseController
      * RBM-165: Senarai storan destinasi sepadan (jenis + durasi sama, aktif, dalam skop unit)
      * beserta bilangan slot kosong terkini (container aktif x 100 - slot digunakan status=1).
      */
-    private function buildRelocateDestinations($db, array $sourceStorage, int $sourceStorageId, int $role, array $sessionUnitIds): array
+    private function buildRelocateDestinations($db, array $sourceStorage, int $sourceStorageId, array $sessionUnitIds): array
     {
         $sourceType     = (string)($sourceStorage['storage_type'] ?? '');
         $sourceDuration = (int)($sourceStorage['duration_id'] ?? 0);
@@ -512,7 +505,7 @@ class MaintenanceController extends BaseController
             return [];
         }
 
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (empty($sessionUnitIds)) {
                 return [];
             }
@@ -707,26 +700,9 @@ class MaintenanceController extends BaseController
             }
 
             // Unit scope check for Role 2 (RBM-162: robust parsing + fail-closed)
-            $rawSessionUnits = session()->get('unit_id') ?? [];
-            if (is_array($rawSessionUnits)) {
-                $sessionUnitIds = $rawSessionUnits;
-            } elseif (is_string($rawSessionUnits)) {
-                $sessionUnitIds = explode(',', $rawSessionUnits);
-            } elseif (is_numeric($rawSessionUnits)) {
-                $sessionUnitIds = [(int)$rawSessionUnits];
-            } else {
-                $sessionUnitIds = [];
-            }
-            $sessionUnitIds = array_values(array_unique(array_filter(array_map(
-                static function ($v) {
-                    return (int) trim((string) $v);
-                },
-                $sessionUnitIds
-            ), static function ($v) {
-                return $v > 0;
-            })));
+            $sessionUnitIds = UnitScope::ids();
 
-            if ($role !== 3) {
+            if (UnitScope::restricted()) {
                 if (empty($sessionUnitIds)) {
                     $db->transRollback();
                     return $this->response->setJSON(['success' => false, 'message' => 'Your account has no assigned unit. Relocation is not permitted.']);
@@ -957,7 +933,7 @@ class MaintenanceController extends BaseController
 
         $destinations = [];
         try {
-            $destinations = $this->buildRelocateDestinations($db, $sourceStorage, $sourceStorageId, $role, $sessionUnitIds);
+            $destinations = $this->buildRelocateDestinations($db, $sourceStorage, $sourceStorageId, $sessionUnitIds);
         } catch (\Throwable $e) {
             log_message('error', '[relocateStorage][destinations] ' . $e->getMessage());
         }

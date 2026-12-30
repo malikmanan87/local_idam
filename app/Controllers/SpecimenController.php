@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
+use App\Libraries\UnitScope;
 use App\Models\UnitsModel;
 use App\Models\StoragesModel;
 use App\Models\ContainersModel;
@@ -32,17 +33,7 @@ class SpecimenController extends BaseController
         // ROLE-BASED SESSION FILTERING & ACCESSIBILITY MATRIX
         // ============================================================
         $role = (int) session()->get('role');
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-
-        // Normalisasi data unit_id dari sesi kepada bentuk Array Integer yang bersih
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         // Membina Query Asas bagi Pautan Sejarah Pendaftaran (48 Jam Terakhir)
         $query = $specimensModel
@@ -52,8 +43,8 @@ class SpecimenController extends BaseController
             ->join('storages', 'containers.storage_id = storages.storage_id', 'left')
             ->where('specimens.created_at >=', date('Y-m-d H:i:s', strtotime('-48 hours')));
 
-        // SEKATAN KESELAMATAN: Jika BUKAN Superuser (2) atau Admin (3), tapis data ikut skop unit pengguna sahaja
-        if ($role !== 2 && $role !== 3) {
+        // SEKATAN KESELAMATAN: Superuser (2) nampak semua; User (1) dan Admin (3) dengan Unit View ditapis ikut unit
+        if ($role !== 2 && UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $query->whereIn('specimens.units_id', $sessionUnitIds);
             } else {
@@ -215,22 +206,10 @@ class SpecimenController extends BaseController
             ]);
         }
 
-        $userRole = (int) (session()->get('role') ?? 0);
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int) $rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array) $rawSessionUnits;
-        }
-        $sessionUnitIds = array_values(array_filter(
-            array_map('intval', array_map('trim', $sessionUnitIds)),
-            static fn ($id) => $id > 0
-        ));
+        $sessionUnitIds = UnitScope::ids();
 
         // Role 1 & 2 are restricted to assigned units; Role 3 (Admin) has cross-unit access.
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             $containerUnitId = (int) ($container['units_id'] ?? 0);
             if (empty($sessionUnitIds) || !in_array($containerUnitId, $sessionUnitIds, true)) {
                 return $this->response->setStatusCode(403)->setJSON([
@@ -245,7 +224,7 @@ class SpecimenController extends BaseController
             ->where('s.container_id', $containerId)
             ->where('s.status', self::STATUS_ACTIVE);
 
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             $query->whereIn('s.units_id', $sessionUnitIds);
         }
 
@@ -610,18 +589,7 @@ class SpecimenController extends BaseController
         \App\Libraries\SystemSettingsService::ensureSpecimenIndexes($db);
 
         // 1. Ambil data sekuriti peranan dan unit daripada sesi aktif pelayar
-        $userRole = (int)(session()->get('role') ?? 0);
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-
-        // Normalisasi data unit daripada string/array kepada tatanan array integer bersih
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         // 2. Query Builder ringan untuk Grid Matrix Visualizer (7 lajur diperlukan)
         $specimensQuery = $db->table('specimens s')
@@ -642,7 +610,7 @@ class SpecimenController extends BaseController
             ->where('s.specimens_code !=', '');
 
         // SEKURITI SPESIMEN: Jika BUKAN Superuser/Admin (Role 3), hadkan ikut unit dalam sesi
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $specimensQuery->whereIn('s.units_id', $sessionUnitIds);
             } else {
@@ -660,7 +628,7 @@ class SpecimenController extends BaseController
             ->join('units u', 'st.units_code = u.units_code', 'left');
 
         // SEKURITI KONTENA: Diubah ke u.units_id (Membaca alias jadual units yang di-join)
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $containersQuery->whereIn('u.units_id', $sessionUnitIds);
             } else {
@@ -696,7 +664,7 @@ class SpecimenController extends BaseController
         $unitsQuery = $db->table('units')->select('units_code, units_name, status');
 
         // SEKURITI TAB DROPDOWN: Hadkan tab atas mengikut skop unit milik staf sahaja
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $unitsQuery->whereIn('units_id', $sessionUnitIds);
             } else {
@@ -728,17 +696,7 @@ class SpecimenController extends BaseController
         \App\Libraries\SystemSettingsService::ensureSpecimenIndexes($db);
 
         // 1. Ambil data sekuriti peranan dan unit daripada sesi aktif pelayar
-        $userRole = (int)(session()->get('role') ?? 0);
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         $statusMap = [
             0 => ['label' => 'Inactive', 'class' => 'bg-danger'],
@@ -777,7 +735,7 @@ class SpecimenController extends BaseController
         }
 
         // SEKURITI SPESIMEN: Role 1 & 2 terhad kepada unit sendiri, Role 3 (Admin) semua
-        if ($userRole !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $baseBuilder->whereIn('s.units_id', $sessionUnitIds);
             } else {
@@ -972,16 +930,7 @@ class SpecimenController extends BaseController
 
         // Session role & unit filtering
         $role            = (int)(session()->get('role') ?? 0);
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         // DataTables standard parameters
         $draw        = (int)($this->request->getPost('draw') ?? 1);
@@ -1009,7 +958,7 @@ class SpecimenController extends BaseController
         }
 
         // Role-based access control (Role 3 = Admin sees all units)
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $baseBuilder->whereIn('u.units_id', $sessionUnitIds);
             } else {
@@ -1173,6 +1122,10 @@ class SpecimenController extends BaseController
             return redirect()->back()->with('error', 'Unauthorized access.');
         }
 
+        if (UnitScope::isStale($this->request)) {
+            return redirect()->back()->with('error', UnitScope::STALE_MESSAGE);
+        }
+
         $days   = (int) ($this->request->getPost('days') ?? 7);
         $reason = trim($this->request->getPost('reason') ?? '');
 
@@ -1193,16 +1146,7 @@ class SpecimenController extends BaseController
         $email = explode('@', $fullEmail)[0];
 
         // Session role & unit filtering — sekat request disposal kepada unit milik pengguna sahaja
-        $role            = (int)(session()->get('role') ?? 0);
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         // Perform standard update on remaining unrequested items
         $updateQuery = $db->table('specimens')
@@ -1216,7 +1160,7 @@ class SpecimenController extends BaseController
             $updateQuery->where('created_at <=', date("Y-m-d H:i:s", strtotime("-{$eligibleDays} days")));
         }
 
-        $updateQuery->whereIn('container_id', function ($sub) use ($durationIds, $role, $sessionUnitIds) {
+        $updateQuery->whereIn('container_id', function ($sub) use ($durationIds, $sessionUnitIds) {
                 $sub->select('c.container_id')
                     ->from('containers c')
                     ->join('storages st', 'c.storage_id = st.storage_id')
@@ -1224,7 +1168,7 @@ class SpecimenController extends BaseController
                     ->whereIn('c.duration_id', $durationIds);
 
                 // Role 3 (Admin) nampai semua unit; pelainya sekat kepada unit milik akaun
-                if ($role !== 3) {
+                if (UnitScope::restricted()) {
                     if (!empty($sessionUnitIds)) {
                         $sub->whereIn('u.units_id', $sessionUnitIds);
                     } else {
@@ -1284,6 +1228,15 @@ class SpecimenController extends BaseController
             ]);
         }
 
+        if (UnitScope::isStale($this->request)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => UnitScope::STALE_MESSAGE,
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        }
+
         $specimenCodes = $this->request->getPost('specimen_codes');
 
         if (empty($specimenCodes) || !is_array($specimenCodes)) {
@@ -1296,18 +1249,7 @@ class SpecimenController extends BaseController
         }
 
         // Unit scope — Role 3 nampai semua unit, Role 1/2 terhad kepada unit sesi
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
-        $scopeSql = ($role !== 3 && !empty($sessionUnitIds))
-            ? 'EXISTS (SELECT 1 FROM containers c JOIN storages st ON c.storage_id = st.storage_id JOIN units u ON st.units_code = u.units_code WHERE c.container_id = s.container_id AND u.units_id IN (' . implode(',', array_fill(0, count($sessionUnitIds), '?')) . '))'
-            : ($role !== 3 ? '1 = 0' : '1 = 1');
+        $sessionUnitIds = UnitScope::ids();
 
         $db = \Config\Database::connect();
         $db->transBegin();
@@ -1327,12 +1269,16 @@ class SpecimenController extends BaseController
                     ->where('s.status', 1) // Hanya specimen Active
                     ->where('s.request_to_dispose_at', null); // Belum pernah direquest
 
-                if ($role !== 3 && !empty($sessionUnitIds)) {
-                    $builder->join('containers c', 'c.container_id = s.container_id')
-                        ->join('storages st', 'st.storage_id = c.storage_id')
-                        ->join('units u', 'u.units_code = st.units_code')
-                        ->whereIn('u.units_id', $sessionUnitIds);
-                } elseif ($role !== 3) {
+                if (UnitScope::restricted() && !empty($sessionUnitIds)) {
+                    // RBM-196: subquery, kerana CI4 mengabaikan join() pada UPDATE ("Unknown column u.units_id")
+                    $builder->whereIn('s.container_id', static function ($sub) use ($sessionUnitIds) {
+                        return $sub->select('c.container_id')
+                            ->from('containers c')
+                            ->join('storages st', 'c.storage_id = st.storage_id')
+                            ->join('units u', 'st.units_code = u.units_code')
+                            ->whereIn('u.units_id', $sessionUnitIds);
+                    });
+                } elseif (UnitScope::restricted()) {
                     // Role 1/2 tanpa unit di sesi — tidak boleh mengakses apa-apa specimen
                     $outOfScopeCodes[] = $code;
                     continue;
@@ -1449,6 +1395,15 @@ class SpecimenController extends BaseController
             ]);
         }
 
+        if (UnitScope::isStale($this->request)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => UnitScope::STALE_MESSAGE,
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        }
+
         $specimenCodes = $this->request->getPost('specimen_codes');
 
         if (empty($specimenCodes) || !is_array($specimenCodes)) {
@@ -1461,15 +1416,7 @@ class SpecimenController extends BaseController
         }
 
         // Unit scope — Role 3 nampai semua unit, Role 2 terhad kepada unit sesi
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         $db = \Config\Database::connect();
         $db->transBegin();
@@ -1489,7 +1436,7 @@ class SpecimenController extends BaseController
                     ->where('s.specimens_code', $code)
                     ->where('s.status', 1);
 
-                if ($role !== 3) {
+                if (UnitScope::restricted()) {
                     if (empty($sessionUnitIds)) {
                         $ineligibleReasons[$code] = 'no unit scope in session';
                         continue;
@@ -1601,6 +1548,15 @@ class SpecimenController extends BaseController
             ]);
         }
 
+        if (UnitScope::isStale($this->request)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => UnitScope::STALE_MESSAGE,
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash()
+            ]);
+        }
+
         $days = (int)($this->request->getPost('days') ?? 0);
         $durationMap  = [7 => [1], 14 => [2, 4], 21 => [3], 5 => [5]];
         $thresholdMap = [7 => 6, 14 => 13, 21 => 20, 5 => 0];
@@ -1618,15 +1574,7 @@ class SpecimenController extends BaseController
         }
 
         // Session role & unit filtering
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         $db = \Config\Database::connect();
         $db->transBegin();
@@ -1643,7 +1591,7 @@ class SpecimenController extends BaseController
                 ->join('units u', 'st.units_code = u.units_code')
                 ->whereIn('c.duration_id', $durationIds);
 
-            if ($role !== 3) {
+            if (UnitScope::restricted()) {
                 if (!empty($sessionUnitIds)) {
                     $containersBuilder->whereIn('u.units_id', $sessionUnitIds);
                 } else {
@@ -1776,17 +1724,7 @@ class SpecimenController extends BaseController
         // ============================================================
         // ROLE-BASED UNIT FILTERING
         // ============================================================
-        $role = (int) session()->get('role');
-        $rawSessionUnits = session()->get('unit_id') ?? [];
-
-        if (is_string($rawSessionUnits)) {
-            $sessionUnitIds = explode(',', $rawSessionUnits);
-        } elseif (is_numeric($rawSessionUnits)) {
-            $sessionUnitIds = [(int)$rawSessionUnits];
-        } else {
-            $sessionUnitIds = (array)$rawSessionUnits;
-        }
-        $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+        $sessionUnitIds = UnitScope::ids();
 
         $db = \Config\Database::connect();
         $builder = $db->table('specimens s')
@@ -1797,7 +1735,7 @@ class SpecimenController extends BaseController
             ->where('s.status', self::STATUS_ACTIVE);
 
         // Tapis mengikut unit jika Role 2 (Superuser), Role 3 (Admin) nampak semua
-        if ($role !== 3) {
+        if (UnitScope::restricted()) {
             if (!empty($sessionUnitIds)) {
                 $builder->whereIn('u.units_id', $sessionUnitIds);
             } else {

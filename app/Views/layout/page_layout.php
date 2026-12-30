@@ -46,6 +46,7 @@ $wallpaperCatalog = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>iDam HoSZA</title>
     <meta name="csrf-token" content="<?= csrf_hash() ?>">
+    <meta name="unit-view" content="<?= esc(\App\Libraries\UnitScope::token(), 'attr') ?>">
 
     <link href="<?= base_url('css/styles.css') ?>" rel="stylesheet" />
     <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/dataTables.bootstrap5.min.css') ?>">
@@ -124,8 +125,16 @@ $wallpaperCatalog = [
             $unitIds = session('unit_id') ?? [];
             $unitNamesString = '';
 
+            // RBM-196: Admin memilih unit melalui Unit View
+            $unitViewOptions = [];
+            $unitViewIds     = \App\Libraries\UnitScope::adminUnits();
+
             if ($role === 3) {
-                $unitNamesString = 'All Units Workspaces';
+                $unitNamesString = 'All Units';
+                $unitViewOptions = $dbConnection->table('units')->select('units_id, units_name')->orderBy('units_name', 'ASC')->get()->getResultArray();
+                if ($unitViewIds !== []) {
+                    $unitNamesString = implode(', ', array_column(array_filter($unitViewOptions, static fn ($u) => in_array((int)$u['units_id'], $unitViewIds, true)), 'units_name'));
+                }
             } elseif (!empty($unitIds) && is_array($unitIds)) {
                 $db = \Config\Database::connect();
                 $unitsQuery = $db->table('units')
@@ -140,9 +149,35 @@ $wallpaperCatalog = [
             }
             ?>
 
-            <?php if (!empty($unitNamesString)): ?>
+            <?php if ($role === 3): ?>
+                <div class="dropdown" id="unitViewSelector">
+                    <button type="button" class="btn btn-sm <?= $unitViewIds === [] ? 'btn-outline-light' : 'btn-warning' ?> dropdown-toggle d-flex align-items-center"
+                        id="btnUnitView" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Unit view: <?= esc($unitNamesString, 'attr') ?>">
+                        <i class="fa-solid fa-building-user me-1"></i>
+                        <span id="navUnitLabel" class="text-truncate d-inline-block" style="max-width: min(240px, 28vw);"><?= esc($unitNamesString) ?></span>
+                    </button>
+                    <form action="<?= base_url('admin/unit-view') ?>" method="POST" class="dropdown-menu dropdown-menu-end shadow m-0" style="max-height: 75vh; overflow-y: auto; width: 320px; max-width: 92vw;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="return_to" value="<?= esc(uri_string(), 'attr') ?>">
+                        <h6 class="dropdown-header">Unit View</h6>
+                        <button type="submit" name="all" value="1" class="dropdown-item small <?= $unitViewIds === [] ? 'active' : '' ?>">All Units</button>
+                        <div class="dropdown-divider"></div>
+                        <?php foreach ($unitViewOptions as $unitOption): ?>
+                            <?php $unitOptionId = (int)$unitOption['units_id']; ?>
+                            <div class="d-flex align-items-center px-3 py-1 small">
+                                <input type="checkbox" class="form-check-input mt-0 me-2 flex-shrink-0" name="units[]" value="<?= $unitOptionId ?>" id="unitView<?= $unitOptionId ?>" <?= in_array($unitOptionId, $unitViewIds, true) ? 'checked' : '' ?>>
+                                <label class="flex-grow-1" for="unitView<?= $unitOptionId ?>"><?= esc($unitOption['units_name']) ?></label>
+                                <button type="submit" name="only" value="<?= $unitOptionId ?>" class="btn btn-link btn-sm p-0 ms-2" title="View this unit only">Only</button>
+                            </div>
+                        <?php endforeach; ?>
+                        <div class="px-3 pt-2"><button type="submit" name="apply" value="1" class="btn btn-primary btn-sm w-100">Apply selected units</button></div>
+                        <div class="dropdown-divider"></div>
+                        <div class="px-3 pb-1 text-muted" style="font-size: 0.75rem;">You keep full Admin access. Users, Audit Trail and Settings always cover all units.</div>
+                    </form>
+                </div>
+            <?php elseif (!empty($unitNamesString)): ?>
                 <span class="text-white-50 small me-2 border-end pe-2">
-                    <i class="fa-solid fa-building-user me-1 text-info"></i> <?= esc($unitNamesString) ?>
+                    <i class="fa-solid fa-building-user me-1 text-info"></i> <span id="navUnitLabel"><?= esc($unitNamesString) ?></span>
                 </span>
             <?php endif; ?>
 
@@ -403,6 +438,11 @@ $wallpaperCatalog = [
             var token = meta ? meta.getAttribute('content') : '';
             if (token) {
                 jQuery.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
+            }
+            // RBM-196: skop unit halaman ini, supaya pelayan boleh mengesan tab lama
+            var unitView = document.querySelector('meta[name="unit-view"]');
+            if (unitView) {
+                jQuery.ajaxSetup({ headers: { 'X-Unit-View': unitView.getAttribute('content') } });
             }
         })();
     </script>

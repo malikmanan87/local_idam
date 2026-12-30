@@ -33,6 +33,9 @@ $routes->group('profile', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->post('refreshSession', 'SessionController::refreshSession');
 });
 
+// RBM-196: Admin memilih unit yang dipaparkan (Unit View)
+$routes->post('admin/unit-view', 'UnitViewController::set', ['filter' => 'role:3']);
+
 /* ----------------- MAINTENANCE ----------------- */
 $routes->group('maintenance', ['filter' => 'role:2,3'], function ($routes) {
     $routes->get('/', 'MaintenanceController::index');

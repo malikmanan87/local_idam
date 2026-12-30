@@ -299,8 +299,8 @@
                                     <div class="col-md-3">
                                         <label class="form-label text-dark small fw-bold">Unit</label>
                                         <select id="unit" class="form-select bg-white">
-                                            <?php if (($userRole ?? 3) === 3 || count($units) > 1): ?>
-                                                <option value="all" <?= $selectedUnit == 'all' ? 'selected' : '' ?>><?= (($userRole ?? 3) === 3) ? 'ALL UNITS' : 'ALL MY UNITS' ?></option>
+                                            <?php if ($allUnits || count($units) > 1): ?>
+                                                <option value="all" <?= $selectedUnit == 'all' ? 'selected' : '' ?>><?= $allUnits ? 'ALL UNITS' : 'ALL MY UNITS' ?></option>
                                             <?php endif; ?>
                                             <?php foreach ($units as $u): ?>
                                                 <option value="<?= $u['units_code'] ?>" <?= ($selectedUnit == $u['units_code'] || count($units) === 1) ? 'selected' : '' ?>><?= $u['units_name'] ?></option>
@@ -376,8 +376,8 @@
                                     <div class="col-md-4">
                                         <label class="form-label text-dark small fw-bold">Laboratory Unit</label>
                                         <select id="cancel_unit" class="form-select bg-white">
-                                            <?php if (($userRole ?? 3) === 3 || count($units) > 1): ?>
-                                                <option value="all" <?= $selectedCancelUnit == 'all' ? 'selected' : '' ?>><?= (($userRole ?? 3) === 3) ? 'ALL UNITS' : 'ALL MY UNITS' ?></option>
+                                            <?php if ($allUnits || count($units) > 1): ?>
+                                                <option value="all" <?= $selectedCancelUnit == 'all' ? 'selected' : '' ?>><?= $allUnits ? 'ALL UNITS' : 'ALL MY UNITS' ?></option>
                                             <?php endif; ?>
                                             <?php foreach ($units as $u): ?>
                                                 <option value="<?= $u['units_code'] ?>" <?= ($selectedCancelUnit == $u['units_code'] || count($units) === 1) ? 'selected' : '' ?>><?= $u['units_name'] ?></option>

@@ -196,7 +196,7 @@
                                                                 <?= $statusMap[$st] ?>
                                                             </button>
                                                         <?php endforeach; ?>
-                                                        <?php $canRelocateStorage = (((int)session('role') === 3) || in_array($s['units_code'], $allowedUnitCodes ?? [], true))
+                                                        <?php $canRelocateStorage = (!\App\Libraries\UnitScope::restricted() || in_array($s['units_code'], $allowedUnitCodes ?? [], true))
                                                             && ((int)($eligibleByStorage[(int)$s['storage_id']] ?? 0) > 0); ?>
                                                         <?php if ($canRelocateStorage): ?>
                                                         <?php $relocateEnabled = !empty($relocateEnabled ?? false); ?>
@@ -318,7 +318,7 @@
         const allStorages = <?= json_encode($storages ?? []) ?>;
         const allContainers = <?= json_encode($relocateContainers ?? []) ?>;
         const eligibleByDay = <?= json_encode($eligibleByDay ?? []) ?>;
-        const restrictUnits = <?= (int)session('role') === 3 ? 'false' : 'true' ?>;
+        const restrictUnits = <?= \App\Libraries\UnitScope::restricted() ? 'true' : 'false' ?>;
         const allowedUnitCodes = <?= json_encode($allowedUnitCodes ?? []) ?>;
 
         const dtUnits = $('#unitTable').DataTable({ responsive: true, autoWidth: false });

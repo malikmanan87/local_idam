@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
 use App\Libraries\SystemSettingsService;
+use App\Libraries\UnitScope;
 use App\Models\UsersModel;
 
 class SessionController extends BaseController
@@ -75,6 +76,7 @@ class SessionController extends BaseController
             'status'    => (int)$user['status'],
             'logged_in' => true
         ]);
+        UnitScope::setAdminUnits([]); // RBM-196: log masuk baharu bermula dengan All Units
 
         AuditTrailService::log('AUTH', 'LOGIN', "User {$user['email']} logged in (Role {$user['role']})", "user:{$user['user_id']}");
 

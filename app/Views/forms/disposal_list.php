@@ -150,6 +150,7 @@
 
                                                 <form action="<?= $requestUrl ?>" method="POST" style="display:inline;">
                                                     <?= csrf_field() ?>
+                                                    <?php if ($role === 3): ?><input type="hidden" name="unit_view" value="<?= esc(\App\Libraries\UnitScope::token(), 'attr') ?>"><?php endif; ?>
                                                     <input type="hidden" name="days" value="<?= $days ?>">
                                                     <input type="hidden" name="reason" value="Bulk disposal request for <?= esc($label) ?> queue">
                                                     <button type="submit" class="btn btn-sm btn-warning"
@@ -615,10 +616,14 @@
                         <div class="alert alert-danger py-2 small mb-0">
                             <i class="fa-solid fa-triangle-exclamation me-1"></i>
                             <strong>Warning:</strong> This bulk action is destructive and non-reversible. Only specimens already marked <strong>Requested</strong> will be disposed. Specimens not yet requested will be skipped. All dispositions are within your unit scope.
+                            <div class="mt-1"><strong>Units affected:</strong> <span id="disposeAllScope"></span></div>
                         </div>
                     </div>
                 `,
                 icon: 'warning',
+                didOpen: function() {
+                    $('#disposeAllScope').text($('#navUnitLabel').text().trim());
+                },
                 showCancelButton: true,
                 confirmButtonColor: '#dc3545',
                 cancelButtonColor: '#6c757d',

@@ -5,17 +5,8 @@
 // ============================================
 // Session Normalization & Type Safety Handler
 // ============================================
-$userRole = (int)(session()->get('role') ?? 0);
-$rawSessionUnits = session()->get('unit_id') ?? [];
-
-if (is_string($rawSessionUnits)) {
-    $sessionUnitIds = explode(',', $rawSessionUnits);
-} elseif (is_numeric($rawSessionUnits)) {
-    $sessionUnitIds = [(int)$rawSessionUnits];
-} else {
-    $sessionUnitIds = (array)$rawSessionUnits;
-}
-$sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
+$sessionUnitIds = \App\Libraries\UnitScope::ids();
+$unitRestricted = \App\Libraries\UnitScope::restricted();
 ?>
 
 <link rel="stylesheet" href="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.css') ?>">
@@ -99,7 +90,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 </div>
             </div>
 
-            <?php if (empty($sessionUnitIds) && $userRole !== 3): ?>
+            <?php if (empty($sessionUnitIds) && $unitRestricted): ?>
                 <div class="alert alert-warning border-0 shadow-sm p-3 mb-3">
                     <strong>⚠️ Data Access Configuration Alert:</strong><br>
                     Your user profile does not have any assigned Laboratory Units. Please contact an Administrator to bind your account to specific unit workspaces.
@@ -195,7 +186,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                             <?php
                                             $unitId = (int)$unit['units_id'];
 
-                                            if ($userRole !== 3 && !in_array($unitId, $sessionUnitIds, true)) {
+                                            if ($unitRestricted && !in_array($unitId, $sessionUnitIds, true)) {
                                                 continue;
                                             }
 
