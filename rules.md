@@ -965,7 +965,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `f941f68` (kod)
 * **Recovery tag**: `backup/pre-rbm201-2026-12-30` (pada `0266992`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert f941f68`.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
