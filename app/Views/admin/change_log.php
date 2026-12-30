@@ -31,7 +31,7 @@
         </div>
     </div>
     <div class="card-footer bg-light text-muted small">
-        Source: <code>idamlogs.md</code> (Git-tracked, latest version).
+        Source: <code>rules.md</code> (Git-tracked, latest version).
     </div>
 </div>
 
