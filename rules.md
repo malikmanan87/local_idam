@@ -841,7 +841,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `4498160` (kod)
 * **Recovery tag**: `backup/pre-rbm196-2026-12-30` (pada `03082c5`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 4498160`. Dua fail baharu akan kekal di live tetapi tidak digunakan.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
