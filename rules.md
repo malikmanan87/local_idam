@@ -28,7 +28,7 @@ Sebelum sebarang perubahan, anda **WAJIB** melakukan ujian pada localhost terleb
 * **Database**: buat backup DB dan sediakan SQL undur sebelum menjalankan sebarang perubahan skema/data. Git tidak melindungi data.
 * **Fail di luar git** (`.env`, `rclone.conf`): simpan salinan asal di luar folder web sebelum mengubah.
 * **Live server**: nyatakan cara revert semasa meminta kebenaran (Langkah 4). Revert di live ialah satu deploy dan memerlukan **YA** yang baharu.
-* **Had `rclone copy`**: fail baharu tidak dipadam di live semasa revert, dan `--update` melangkau fail yang lebih baharu di live. Bandingkan fail localhost dengan live selepas setiap deploy atau revert.
+* **Had `rclone copy`**: fail baharu tidak dipadam di live semasa revert, dan `--update` melangkau fail yang lebih baharu di live.
 
 ### Langkah 3: Kemaskini Setiap Permintaan/Perubahan dalam Fail rules.md
 * Rakamkan setiap perubahan/permintaan ke dalam fail rules.md mengikut format asal **RBM-XXX**.
@@ -54,6 +54,8 @@ Hanya jika jawapan adalah **YA**, kod perintah resmi `rclone copy` akan dipapark
 ```powershell
 C:\rclone\rclone.exe copy "c:\xampp\htdocs\idam" "idam_live:/var/www/idam" --exclude ".git/**" --exclude ".env" --exclude "writable/**" --exclude "vendor/**" --exclude "public/backups/**" --exclude "rclone.conf" --no-update-dir-modtime --update --progress
 ```
+
+**Deploy sahaja (RBM-193):** jalankan perintah `rclone copy` di atas sekali sahaja. **Jangan** jalankan `rclone check`, dry-run atau bandingan localhost dengan live sebelum atau selepas deploy, untuk mengelakkan sambungan SSH disekat oleh server. Kejayaan deploy dinilai daripada output `rclone copy` itu sendiri.
 
 **Tiada lompat langkah. Tiada deploy tanpa kebenaran. Tiada perubahan tanpa dokumentasi terlebih dahulu.**
 
@@ -352,6 +354,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-190** | Tambah **Syarat Revert** pada Iron Rule (seksyen 2.3, Langkah 2) — setiap perubahan selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug (kod, database, fail luar git, live server). Dokumentasi sahaja. | `idamlogs.md` | **SELESAI** | `e107952` |
 | **RBM-191** | Tukar nama fail `idamlogs.md` kepada `rules.md` dan kemaskini rujukan pada halaman Change Log. Rekod RBM terdahulu yang menyebut `idamlogs.md` merujuk kepada fail yang sama. | `rules.md`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php` | **SELESAI** | `d979d0e`, `a4cd0a7` |
 | **RBM-192** | Pulihkan ciri **View Registered** (RBM-187) bersama pembetulan backdrop (RBM-188), dan betulkan dua pepijat: `ReferenceError: resetGridMatrix is not defined` semasa menukar tarikh simpanan, serta mesej ralat server yang tidak dipaparkan dalam modal. | `app/Views/forms/bulk_registration.php`, `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `79e3802` |
+| **RBM-193** | Ubah Iron Rule: deploy dengan satu `rclone copy` sahaja, tanpa bandingan localhost dengan live, untuk mengelakkan SSH disekat. Dokumentasi sahaja. | `rules.md` | **SELESAI** | Commit "RBM-193" |
 
 ---
 
@@ -678,7 +681,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Commit**: `f9804b2` (revert kod)
 * **Recovery tag**: `backup/pre-rbm189-2026-12-29` (pada `a1e517a`, keadaan live semasa sebelum revert) telah di-push ke GitHub sebelum deploy.
-* **Status live**: Belum deploy revert (menunggu kebenaran **YA** untuk rclone). Live masih berada pada RBM-187; selepas deploy revert, live akan kembali kepada keadaan tanpa butang (`7e0fe0a`).
+* **Status live**: Tidak di-deploy; digantikan oleh RBM-192 yang mengekalkan ciri View Registered.
 
 ---
 
@@ -693,7 +696,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `e107952`
 * **Recovery tag**: `backup/pre-rbm190-2026-12-30` (pada `8cc4e24`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert e107952`.
-* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone 6/6 fail, tanpa ralat; bandingan penuh tidak selesai kerana SSH ditolak).
 
 ---
 
@@ -711,7 +714,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `d979d0e` (rename), `a4cd0a7` (rujukan kod)
 * **Recovery tag**: `backup/pre-rbm191-2026-12-30` (pada `957f0d8`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert` commit rekod RBM-191 dahulu (terbaharu ke terlama), kemudian `git revert a4cd0a7` dan `git revert d979d0e`. Kedua-duanya mesti direvert bersama.
-* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone). Selepas deploy, `idamlogs.md` lama kekal di live kerana `rclone copy` tidak memadam fail.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone 6/6 fail, tanpa ralat; bandingan penuh tidak selesai kerana SSH ditolak). `idamlogs.md` lama kekal di live kerana `rclone copy` tidak memadam fail.
 
 ---
 
@@ -736,6 +739,20 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `79e3802` (kod)
 * **Recovery tag**: `backup/pre-rbm192-2026-12-30` (pada `1a2aa4c`, keadaan tanpa butang) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 79e3802` memulangkan kod kepada keadaan tanpa butang View Registered. Revert di live memerlukan deploy dan **YA** baharu.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone 6/6 fail, tanpa ralat; bandingan penuh tidak selesai kerana SSH ditolak).
+
+---
+
+### RBM-193: Deploy Sahaja Tanpa Bandingan Localhost dengan Live
+
+* **Tujuan**: Mengelakkan sambungan SSH disekat oleh server live, atas arahan pengguna. Semasa deploy RBM-190 hingga 192, SSH mula menolak sambungan ketika `rclone check` sedang berjalan (punca sebenar belum disahkan).
+
+* **Skop**: Dokumentasi sahaja (`rules.md`). Tiada perubahan kod atau skema DB.
+
+* **Tindakan**: Buang keperluan bandingan dalam Syarat Revert (Langkah 2) dan tambah peraturan **Deploy sahaja** pada Langkah 5. Keperluan **YA** bagi setiap deploy tidak berubah.
+
+* **Recovery tag**: `backup/pre-rbm193-2026-12-30` telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert` commit RBM-193.
 * **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
 
 ---
