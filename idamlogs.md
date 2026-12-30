@@ -1,6 +1,6 @@
 ﻿# iDAM LOGS — Sistem Rekod Perubahan (Change Log Document)
 **Sistem:** iDAM (Integrated Disposal & Archive Management) - HoSZA UniSZA  
-**Tarikh Dikemaskini:** 29 Disember 2026  
+**Tarikh Dikemaskini:** 30 Disember 2026  
 
 ---
 
@@ -349,6 +349,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-187** | Tambah butang **View Registered** (ikon mata `fa-eye`) sebaris dengan legenda `Available` pada New Entry. Klik butang membuka modal **Registered List** bagi container yang sedang dipilih, memaparkan **Specimen ID** dan **Slot No** sahaja untuk specimen Active (`status = 1`), disusun mengikut `slot_no`. Tambah endpoint AJAX `GET specimen/registeredList/(:num)` dengan kawalan akses unit (Role 1/2 unit sendiri; Role 3 semua unit). Tiada perubahan skema DB. Diuji localhost: 149 PASS, 0 FAIL + ujian browser Edge headless PASS (`errors=[]`). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **REVERTED (RBM-189)** | `8bf0df1`, revert `f9804b2` |
 | **RBM-188** | Betulkan modal **Registered List** tidak boleh dismiss — pindahkan elemen modal ke `document.body` sebelum Bootstrap Modal dipaparkan supaya modal dan `.modal-backdrop` berada dalam stacking context yang sama (bukan dalam `#layoutSidenav` `z-index:1`). Diuji localhost: `php -l` lulus, regresi RBM-187 **149 PASS, 0 FAIL**, ujian browser Edge headless **PASS, `errors=[]`** (klik X, butang Close, Escape, klik luar modal semuanya menutup modal dan membuang backdrop). | `app/Views/forms/bulk_registration.php` | **REVERTED (RBM-189)** | `57d06e9`, revert `f9804b2` |
 | **RBM-189** | Batalkan keseluruhan ciri **View Registered** (RBM-187/188) dan pulangkan kod kepada keadaan asal `7e0fe0a` tanpa butang, modal, endpoint atau route `registeredList` — termasuk pembatalan perubahan paging yang belum di-commit. Diuji localhost: 27 PASS, 0 FAIL (`/specimen` tanpa butang/modal, `/specimen/registeredList/1` HTTP 404, semua modul sedia ada HTTP 200, tiada log ralat baharu). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `f9804b2` |
+| **RBM-190** | Tambah **Syarat Revert** pada Iron Rule (seksyen 2.3, Langkah 2) — setiap perubahan selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug (kod, database, fail luar git, live server). Dokumentasi sahaja. | `idamlogs.md` | **SELESAI** | `e107952` |
 
 ---
 
@@ -676,6 +677,21 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `f9804b2` (revert kod)
 * **Recovery tag**: `backup/pre-rbm189-2026-12-29` (pada `a1e517a`, keadaan live semasa sebelum revert) telah di-push ke GitHub sebelum deploy.
 * **Status live**: Belum deploy revert (menunggu kebenaran **YA** untuk rclone). Live masih berada pada RBM-187; selepas deploy revert, live akan kembali kepada keadaan tanpa butang (`7e0fe0a`).
+
+---
+
+### RBM-190: Syarat Revert pada Iron Rule
+
+* **Tujuan**: Memastikan setiap perubahan yang dibuat selepas kebenaran pengguna boleh direvert jika berlaku error/bug, dan menjadikan `idamlogs.md` satu-satunya sumber peraturan.
+
+* **Skop**: Dokumentasi sahaja (`idamlogs.md`). Tiada perubahan kod atau skema DB.
+
+* **Tindakan**: Tambah **Syarat Revert** pada Langkah 2 dalam seksyen 2.3, meliputi kod, database, fail di luar git, live server dan had `rclone copy`.
+
+* **Commit**: `e107952`
+* **Recovery tag**: `backup/pre-rbm190-2026-12-30` (pada `8cc4e24`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert e107952`.
+* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
 
 ---
 
