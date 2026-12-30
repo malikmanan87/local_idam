@@ -910,7 +910,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `75d3903` (kod)
 * **Recovery tag**: `backup/pre-rbm198-2026-12-30` (pada `536672e`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 75d3903`.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
