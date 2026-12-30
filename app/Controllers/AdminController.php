@@ -545,20 +545,22 @@ class AdminController extends BaseController
                 $content = file_get_contents($path);
                 foreach (explode("\n", $content) as $rawLine) {
                     $line = rtrim($rawLine, "\r");
-                    // Format: | **RBM-114** | Tajuan | `modul` | **SELESAI** | `commit` |
-                    if (preg_match(
-                        '/^\|\s*\*\*RBM-(\d+)\*\*\s*\|(.+?)\|(.+?)\|\s*\*\*([A-Z]+)\*\*\s*\|\s*`(.+?)`\s*\|/',
-                        $line,
-                        $m
-                    )) {
+                    // Format: | **RBM-114** | Tajuk | modul | status | commit |
+                    // RBM-194: hanya nombor (boleh berhuruf, cth. 96b) dan tajuk disemak, supaya baris
+                    // REVERTED / DIBATALKAN atau format status/commit yang berbeza tidak tercicir.
+                    if (preg_match('/^\|\s*\*\*RBM-(\d+)([a-z]?)\*\*\s*\|(.+?)\|/', $line, $m)) {
+                        // Buang penanda Markdown (**tebal**, *condong*, `kod`). Tajuk di-escape oleh view.
+                        $title = str_replace('`', '', $m[3]);
+                        $title = preg_replace('/(\*{1,2})(?=\S)(.+?)(?<=\S)\1/', '$2', $title) ?? $title;
+
                         $entries[] = [
-                            'rbm'   => 'RBM-' . $m[1],
+                            'rbm'   => 'RBM-' . $m[1] . $m[2],
                             'num'   => (int) $m[1],
-                            'title' => trim(strip_tags($m[2])),
+                            'title' => trim($title),
                         ];
                     }
                 }
-                usort($entries, fn($a, $b) => (int) substr($b['rbm'], 4) <=> (int) substr($a['rbm'], 4));
+                usort($entries, fn($a, $b) => [$b['num'], $b['rbm']] <=> [$a['num'], $a['rbm']]);
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }
