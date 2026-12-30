@@ -874,7 +874,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `9ea7624` (kod), `f851fa7` (Operations Guide)
 * **Recovery tag**: `backup/pre-rbm197-2026-12-30` (pada `2742eb6`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert f851fa7 9ea7624`.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
