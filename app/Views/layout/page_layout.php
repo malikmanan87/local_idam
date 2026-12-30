@@ -819,7 +819,8 @@ $wallpaperCatalog = [
         });
     </script>
 
-    <?php if ((int)session('role') > 0 && \App\Libraries\DailyBackup::status($systemState['settings'], $isMaintenanceActive) === 'due'): ?>
+    <?php $dailyBackupStatus = (int)session('role') > 0 ? \App\Libraries\DailyBackup::status($systemState['settings'], $isMaintenanceActive) : ''; ?>
+    <?php if ($dailyBackupStatus === 'due'): ?>
         <script>
             // RBM-198: backup harian automatik — berjalan senyap selepas halaman siap dimuat
             window.addEventListener('load', function () {
@@ -832,6 +833,14 @@ $wallpaperCatalog = [
                     })
                         .then(function (res) { return res.json(); })
                         .then(function (data) {
+                            // RBM-199: kemas kini baris Last backup di footer
+                            const line = document.getElementById('footerLastBackup');
+                            if (line && (data.status === 'done' || data.status === 'failed')) {
+                                const done = data.status === 'done';
+                                line.querySelector('.backup-dot').style.color = done ? '#28c76f' : '#ffc107';
+                                if (done) line.querySelector('.backup-time').textContent = data.last_backup;
+                                line.querySelector('.backup-note').textContent = done ? '' : "(today's backup not completed)";
+                            }
                             document.dispatchEvent(new CustomEvent('idam:daily-backup', { detail: data.status }));
                         })
                         .catch(function () { /* gagal senyap; halaman seterusnya akan mencuba semula */ });
@@ -846,6 +855,25 @@ $wallpaperCatalog = [
     <footer class="text-center text-muted py-3 border-top small">
         Developed by <strong>JTM HoSZA</strong> &copy; 2026 &nbsp;|&nbsp; i-DAM System &nbsp;|&nbsp;
         <small>Best viewed with Microsoft Edge / Google Chrome</small>
+        <?php if ($dailyBackupStatus !== ''): // RBM-199: masa backup terakhir untuk semua peranan ?>
+            <?php
+            [$backupDot, $backupNote] = [
+                'done'    => ['#28c76f', ''],
+                'due'     => ['#0dcaf0', "(today's backup in progress)"],
+                'running' => ['#0dcaf0', "(today's backup in progress)"],
+                'failed'  => ['#ffc107', "(today's backup not completed)"],
+                'paused'  => ['#adb5bd', '(paused during maintenance)'],
+            ][$dailyBackupStatus];
+            $backupTag = (int)session('role') === 3 ? 'a' : 'span';
+            ?>
+            <div class="mt-1">
+                <<?= $backupTag ?> id="footerLastBackup" class="badge bg-dark text-white fw-normal text-decoration-none text-wrap position-relative" style="font-size: 0.8rem; z-index: 2;"<?php if ($backupTag === 'a'): ?> href="<?= base_url('admin/settings#tab-reset') ?>" title="Open Settings &gt; Data Reset"<?php endif; ?>>
+                    <span class="backup-dot" style="color: <?= $backupDot ?>;">&#9679;</span>
+                    Last backup: <span class="backup-time"><?= esc(\App\Libraries\DailyBackup::lastLabel($systemState['settings'])) ?></span>
+                    <span class="backup-note"><?= esc($backupNote) ?></span>
+                </<?= $backupTag ?>>
+            </div>
+        <?php endif; ?>
     </footer>
 </body>
 

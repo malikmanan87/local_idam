@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\DailyBackup;
+use App\Libraries\SystemSettingsService;
 
 /**
  * RBM-198: Titik cetusan senyap untuk backup harian automatik.
@@ -16,13 +17,19 @@ class DailyBackupController extends BaseController
         session_write_close();
         ignore_user_abort(true);
 
+        $data = [];
+
         try {
-            $status = DailyBackup::run(\Config\Database::connect());
+            $db     = \Config\Database::connect();
+            $status = DailyBackup::run($db);
+            if ($status === 'done') {
+                $data['last_backup'] = DailyBackup::lastLabel(SystemSettingsService::getAllSettings($db)); // RBM-199
+            }
         } catch (\Throwable $e) {
             log_message('error', 'DailyBackupController failed: ' . $e->getMessage());
             $status = 'failed';
         }
 
-        return $this->response->setJSON(['status' => $status]);
+        return $this->response->setJSON(['status' => $status] + $data);
     }
 }

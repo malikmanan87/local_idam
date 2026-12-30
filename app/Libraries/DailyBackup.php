@@ -42,6 +42,16 @@ class DailyBackup
     }
 
     /**
+     * RBM-199: Masa backup terakhir untuk paparan footer, cth. "30 Dec 2026, 3:56 PM".
+     */
+    public static function lastLabel(array $settings): string
+    {
+        $last = strtotime(trim($settings['last_full_backup_at'] ?? ''));
+
+        return $last === false ? 'None yet' : date('d M Y, g:i A', $last);
+    }
+
+    /**
      * Jana backup jika masih perlu. Pulangkan 'done', 'failed' atau 'skipped'.
      */
     public static function run(BaseConnection $db): string
