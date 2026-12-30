@@ -859,7 +859,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 
 * **Peraturan**: Destinasi mesti Active, dalam **unit yang sama**, dengan jenis dan tempoh yang sama. Terpakai kepada semua peranan.
 
-* **Storan simpanan** (Operations Guide > Sample Relocation Before Storage Lock): tambah storan dalam unit yang sama dengan jenis dan tempoh sama, tambah container untuk 7 hari, dan biarkan Inactive. Apabila storan utama rosak, tukar simpanan kepada Active, klik Relocate, kemudian tukar storan rosak kepada Maintenance.
+* **Storan simpanan** (Operations Guide > Sample Relocation Before Storage Lock): jika unit hanya ada satu storan Active bagi sesuatu jenis dan tempoh, Superuser perlu tambah storan dalam unit yang sama dengan jenis dan tempoh sama, tambah container untuk 7 hari, dan biarkan Inactive. Apabila storan utama rosak, tukar simpanan kepada Active, klik Relocate, kemudian tukar storan rosak kepada Maintenance.
 
 * **Prasyarat**: Admin perlu membuka suis Settings > Storage Relocate sekali.
 
@@ -871,9 +871,9 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
   * Skrin dalam Microsoft Edge headless: **18 PASS, 0 FAIL**, termasuk dua destinasi berturut-turut.
   * Regresi: skop unit **86 PASS**, peraturan peranan **72 PASS**, API **149 PASS**, 0 FAIL.
 
-* **Commit**: `9ea7624` (kod)
+* **Commit**: `9ea7624` (kod), `f851fa7` (Operations Guide)
 * **Recovery tag**: `backup/pre-rbm197-2026-12-30` (pada `2742eb6`) telah di-push ke GitHub sebelum perubahan.
-* **Cara revert**: `git revert 9ea7624`.
+* **Cara revert**: `git revert f851fa7 9ea7624`.
 * **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
