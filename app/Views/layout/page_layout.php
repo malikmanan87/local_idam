@@ -819,6 +819,27 @@ $wallpaperCatalog = [
         });
     </script>
 
+    <?php if ((int)session('role') > 0 && \App\Libraries\DailyBackup::status($systemState['settings'], $isMaintenanceActive) === 'due'): ?>
+        <script>
+            // RBM-198: backup harian automatik — berjalan senyap selepas halaman siap dimuat
+            window.addEventListener('load', function () {
+                setTimeout(function () {
+                    fetch('<?= esc(parse_url(base_url('system/daily-backup'), PHP_URL_PATH), 'js') ?>', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        keepalive: true,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
+                    })
+                        .then(function (res) { return res.json(); })
+                        .then(function (data) {
+                            document.dispatchEvent(new CustomEvent('idam:daily-backup', { detail: data.status }));
+                        })
+                        .catch(function () { /* gagal senyap; halaman seterusnya akan mencuba semula */ });
+                }, 1500);
+            });
+        </script>
+    <?php endif; ?>
+
     <!-- ========================================================= -->
     <!-- FOOTER — Sistem Kredit                                      -->
     <!-- ========================================================= -->

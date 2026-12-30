@@ -33,6 +33,9 @@ $routes->group('profile', ['filter' => 'role:1,2,3'], function ($routes) {
     $routes->post('refreshSession', 'SessionController::refreshSession');
 });
 
+// RBM-198: Backup harian automatik (dicetuskan senyap oleh page_layout.php)
+$routes->post('system/daily-backup', 'DailyBackupController::run', ['filter' => 'role:1,2,3']);
+
 // RBM-196: Admin memilih unit yang dipaparkan (Unit View)
 $routes->post('admin/unit-view', 'UnitViewController::set', ['filter' => 'role:3']);
 

@@ -336,11 +336,15 @@ class SystemSettingsService
             $zipPath = $backupDir . $baseName . '.zip';
             $zip = new \ZipArchive();
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
-                $zip->addFile($sqlPath, $baseName . '.sql');
-                $zip->close();
-                @unlink($sqlPath);
-                $filename = $baseName . '.zip';
-                $filepath = $zipPath;
+                $zipped = $zip->addFile($sqlPath, $baseName . '.sql');
+                // RBM-198: kekalkan .sql jika mampatan gagal (cth. ruang cakera penuh)
+                if (@$zip->close() && $zipped && is_file($zipPath)) {
+                    @unlink($sqlPath);
+                    $filename = $baseName . '.zip';
+                    $filepath = $zipPath;
+                } else {
+                    @unlink($zipPath);
+                }
             }
         } elseif (function_exists('gzopen')) {
             $gzPath = $sqlPath . '.gz';
@@ -359,6 +363,12 @@ class SystemSettingsService
                 if (is_resource($inFp)) fclose($inFp);
                 if (is_resource($gzFp)) gzclose($gzFp);
             }
+        }
+
+        // RBM-198: jangan buang backup lama atau rekod kejayaan jika fail baharu tiada
+        clearstatcache();
+        if (!is_file($filepath) || filesize($filepath) === 0) {
+            throw new \RuntimeException('Backup file was not written.');
         }
 
         if ($retainCount > 0) {

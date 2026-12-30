@@ -31,16 +31,27 @@
                 </div>
             <?php endif; ?>
 
-            <?php if (!empty($backup_today) === false): ?>
-                <div class="alert alert-warning border-0 shadow-sm mb-3">
-                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                    <strong>Peringatan: Backup harian belum dibuat!</strong>
-                    <div class="mt-2 small">
-                        Sejumlah hari ini belum ada backup pangkalan data. Sila klik butang <strong>Generate Backup</strong> di bawah untuk memastikan data selamat.
-                    </div>
-                    <a href="<?= base_url('admin/downloadBackup/' . rawurlencode($rs['backup_file'] ?? '')) ?>" class="btn btn-sm btn-outline-primary mt-2" onclick="return confirm('Generate full database backup now?')">
-                        <i class="fa-solid fa-database me-1"></i> Generate Backup Sekarang
-                    </a>
+            <?php // RBM-198: status backup harian automatik
+            $backupStatus = $backup_status ?? 'done';
+            $backupNotice = [
+                'due'     => ['info', 'fa-database', "Today's backup is being created automatically.", 'You can keep using iDAM. No action is needed.'],
+                'running' => ['info', 'fa-database', "Today's backup is being created automatically.", 'You can keep using iDAM. No action is needed.'],
+                'paused'  => ['warning', 'fa-triangle-exclamation', "Today's backup has not been created yet.", 'The automatic backup is paused during Maintenance Mode. You can create one now.'],
+                'failed'  => ['warning', 'fa-triangle-exclamation', "Today's automatic backup did not complete.", 'Please create one now.'],
+            ][$backupStatus] ?? null;
+            ?>
+            <?php if ($backupNotice !== null): ?>
+                <div class="alert alert-<?= $backupNotice[0] ?> border-0 shadow-sm mb-3" id="dailyBackupNotice">
+                    <i class="fa-solid <?= $backupNotice[1] ?> me-2"></i>
+                    <strong><?= esc($backupNotice[2]) ?></strong>
+                    <span class="small"><?= esc($backupNotice[3]) ?></span>
+                    <?php if ($backupNotice[0] === 'warning'): ?>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="btnGenerateBackupNow">
+                                <i class="fa-solid fa-database me-1"></i> Generate Backup Now
+                            </button>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
@@ -697,7 +708,7 @@
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <div>
                                         <div class="fw-bold text-dark small"><i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Available Backups &amp; Emergency Restore (Last 10 Kept)</div>
-                                        <div class="small text-muted">Stored securely in <code>writable/backups/</code>. Auto-backup runs daily at 12:00:01 AM via <code>php spark backup:run</code>.</div>
+                                        <div class="small text-muted">Stored securely in <code>writable/backups/</code>. A backup is created automatically once a day, when the first user opens iDAM. <strong>Last backup:</strong> <?= esc($rs['backup_at'] ?: 'None yet') ?>.</div>
                                     </div>
                                 </div>
 
@@ -771,29 +782,77 @@
                 title: '<div class="text-start fs-5 fw-bold text-dark border-bottom pb-2"><i class="fa-solid fa-gear text-primary me-2"></i>Settings Operations Guide</div>',
                 html: `
                     <div class="text-start p-2 text-secondary" style="font-size: 0.9rem; line-height: 1.45;">
+                        <div class="mb-2 small">This page is for Administrators only. Each section below explains one tab.</div>
                         <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
-                            <i class="fa-solid fa-user-shield text-warning me-1"></i>
-                            <strong class="text-dark">Admin-Only Lockdown:</strong> When active (manual or scheduled), <b>only Administrators (Role 3)</b> can access the system. Enable <b>Force Logout</b> to end non-admin sessions immediately.
+                            <i class="fa-solid fa-screwdriver-wrench text-warning me-1"></i>
+                            <strong class="text-dark">1. Maintenance Mode</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Turn on <b>Activate Global Maintenance Mode</b> to lock iDAM now. Only Administrators keep access; all Users and SuperUsers are logged out automatically.</li>
+                                <li>Use <b>Scheduled Maintenance Window</b> to lock iDAM at a set time. Users see a warning up to 60 minutes before it starts. Without an end time, it stays locked until you turn it off.</li>
+                                <li>Add an estimated completion time and a reason so staff know why iDAM is closed, then click <b>Save Configuration</b>.</li>
+                            </ul>
+                        </div>
+                        <div class="p-2 bg-light border border-info rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-right-left text-info me-1"></i>
+                            <strong class="text-dark">2. Storage Relocate</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Turn this <b>ON</b> to unlock the <b>Relocate</b> button in the Maintenance menu. When OFF, nobody can relocate specimens.</li>
+                                <li>Specimens can only move to an active storage in the same unit, with the same type and duration.</li>
+                            </ul>
                         </div>
                         <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
                             <i class="fa-solid fa-bullhorn text-primary me-1"></i>
-                            <strong class="text-dark">Global Announcement:</strong> Broadcast a dismissible banner across all pages without locking down the system.
+                            <strong class="text-dark">3. Global Announcement</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Shows a message at the top of every page without locking iDAM. Users can close it.</li>
+                                <li>Choose Info, Warning or Critical, check the preview, then click <b>Save Announcement</b>.</li>
+                            </ul>
+                        </div>
+                        <div class="p-2 bg-light border border-primary rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>
+                            <strong class="text-dark">4. Audit Log</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Shows the latest 100 system changes: maintenance, announcements, relocate and impersonation switches, automatic backups, resets and restores.</li>
+                                <li>For all other activity, such as specimens, users, manual backups and impersonation sessions, open <b>Audit Trail Log</b> in the side menu.</li>
+                            </ul>
                         </div>
                         <div class="p-2 bg-light border border-warning rounded mb-2 small text-muted">
                             <i class="fa-solid fa-user-secret text-warning me-1"></i>
-                            <strong class="text-dark">User Impersonation:</strong> Temporarily log in as any active user for testing (including other Administrators). A floating banner always offers <b>Return to Admin Account</b>, and every start/stop is recorded in the Audit Log.
+                            <strong class="text-dark">5. User Impersonation</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Log in as another active user to test what they see. The System Owner account cannot be used.</li>
+                                <li>Turn on the switch and save, then click <b>Login as</b>. Anything you do during the session changes real data.</li>
+                                <li>Click <b>Return to Admin Account</b> when finished. Every start and stop is recorded in the Audit Trail Log.</li>
+                            </ul>
                         </div>
-                        <div class="p-2 bg-light border rounded mb-2 small text-muted">
+                        <div class="p-2 bg-light border border-success rounded mb-2 small text-muted">
                             <i class="fa-solid fa-heart-pulse text-success me-1"></i>
-                            <strong class="text-dark">Audit &amp; Health:</strong> Review past maintenance changes in <b>Audit Log</b> and server status in <b>System Health</b>.
+                            <strong class="text-dark">6. System Health</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Shows the database connection, PHP version, free disk space, user and specimen totals, and server time.</li>
+                                <li>Contact the IT team if the database is Disconnected, <code>writable/</code> is Read-Only, or disk space is low.</li>
+                            </ul>
+                        </div>
+                        <div class="p-2 bg-light border  rounded mb-2 small text-muted">
+                            <i class="fa-solid fa-file-invoice-dollar text-secondary me-1"></i>
+                            <strong class="text-dark">7. Change Log</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Lists every update made to iDAM, newest first, with its RBM number.</li>
+                            </ul>
                         </div>
                         <div class="p-2 bg-light border border-danger rounded small text-muted">
                             <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
-                            <strong class="text-dark">Data Reset:</strong> Requires <b>Maintenance Mode ACTIVE</b> and a verified <b>Full Backup (&le; 30m)</b> before clearing trial data.
+                            <strong class="text-dark">8. Data Reset &amp; Backup</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li><b>Daily backup is automatic.</b> It runs in the background when the first user opens iDAM each day. It pauses during Maintenance Mode. If it fails, iDAM tries again, up to 3 times a day.</li>
+                                <li>Click <b>Generate Backup</b> to make an extra backup at any time. Only the latest 10 backups are kept, so download a copy to your computer regularly.</li>
+                                <li><b>Data Reset</b> permanently clears the selected data. It needs Maintenance Mode ON and a backup made within the last 30 minutes.</li>
+                                <li><b>Restore</b> replaces all current data with the chosen backup. It also needs Maintenance Mode ON.</li>
+                            </ul>
                         </div>
                     </div>
                 `,
-                width: '520px',
+                width: '680px',
                 confirmButtonColor: '#0d6efd',
                 confirmButtonText: 'Got It <i class="fa-solid fa-check ms-1" style="font-size: 11px;"></i>',
                 customClass: {
@@ -997,9 +1056,18 @@
             });
         }
 
+        // RBM-198: kemas kini notis apabila backup harian automatik selesai
+        document.addEventListener('idam:daily-backup', function(e) {
+            const notice = document.getElementById('dailyBackupNotice');
+            if (!notice || e.detail === 'skipped') return;
+            const done = e.detail === 'done';
+            notice.className = 'alert border-0 shadow-sm mb-3 ' + (done ? 'alert-success' : 'alert-warning');
+            notice.querySelector('strong').textContent = done ? "Today's backup is ready." : "Today's automatic backup did not complete.";
+            notice.querySelector('span').textContent = done ? 'Refresh this page to see it in the Data Reset tab.' : 'Refresh this page to create one now.';
+        });
+
         // Step 1: Generate Full Database Backup (.sql)
-        const btnBackup = document.getElementById('btnGenerateBackup');
-        if (btnBackup) {
+        document.querySelectorAll('#btnGenerateBackup, #btnGenerateBackupNow').forEach(function(btnBackup) {
             btnBackup.addEventListener('click', function() {
                 Swal.fire({
                     title: 'Generating Full Backup...',
@@ -1051,7 +1119,7 @@
                     Swal.fire('Error', 'Network or server error while generating backup.', 'error');
                 });
             });
-        }
+        });
 
         // Step 2: Typed Confirmation before Conditional Data Reset
         const resetForm = document.getElementById('dataResetForm');
