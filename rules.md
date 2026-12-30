@@ -351,6 +351,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-189** | Batalkan keseluruhan ciri **View Registered** (RBM-187/188) dan pulangkan kod kepada keadaan asal `7e0fe0a` tanpa butang, modal, endpoint atau route `registeredList` — termasuk pembatalan perubahan paging yang belum di-commit. Diuji localhost: 27 PASS, 0 FAIL (`/specimen` tanpa butang/modal, `/specimen/registeredList/1` HTTP 404, semua modul sedia ada HTTP 200, tiada log ralat baharu). | `app/Controllers/SpecimenController.php`, `app/Config/Routes.php`, `app/Views/forms/bulk_registration.php` | **SELESAI (uji lokal)** | `f9804b2` |
 | **RBM-190** | Tambah **Syarat Revert** pada Iron Rule (seksyen 2.3, Langkah 2) — setiap perubahan selepas kebenaran pengguna mesti boleh direvert jika berlaku error/bug (kod, database, fail luar git, live server). Dokumentasi sahaja. | `idamlogs.md` | **SELESAI** | `e107952` |
 | **RBM-191** | Tukar nama fail `idamlogs.md` kepada `rules.md` dan kemaskini rujukan pada halaman Change Log. Rekod RBM terdahulu yang menyebut `idamlogs.md` merujuk kepada fail yang sama. | `rules.md`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/admin/change_log.php` | **SELESAI** | `d979d0e`, `a4cd0a7` |
+| **RBM-192** | Pulihkan ciri **View Registered** (RBM-187) bersama pembetulan backdrop (RBM-188), dan betulkan dua pepijat: `ReferenceError: resetGridMatrix is not defined` semasa menukar tarikh simpanan, serta mesej ralat server yang tidak dipaparkan dalam modal. | `app/Views/forms/bulk_registration.php`, `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `79e3802` |
 
 ---
 
@@ -711,6 +712,31 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm191-2026-12-30` (pada `957f0d8`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert` commit rekod RBM-191 dahulu (terbaharu ke terlama), kemudian `git revert a4cd0a7` dan `git revert d979d0e`. Kedua-duanya mesti direvert bersama.
 * **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone). Selepas deploy, `idamlogs.md` lama kekal di live kerana `rclone copy` tidak memadam fail.
+
+---
+
+### RBM-192: Pulihkan View Registered & Betulkan Pepijat
+
+* **Tujuan**: Mengekalkan ciri View Registered atas permintaan pengguna, dengan pepijatnya dibaiki. Menggantikan rancangan deploy revert RBM-189.
+
+* **Skop**: `bulk_registration.php`, `SpecimenController.php` (`registeredList`), `Routes.php`. Tiada perubahan skema DB.
+
+* **Pepijat yang dibaiki**:
+  * **Modal tidak boleh ditutup** (ada pada live, RBM-187): pembetulan RBM-188 dipulihkan; modal dipindahkan ke `document.body`.
+  * **Tukar tarikh simpanan selepas memilih storage**: `resetGridMatrix()` ditakrif dalam `$(document).ready` tetapi dipanggil dari skop global, menyebabkan `ReferenceError`; senarai Box tidak dimuat semula, grid tidak direset dan butang View Registered kekal aktif. Pepijat ini wujud sebelum RBM-187. `resetGridMatrix()` dan `updateViewRegisteredButton()` dipindahkan ke skop global.
+  * **Mesej ralat modal**: mesej daripada `RoleFilter` (kunci `error`) kini dipaparkan, bukan mesej umum sahaja.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks pada ketiga-tiga fail.
+  * API dan regresi modul: **149 PASS, 0 FAIL** (Role 1, 2 dan 3).
+  * Microsoft Edge headless dengan klik tetikus sebenar: **85 PASS, 0 FAIL**, tiada ralat JavaScript. Meliputi tutup modal (X, Close, Escape, klik luar), tukar tarikh, container kosong, sesi tamat, serta Role 1 dan 2.
+  * Pepijat tukar tarikh disahkan gagal pada kod lama sebelum dibaiki.
+  * Tiada log ralat baharu.
+
+* **Commit**: `79e3802` (kod)
+* **Recovery tag**: `backup/pre-rbm192-2026-12-30` (pada `1a2aa4c`, keadaan tanpa butang) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 79e3802` memulangkan kod kepada keadaan tanpa butang View Registered. Revert di live memerlukan deploy dan **YA** baharu.
+* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
 
 ---
 
