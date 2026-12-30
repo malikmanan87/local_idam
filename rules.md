@@ -359,6 +359,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-195** | Kawal pertukaran peranan: hanya Pemilik Sistem boleh memberi atau menarik balik peranan Admin, dengan peringatan dan pengesahan pada halaman Users. | `app/Config/SystemOwner.php`, `app/Libraries/RoleGuard.php`, `app/Controllers/RoleController.php`, `app/Controllers/ImpersonationController.php`, `app/Views/tables/role.php`, `app/Views/admin/settings.php` | **SELESAI** | `434f619` |
 | **RBM-196** | Unit View: Admin boleh memilih satu atau lebih unit untuk dipaparkan tanpa menukar peranan, dan betulkan Request to Dispose Selected yang gagal bagi User dan Superuser. | `app/Libraries/UnitScope.php`, `app/Controllers/UnitViewController.php`, `app/Controllers/SpecimenController.php`, `app/Controllers/DashboardController.php`, `app/Controllers/ReportController.php`, `app/Controllers/MaintenanceController.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/disposal_list.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php` | **SELESAI** | `4498160` |
 | **RBM-197** | Baiki Relocate Storage yang gagal dari skrin (`Invalid day selection`), hadkan relocate kepada unit yang sama, dan kemas kini Operations Guide dengan langkah storan simpanan. | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `9ea7624` |
+| **RBM-198** | Backup harian automatik tanpa cron (dicetuskan oleh pengguna pertama setiap hari), baiki butang Generate Backup pada notis, dan kemas kini Operations Guide Settings untuk semua 8 tab. | `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Libraries/SystemSettingsService.php`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `75d3903` |
 
 ---
 
@@ -875,6 +876,41 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm197-2026-12-30` (pada `2742eb6`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert f851fa7 9ea7624`.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-198: Backup Harian Automatik dan Operations Guide Settings
+
+* **Tujuan**: Menjana backup pangkalan data setiap hari tanpa cron dan tanpa perlu menekan butang.
+
+* **Cara berfungsi**:
+  * Halaman pertama yang dibuka oleh mana-mana pengguna log masuk pada hari itu mencetuskan backup secara senyap di belakang tabir.
+  * Hanya satu backup automatik sehari, walaupun ramai masuk serentak. Backup manual atau cron pada hari yang sama turut dikira.
+  * Jika gagal: cuba semula selepas 30 minit, maksimum 3 cubaan sehari. Halaman pengguna tidak terjejas.
+  * Berhenti seketika semasa Maintenance Mode, supaya tidak bertembung dengan Data Reset atau Restore.
+  * Direkod sebagai `AUTO_BACKUP_DAILY` atau `AUTO_BACKUP_FAILED` oleh `System` dalam Audit Log dan Audit Trail Log.
+
+* **Pepijat yang dibetulkan**:
+  * Butang pada notis backup di halaman Settings memuat turun fail lama, bukan menjana backup baharu.
+  * Teks "Auto-backup runs daily at 12:00:01 AM" diganti dengan cara sebenar dan masa backup terakhir.
+  * Backup tidak lagi direkod sebagai berjaya, dan backup lama tidak dibuang, jika fail baharu gagal ditulis.
+
+* **Operations Guide (Settings)**: Kini menerangkan semua 8 tab: Maintenance Mode, Storage Relocate, Global Announcement, Audit Log, User Impersonation, System Health, Change Log dan Data Reset & Backup.
+
+* **Had**: Masa backup bergantung pada pengguna pertama hari itu, dan tiada backup pada hari tiada sesiapa membuka iDAM. Fail disimpan pada server yang sama (10 terkini), jadi muat turun salinan secara berkala.
+
+* **Skop**: Tiada perubahan skema DB. Satu kunci baharu `auto_backup_attempt` dalam `system_settings`. Butang manual, muat turun, restore, padam dan `php spark backup:run` kekal.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks.
+  * Aliran di pelayan: **34 PASS, 0 FAIL**, termasuk 10 permintaan serentak menghasilkan satu backup, kegagalan dan cubaan semula, serta fail backup dipulihkan dengan data yang sama.
+  * Skrin dalam Microsoft Edge headless: **25 PASS, 0 FAIL**.
+  * Regresi: skop unit **86 PASS**, peraturan peranan **72 PASS**, API **149 PASS**, relocate **18 PASS**, Change Log **13 PASS**, 0 FAIL.
+
+* **Commit**: `75d3903` (kod)
+* **Recovery tag**: `backup/pre-rbm198-2026-12-30` (pada `536672e`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 75d3903`.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
