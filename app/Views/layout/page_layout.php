@@ -85,6 +85,13 @@ $wallpaperCatalog = [
                 color: #dc3545 !important;
             }
         }
+
+        /* RBM-200: footer dipusatkan pada ruang kandungan supaya tidak terselindung di belakang menu sisi */
+        @media (min-width: 992px) {
+            body:not(.sb-sidenav-toggled) > footer {
+                padding-left: calc(225px + 0.5rem);
+            }
+        }
     </style>
 </head>
 
