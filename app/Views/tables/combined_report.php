@@ -974,7 +974,7 @@
                             <td>${r.disposed_at}</td>
                             <td>${r.disposed_by}</td>
                             <td style="text-align:center;">${r.status}</td>
-                            <td>${r.remark}</td>
+                            <td>${$('<i>').text(r.remark ?? '').html()}</td>
                         </tr>`;
                     });
 
@@ -1025,7 +1025,7 @@
                             <td>STR: ${c.storage_name}<br>CON: ${c.container_label}<br>SLOT: ${c.slot_no}</td>
                             <td>${c.cancelled_by}</td>
                             <td style="text-align:center;">${c.status}</td>
-                            <td>${c.remark}</td>
+                            <td>${$('<i>').text(c.remark ?? '').html()}</td>
                         </tr>`;
                     });
 

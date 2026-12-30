@@ -835,7 +835,7 @@
                             • <b>Storage Maintenance:</b> Before setting a storage to <b>Inactive</b> or <b>Maintenance</b>, relocate active specimens first.<br>
                             • <b>Relocate button:</b> Click <b>Relocate</b> on the storage row in Maintenance → Storage tab.<br>
                             • <b>Eligible specimens:</b> Only <b>Active</b> specimens that have <b>NOT</b> been requested for disposal can be relocated.<br>
-                            • <b>Destination:</b> Choose another <b>Active</b> storage in your unit scope.<br>
+                            • <b>Destination:</b> Another <b>Active</b> storage in the <b>same unit</b>, with the same type and retention days. If the unit has only one, prepare a backup storage (see the Operations Guide in Maintenance).<br>
                             • <b>Already requested:</b> Specimens with an existing disposal request cannot be relocated — complete or cancel the disposal request first.
                         </div>
                     </div>

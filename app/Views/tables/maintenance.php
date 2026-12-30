@@ -490,6 +490,8 @@
             allStorages.forEach(s => {
                 if (parseInt(s.status, 10) !== 1) return;
                 if (parseInt(s.storage_id, 10) === parseInt(sourceId, 10)) return;
+                // RBM-197: unit yang sama sahaja
+                if (String(s.units_code).trim().toUpperCase() !== String(sourceStorage.units_code).trim().toUpperCase()) return;
                 if (restrictUnits && !allowedUnitCodes.includes(s.units_code)) return;
                 if (String(s.storage_type) !== String(sourceStorage.storage_type)) return;
                 if (parseInt(s.duration_id, 10) !== parseInt(sourceStorage.duration_id, 10)) return;
@@ -549,7 +551,7 @@
                                 <tr>
                                     <th>Source (Sun–Sat)</th>
                                     <th>Destination Free Slots (Sun–Sat)</th>
-                                    <th>Remaining</th>
+                                    <th>Relocate</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -579,24 +581,28 @@
                     $('#relocateReason').val(prefillReason);
 
                     // RBM-168: 3-column day comparison table (source samples | destination free slots | remaining checkbox)
-                    // RBM-169: checkboxes default ticked when destination selected; ticked rows show N need relocate (0 if sufficient)
+                    // RBM-169: checkboxes default ticked when destination selected; ticked rows show whether that day's specimens fit
+                    // RBM-197: hari tanpa spesimen tidak ditanda, supaya hari yang dinyahtanda pada batch
+                    // sebelumnya tidak ikut dihantar semula. Label menyatakan sama ada spesimen hari itu muat atau tidak
+                    const dayFitBadge = (src, remaining) => {
+                        if (src === 0) return '<span class="text-muted">No specimens</span>';
+                        if (remaining > 0) return `<span class="badge bg-warning text-dark">${remaining} will not fit</span>`;
+                        return `<span class="badge bg-success">All ${src} will move</span>`;
+                    };
                     const renderDayCompare = (dest) => {
                         const destByDay = (dest && dest.free_by_day) ? dest.free_by_day : null;
-                        const checked   = !!destByDay;
+                        const hasDest   = !!destByDay;
                         let rows = '';
                         RELOCATE_DAY_LABELS.forEach((label, day) => {
                             const src  = parseInt(sourceByDay[day] ?? 0, 10) || 0;
                             const free = destByDay ? (parseInt(destByDay[day] ?? 0, 10) || 0) : null;
                             const remaining = destByDay ? Math.max(0, src - free) : 0;
-                            const badgeClass = remaining > 0 ? 'bg-warning text-dark' : 'bg-success';
-                            const remainHtml = destByDay
-                                ? `<span class="badge ${badgeClass}">${remaining} need relocate</span>`
-                                : '';
+                            const remainHtml = destByDay ? dayFitBadge(src, remaining) : '';
                             rows += `<tr>
                                 <td>${label} — <b>${src}</b></td>
                                 <td>${destByDay ? `${label} — <b>${free}</b>` : `${label} — <span class="text-muted">—</span>`}</td>
                                 <td class="text-nowrap">
-                                    <input type="checkbox" class="form-check-input relocate-day-check" data-day="${day}" data-remaining="${remaining}" ${checked ? 'checked' : 'disabled'}>
+                                    <input type="checkbox" class="form-check-input relocate-day-check" value="${day}" data-source="${src}" data-remaining="${remaining}" ${(hasDest && src > 0) ? 'checked' : 'disabled'}>
                                     <span class="relocate-remain-text ms-1">${remainHtml}</span>
                                 </td>
                             </tr>`;
@@ -606,9 +612,7 @@
                             const $chk = $(this);
                             const $txt = $chk.siblings('.relocate-remain-text');
                             if ($chk.is(':checked')) {
-                                const rem = parseInt($chk.data('remaining'), 10) || 0;
-                                const badgeClass = rem > 0 ? 'bg-warning text-dark' : 'bg-success';
-                                $txt.html(`<span class="badge ${badgeClass}">${rem} need relocate</span>`);
+                                $txt.html(dayFitBadge(parseInt($chk.data('source'), 10) || 0, parseInt($chk.data('remaining'), 10) || 0));
                             } else {
                                 $txt.empty();
                             }
@@ -643,9 +647,9 @@
 
                     $sel.on('change', updateSlotInfo);
 
-                    if (!$sel.find('option:not([disabled])').length) {
+                    if (!$sel.find('option[value!=""]:not([disabled])').length) {
                         $sel.prop('disabled', true);
-                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No active destination storage with matching type, retention duration, and free slots for the selected source day(s).');
+                        $info.html('<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>No destination available. This unit has no other <b>Active</b> storage with the same type, the same retention duration and free slots for these day(s). Add or activate a <b>backup storage</b> for this unit, with container boxes for the required days, then try again. See <b>Operations Guide</b>.');
                     } else {
                         updateSlotInfo();
                     }
@@ -705,7 +709,7 @@
                                 .then(() => location.reload());
                             return;
                         }
-                        Swal.fire('Failed', res.message, 'error');
+                        Swal.fire('Failed', escapeHtml(res.message), 'error');
                         return;
                     }
 
@@ -751,14 +755,14 @@
                             'success'
                         ).then(() => location.reload());
                     }
-                }).fail(function() {
+                }).fail(function(xhr) {
                     Swal.close();
                     if ((opts.totalRelocated || 0) > 0) {
                         Swal.fire('Network Fault', `${opts.totalRelocated} specimen(s) were already relocated earlier. The page will reload to refresh current data.`, 'error')
                             .then(() => location.reload());
                         return;
                     }
-                    Swal.fire('Network Fault', 'Server did not respond.', 'error');
+                    handleMaintenanceAjaxFail(xhr, 'Server did not respond.');
                 });
             });
         };
@@ -1395,12 +1399,23 @@
                 <div class="p-2 bg-light border border-info rounded mb-3">
                     <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-arrow-right text-info me-1"></i> Sample Relocation Before Storage Lock:</div>
                     <div class="small mt-1">
-                        • <b>Relocate button:</b> Click <b>Relocate</b> on any storage row to move active specimens to another storage before setting it to Inactive/Maintenance.<br>
+                        <div class="p-2 mb-2 bg-white border rounded">
+                            <b class="text-dark">Prepare a backup storage in advance</b> (if the unit has only one storage of that type):
+                            <ol class="mb-0 ps-3">
+                                <li><b>Storages tab:</b> add a storage under the <b>same unit</b>, with the <b>same type</b> and <b>same duration</b> (e.g. Chiller 7-day → Chiller 7-day). Name it clearly, e.g. "Chiller B - Backup".</li>
+                                <li><b>Containers tab:</b> add container boxes for <b>all 7 days</b>. Each box holds 100 specimens.</li>
+                                <li>Set the backup storage to <b>Inactive</b> so that nobody registers specimens into it.</li>
+                                <li>When the main storage fails: set the backup to <b>Active</b>, click <b>Relocate</b> on the faulty storage, then set the faulty storage to <b>Maintenance</b>.</li>
+                            </ol>
+                            <i>No spare fridge? Use a shelf in another unit's fridge, but register it here under your own unit so that the specimens stay in your unit's records.</i>
+                        </div>
+                        • <b>Relocate button:</b> Click <b>Relocate</b> on the storage row to move its active specimens before setting it to Inactive/Maintenance.<br>
+                        • <b>Who can relocate:</b> Superusers, for storages in their own unit(s). Admin approval is not needed.<br>
                         • <b>Eligible specimens:</b> Only <b>Active</b> specimens that have <b>NOT</b> been requested for disposal can be relocated.<br>
-                        • <b>Destination:</b> Choose another <b>Active</b> storage within your unit scope.<br>
+                        • <b>Destination:</b> Must be <b>Active</b>, in the <b>same unit</b>, with the <b>same type and duration</b>. Relocation to another unit is not allowed.<br>
                         • <b>Already requested:</b> Specimens with an existing disposal request cannot be relocated — complete or cancel the disposal request first.<br>
                         • <b>Reason required:</b> A reason/remark must be entered for audit logging before relocation proceeds.<br>
-                        • <b>Result:</b> Specimens are moved to the first available active container box in the destination storage, and the action is recorded in the system audit log.
+                        • <b>Result:</b> Specimens are moved to free slots in container boxes of the <b>same day (Sun-Sat)</b> in the destination storage, and the action is recorded in the system audit log.
                     </div>
                 </div>
             </div>

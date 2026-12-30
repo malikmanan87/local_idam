@@ -483,7 +483,7 @@ class MaintenanceController extends BaseController
     }
 
     /**
-     * RBM-165: Senarai storan destinasi sepadan (jenis + durasi sama, aktif, dalam skop unit)
+     * RBM-165: Senarai storan destinasi sepadan (unit + jenis + durasi sama, aktif, dalam skop unit)
      * beserta bilangan slot kosong terkini (container aktif x 100 - slot digunakan status=1).
      */
     private function buildRelocateDestinations($db, array $sourceStorage, int $sourceStorageId, array $sessionUnitIds): array
@@ -495,6 +495,7 @@ class MaintenanceController extends BaseController
             ->select('s.storage_id, s.storage_name, s.units_code')
             ->where('s.status', 1)
             ->where('s.storage_id !=', $sourceStorageId)
+            ->where('s.units_code', $sourceStorage['units_code'] ?? '') // RBM-197: unit sama sahaja
             ->where('s.storage_type', $sourceType)
             ->where('s.duration_id', $sourceDuration)
             ->orderBy('s.units_code', 'ASC')
@@ -727,6 +728,15 @@ class MaintenanceController extends BaseController
                 }
             }
 
+            // RBM-197: Relocate dalam unit yang sama sahaja (semua peranan), supaya unit spesimen kekal sepadan dengan storan.
+            if (strcasecmp(trim((string)$sourceStorage['units_code']), trim((string)$destStorage['units_code'])) !== 0) {
+                $db->transRollback();
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Destination storage must belong to the same unit as the source storage. Please use a backup storage registered under this unit.',
+                ]);
+            }
+
             // RBM-172: Lock containers one by one in ascending container_id order for deterministic lock ordering.
             $containerIdRows = $db->query(
                 'SELECT container_id FROM containers
@@ -880,7 +890,8 @@ class MaintenanceController extends BaseController
 
             foreach ($assignments as $assignment) {
                 // RBM-172: Append relocation note instead of overwriting prior history.
-                $relocationNote = 'Relocated from storage ' . esc($sourceStorage['storage_name']) . ' (' . $sourceStorageId . ') to ' . esc($destStorage['storage_name']) . ' (' . $destStorageId . ') by ' . esc($currentUserId) . ' on ' . $currentDateTime . (empty($reason) ? '' : ' - Reason: ' . esc($reason));
+                // RBM-197: simpan teks asal; escape dibuat semasa paparan.
+                $relocationNote = "Relocated from storage {$sourceStorage['storage_name']} ({$sourceStorageId}) to {$destStorage['storage_name']} ({$destStorageId}) by {$currentUserId} on {$currentDateTime} - Reason: {$reason}";
                 $previousRemark = trim((string)($assignment['previous_remark'] ?? ''));
                 $newRemark = $previousRemark !== '' ? ($previousRemark . ' | ' . $relocationNote) : $relocationNote;
 
