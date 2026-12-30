@@ -360,6 +360,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-196** | Unit View: Admin boleh memilih satu atau lebih unit untuk dipaparkan tanpa menukar peranan, dan betulkan Request to Dispose Selected yang gagal bagi User dan Superuser. | `app/Libraries/UnitScope.php`, `app/Controllers/UnitViewController.php`, `app/Controllers/SpecimenController.php`, `app/Controllers/DashboardController.php`, `app/Controllers/ReportController.php`, `app/Controllers/MaintenanceController.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/disposal_list.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php` | **SELESAI** | `4498160` |
 | **RBM-197** | Baiki Relocate Storage yang gagal dari skrin (`Invalid day selection`), hadkan relocate kepada unit yang sama, dan kemas kini Operations Guide dengan langkah storan simpanan. | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `9ea7624` |
 | **RBM-198** | Backup harian automatik tanpa cron (dicetuskan oleh pengguna pertama setiap hari), baiki butang Generate Backup pada notis, dan kemas kini Operations Guide Settings untuk semua 8 tab. | `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Libraries/SystemSettingsService.php`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `75d3903` |
+| **RBM-199** | Papar masa dan status backup terakhir dalam footer untuk semua peranan. | `app/Views/layout/page_layout.php`, `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Views/admin/settings.php` | **SELESAI** | `53b1d06` |
 
 ---
 
@@ -911,6 +912,32 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm198-2026-12-30` (pada `536672e`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 75d3903`.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-199: Last Backup dalam Footer
+
+* **Tujuan**: Memudahkan semua pengguna melihat bahawa backup harian (RBM-198) berfungsi.
+
+* **Paparan**: Baris `Last backup: 30 Dec 2026, 3:56 PM` di bawah teks footer, dengan titik status:
+  * Hijau: backup hari ini sudah ada.
+  * Biru: backup hari ini sedang dijana.
+  * Kuning: backup hari ini tidak selesai.
+  * Kelabu: berhenti seketika semasa Maintenance Mode.
+
+* **Tingkah laku**: Bertukar hijau sendiri pada halaman yang mencetuskan backup. Admin boleh klik untuk membuka Settings > Data Reset. User dan Superuser melihat teks sahaja, tanpa nama fail.
+
+* **Skop**: Tiada perubahan skema DB dan tiada query tambahan semasa halaman dibuka.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks.
+  * Footer dalam Microsoft Edge headless: **21 PASS, 0 FAIL**, untuk ketiga-tiga peranan dan semua status.
+  * Regresi: backup pelayan **34 PASS**, backup skrin **25 PASS**, skop unit **86 PASS**, peraturan peranan **72 PASS**, API **149 PASS**, 0 FAIL.
+
+* **Commit**: `53b1d06` (kod)
+* **Recovery tag**: `backup/pre-rbm199-2026-12-30` (pada `c624f78`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 53b1d06`.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
