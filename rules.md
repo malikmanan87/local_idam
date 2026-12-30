@@ -778,7 +778,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `a358f9b` (kod)
 * **Recovery tag**: `backup/pre-rbm194-2026-12-30` (pada `e65a900`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert a358f9b`.
-* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
