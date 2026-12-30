@@ -357,6 +357,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-193** | Ubah Iron Rule: deploy dengan satu `rclone copy` sahaja, tanpa bandingan localhost dengan live, untuk mengelakkan SSH disekat. Dokumentasi sahaja. | `rules.md` | **SELESAI** | `830f392` |
 | **RBM-194** | Betulkan Change Log (Settings) yang tidak memaparkan 12 entri RBM kerana format status/commit berbeza, dan buang penanda Markdown daripada tajuk. | `app/Controllers/AdminController.php`, `rules.md` | **SELESAI** | `a358f9b` |
 | **RBM-195** | Kawal pertukaran peranan: hanya Pemilik Sistem boleh memberi atau menarik balik peranan Admin, dengan peringatan dan pengesahan pada halaman Users. | `app/Config/SystemOwner.php`, `app/Libraries/RoleGuard.php`, `app/Controllers/RoleController.php`, `app/Controllers/ImpersonationController.php`, `app/Views/tables/role.php`, `app/Views/admin/settings.php` | **SELESAI** | `434f619` |
+| **RBM-196** | Unit View: Admin boleh memilih satu atau lebih unit untuk dipaparkan tanpa menukar peranan, dan betulkan Request to Dispose Selected yang gagal bagi User dan Superuser. | `app/Libraries/UnitScope.php`, `app/Controllers/UnitViewController.php`, `app/Controllers/SpecimenController.php`, `app/Controllers/DashboardController.php`, `app/Controllers/ReportController.php`, `app/Controllers/MaintenanceController.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/disposal_list.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php` | **SELESAI** | `4498160` |
 
 ---
 
@@ -809,6 +810,38 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm195-2026-12-30` (pada `6924333`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 434f619`. Dua fail baharu akan kekal di live tetapi tidak digunakan.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-196: Unit View untuk Admin
+
+* **Tujuan**: Membolehkan Admin bertukar-tukar unit yang dilihat tanpa menukar peranan atau unit pada akaun.
+
+* **Cara guna**: Menu unit di bar atas (Admin sahaja). Tanda satu atau lebih unit dan klik **Apply selected units**, klik **Only** untuk satu unit, atau **All Units** untuk semua. Butang bertukar kuning apabila tapisan aktif.
+
+* **Peraturan**:
+  * Tapisan terpakai pada Dashboard, New Entry, List & Containers, Disposal, Reports dan Maintenance, termasuk Request/Dispose Selected, Request/Dispose All dan Relocate.
+  * Users, Audit Trail dan Settings sentiasa meliputi semua unit.
+  * Lalai ialah All Units pada setiap log masuk. Pilihan disimpan dalam sesi sahaja dan tidak terbawa ke akaun yang disamar.
+  * Jika Unit View ditukar pada tab lain, tindakan pelupusan daripada halaman lama ditolak dan pengguna diminta memuat semula halaman.
+  * Skop User dan Superuser tidak berubah: terhad kepada semua unit pada akaun masing-masing.
+
+* **Pepijat lama yang dibetulkan**: Request to Dispose Selected gagal ("Database transaction error") bagi User dan Superuser kerana CodeIgniter mengabaikan `join()` pada `UPDATE`. Diganti dengan subquery.
+
+* **Skop**: Tiada perubahan skema DB. Semakan unit yang berulang dalam controller kini dipusatkan dalam `UnitScope`.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks.
+  * Kod lama dan baharu dijalankan serentak bagi Admin (All Units), Superuser dan User: **54 daripada 54 respons sama**, selain medan tersembunyi `unit_view` pada borang Admin.
+  * Skop unit dan tindakan pukal: **86 PASS, 0 FAIL**.
+  * Peraturan peranan: **72 PASS, 0 FAIL**. Skrin sedia ada dalam Microsoft Edge headless: **116 PASS, 0 FAIL**.
+  * Skrin Unit View: **15 PASS, 1 FAIL**. Satu kegagalan itu ialah imej `assets/img/ai-agent.png` yang memang tiada dalam repo, tidak berkaitan dengan RBM ini.
+  * API dan regresi modul: **149 PASS, 0 FAIL**.
+
+* **Commit**: `4498160` (kod)
+* **Recovery tag**: `backup/pre-rbm196-2026-12-30` (pada `03082c5`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 4498160`. Dua fail baharu akan kekal di live tetapi tidak digunakan.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
