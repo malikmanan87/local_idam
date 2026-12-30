@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
+use App\Libraries\RoleGuard;
 use App\Libraries\SystemSettingsService;
 
 /**
@@ -87,8 +88,8 @@ class ImpersonationController extends BaseController
                 'units'         => $roleId === 3 ? 'All Units' : (empty($unitNames) ? '-' : implode(', ', $unitNames)),
                 'status'        => $statusId,
                 'status_label'  => $statusId === 1 ? 'Active' : 'Pending',
-                // Any active account except oneself can be impersonated (including other admins).
-                'can_impersonate' => ($statusId === 1 && $userId !== $currentId),
+                // Any active account except oneself and the System Owner (RBM-195) can be impersonated.
+                'can_impersonate' => ($statusId === 1 && $userId !== $currentId && ! RoleGuard::isOwnerEmail($r['email'])),
             ];
         }
 
@@ -139,6 +140,13 @@ class ImpersonationController extends BaseController
         }
         if ($targetId === (int) session()->get('user_id')) {
             return redirect()->to($tabUrl)->with('error', 'You are already logged in as this user.');
+        }
+
+        // RBM-195: Pemilik Sistem tidak boleh disamar oleh Admin lain
+        if (RoleGuard::isOwnerEmail($target['email'])) {
+            AuditTrailService::log('SECURITY', 'IMPERSONATION_DENIED', "Denied impersonation of System Owner {$target['email']}", 'user:' . $targetId);
+
+            return redirect()->to($tabUrl)->with('error', 'The System Owner account cannot be impersonated.');
         }
 
         $adminId    = (int) session()->get('user_id');

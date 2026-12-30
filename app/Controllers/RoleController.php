@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditTrailService;
+use App\Libraries\RoleGuard;
 use App\Models\UsersModel;
 use App\Models\UnitsModel; // Loaded to fetch the master units list
 
@@ -38,7 +39,20 @@ class RoleController extends BaseController
             ->findAll();
 
         // Passed the $allUnits array down to the view template context
-        return view('tables/role', compact('newUsers', 'activeUsers', 'rejectedUsers', 'allUnits'));
+        $isOwner    = RoleGuard::isOwnerSession();
+        $ownerEmail = RoleGuard::ownerEmail();
+
+        return view('tables/role', compact('newUsers', 'activeUsers', 'rejectedUsers', 'allUnits', 'isOwner', 'ownerEmail'));
+    }
+
+    /**
+     * RBM-195: Tolak permintaan yang melanggar peraturan peranan dan rekodkan cubaan itu.
+     */
+    private function deny(array $user, string $action, string $reason)
+    {
+        AuditTrailService::log('USER', $action . '_DENIED', "Denied {$action} on {$user['email']}: {$reason}", "user:{$user['user_id']}");
+
+        return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => $reason]);
     }
 
     // Approve user
@@ -49,6 +63,11 @@ class RoleController extends BaseController
         $user = $usersModel->find($userId);
         if (!$user) {
             return $this->response->setJSON(['success' => false, 'message' => 'User not found']);
+        }
+
+        // RBM-195: hanya pengguna baharu (status 0) boleh diluluskan; elak akaun sedia ada ditukar kepada Role 1
+        if ((int) $user['status'] !== 0) {
+            return $this->deny($user, 'APPROVE', 'Only new users awaiting approval can be approved.');
         }
 
         $updated = $usersModel->update($userId, [
@@ -74,6 +93,11 @@ class RoleController extends BaseController
         $user = $usersModel->find($userId);
         if (!$user) {
             return $this->response->setJSON(['success' => false, 'message' => 'User not found']);
+        }
+
+        // RBM-195: hanya pengguna baharu (status 0) boleh ditolak; elak akaun sedia ada disekat
+        if ((int) $user['status'] !== 0) {
+            return $this->deny($user, 'REJECT', 'Only new users awaiting approval can be rejected.');
         }
 
         // Get reason from POST
@@ -113,6 +137,10 @@ class RoleController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'User not found']);
         }
 
+        if ($reason = RoleGuard::denyReason($user, (int) $newRole)) {
+            return $this->deny($user, 'CHANGE_ROLE', $reason);
+        }
+
         // Jika menukar peranan kepada Admin (3), kosongkan unit_id secara automatik kerana Admin memegang akses global
         $updateData = ['role' => $newRole];
         if ((int)$newRole === 3) {
@@ -141,6 +169,10 @@ class RoleController extends BaseController
 
         if (!$user) {
             return $this->response->setJSON(['success' => false, 'message' => 'User not found']);
+        }
+
+        if ($reason = RoleGuard::denyReason($user)) {
+            return $this->deny($user, 'CHANGE_STATUS', $reason);
         }
 
         $usersModel->update($userId, ['status' => $newStatus]);
@@ -185,6 +217,10 @@ class RoleController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'User profile not found.']);
         }
 
+        if ($reason = RoleGuard::denyReason($user)) {
+            return $this->deny($user, 'CHANGE_UNIT', $reason);
+        }
+
         $usersModel->update($userId, ['unit_id' => (int)$unitId]);
         AuditTrailService::log('USER', 'CHANGE_UNIT', "Assigned unit_id={$unitId} to {$user['email']}", "user:{$userId}");
 
@@ -211,6 +247,10 @@ class RoleController extends BaseController
 
         if (!$user) {
             return $this->response->setJSON(['success' => false, 'message' => 'Target user account profile not found.']);
+        }
+
+        if ($reason = RoleGuard::denyReason($user)) {
+            return $this->deny($user, 'CHANGE_UNIT', $reason);
         }
 
         if ((int)$user['role'] === 3) {

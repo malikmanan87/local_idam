@@ -428,7 +428,7 @@
                         <div class="tab-pane fade" id="tab-impersonation" role="tabpanel" aria-labelledby="tab-impersonation-btn">
                             <div class="alert alert-warning border-0 shadow-sm py-2 px-3 mb-4 small">
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                                <strong>Testing Tool:</strong> Start a temporary session as any active user (including other Administrators). Every start and stop is recorded in the Audit Log. Always use <b>Return to Admin Account</b> when finished — never leave a testing session open on an unattended workstation.
+                                <strong>Testing Tool:</strong> Start a temporary session as any active user (including other Administrators, but not the System Owner). Every start and stop is recorded in the Audit Log. Always use <b>Return to Admin Account</b> when finished — never leave a testing session open on an unattended workstation.
                             </div>
 
                             <form action="<?= base_url('admin/impersonate/toggle') ?>" method="POST" class="p-3 bg-white rounded-3 border mb-4 d-flex align-items-start justify-content-between gap-3">

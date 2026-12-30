@@ -41,6 +41,24 @@
                 }
             </style>
 
+            <!-- RBM-195: peringatan tetap tentang siapa boleh memberi peranan Admin -->
+            <div class="alert <?= $isOwner ? 'alert-warning' : 'alert-secondary' ?> border-0 shadow-sm small mb-3" id="adminRoleReminder" role="note">
+                <?php if ($isOwner): ?>
+                    <i class="fa-solid fa-crown me-1"></i>
+                    <strong>Reminder: you are the System Owner.</strong>
+                    Only your account (<b><?= esc($ownerEmail) ?></b>) can grant or remove Admin access.
+                    To view the system as a SuperUser or User, do not change your role. Use
+                    <a href="<?= base_url('admin/settings#tab-impersonation') ?>" class="alert-link">Settings &gt; User Impersonation</a>.
+                <?php else: ?>
+                    <i class="fa-solid fa-lock me-1"></i>
+                    <strong>Admin access is managed by the System Owner.</strong>
+                    To grant or remove Admin access, contact <b><?= esc($ownerEmail) ?></b>.
+                    <?php if (session()->has('impersonator')): ?>
+                        You are in an impersonation session. Return to your admin account to use your own permissions.
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+
             <div class="card mb-4 shadow-sm">
                 <div class="card-header bg-white border-bottom-0 pb-0 pt-3">
                     <ul class="nav nav-tabs card-header-tabs" id="userManagementTabs" role="tablist">
@@ -134,6 +152,11 @@
                                             $roleId = (int)$user['role'];
                                             $rawUnitId = $user['unit_id'] ?? '';
 
+                                            // RBM-195: kunci butang yang akan ditolak oleh server (RoleGuard)
+                                            $isSelf   = (int)$user['user_id'] === (int)session('user_id');
+                                            $isLocked = $isSelf || ($roleId === 3 && !$isOwner);
+                                            $lockAttr = $isLocked ? 'disabled' : '';
+
                                             // Parse string senarai unit ID berciri koma (e.g., "1,2") ke dalam bentuk array
                                             $assignedUnitIds = array_filter(array_map('intval', array_map('trim', explode(',', $rawUnitId))), 'strlen');
 
@@ -147,7 +170,14 @@
                                             ?>
                                             <tr data-id="<?= $user['user_id'] ?>">
                                                 <td class="text-center"><?= $i + 1 ?></td>
-                                                <td class="fw-semibold text-secondary"><?= esc($user['email']) ?></td>
+                                                <td class="fw-semibold text-secondary">
+                                                    <?= esc($user['email']) ?>
+                                                    <?php if ($isSelf): ?>
+                                                        <div class="small fw-normal text-muted self-lock-note"><i class="fa-solid fa-lock me-1"></i>Your account. <?= (int)session('role') === 3 ? 'Use User Impersonation to view other roles.' : 'You cannot change your own access.' ?></div>
+                                                    <?php elseif ($isLocked): ?>
+                                                        <div class="small fw-normal text-muted"><i class="fa-solid fa-lock me-1"></i>System Owner only</div>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td>
                                                     <?php if ($roleId === 3): ?>
                                                         <span class="badge bg-dark px-2 py-1"><i class="fa-solid fa-circle-nodes me-1"></i> Global Root Clearance (All Units)</span>
@@ -157,19 +187,19 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-success status-btn <?= $user['status'] == 1 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-status="1">Active</button>
-                                                        <button class="btn btn-outline-danger status-btn <?= $user['status'] == 2 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-status="2">Inactive</button>
+                                                        <button <?= $lockAttr ?> class="btn btn-outline-success status-btn <?= $user['status'] == 1 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-status="1">Active</button>
+                                                        <button <?= $lockAttr ?> class="btn btn-outline-danger status-btn <?= $user['status'] == 2 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-status="2">Inactive</button>
                                                     </div>
                                                 </td>
                                                 <td class="text-center">
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-secondary role-btn <?= $roleId == 1 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="1">User</button>
-                                                        <button class="btn btn-outline-secondary role-btn <?= $roleId == 2 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="2">SuperUser</button>
-                                                        <button class="btn btn-outline-secondary role-btn <?= $roleId == 3 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="3">Admin</button>
+                                                    <div class="btn-group btn-group-sm" data-email="<?= esc($user['email']) ?>" data-current="<?= $roleId ?>">
+                                                        <button <?= $lockAttr ?> class="btn btn-outline-secondary role-btn <?= $roleId == 1 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="1">User</button>
+                                                        <button <?= $lockAttr ?> class="btn btn-outline-secondary role-btn <?= $roleId == 2 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="2">SuperUser</button>
+                                                        <button <?= ($isLocked || !$isOwner) ? 'disabled' : '' ?> class="btn btn-outline-secondary role-btn <?= $roleId == 3 ? 'active' : '' ?>" data-id="<?= $user['user_id'] ?>" data-role="3"><?= $isOwner ? '' : '<i class="fa-solid fa-lock me-1"></i>' ?>Admin</button>
                                                     </div>
                                                 </td>
                                                 <td class="text-center">
-                                                    <button type="button"
+                                                    <button type="button" <?= $lockAttr ?>
                                                         class="btn btn-sm btn-primary edit-units-btn px-2 py-1"
                                                         data-id="<?= $user['user_id'] ?>"
                                                         data-email="<?= esc($user['email']) ?>"
@@ -378,17 +408,23 @@
                 } else {
                     Swal.fire('Error', response.message || 'Update request refused.', 'error');
                 }
-            }, 'json').fail(function() {
-                location.reload();
-            });
+            }, 'json').fail(showDenied);
         });
+
+        // RBM-195: paparkan sebab apabila server menolak perubahan (401 dikendalikan oleh layout)
+        function showDenied(xhr) {
+            if (xhr.status === 401) return;
+            const res = xhr.responseJSON || {};
+            Swal.fire('Not Allowed', $('<div>').text(res.message || res.error || 'The change could not be saved. Please try again.').html(), 'error')
+                .then(() => location.reload());
+        }
 
         // Approve
         $(document).on('click', '.approve-btn', function() {
             let id = $(this).data('id');
             let data = {};
             data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
-            $.post(`<?= base_url('role/approve') ?>/${id}`, data, () => location.reload());
+            $.post(`<?= base_url('role/approve') ?>/${id}`, data, () => location.reload()).fail(showDenied);
         });
 
         // Reject with Reason
@@ -405,7 +441,7 @@
                 if (result.isConfirmed) {
                     let data = { remark: result.value };
                     data[csrfName] = csrfHash;
-                    $.post(`<?= base_url('role/reject') ?>/${id}`, data, () => location.reload());
+                    $.post(`<?= base_url('role/reject') ?>/${id}`, data, () => location.reload()).fail(showDenied);
                 }
             });
         });
@@ -420,10 +456,30 @@
 
         // Change Role
         $(document).on('click', '.role-btn', function() {
-            let id = $(this).data('id'), role = $(this).data('role');
+            let id = $(this).data('id'), role = parseInt($(this).data('role'), 10);
+            const current = parseInt($(this).parent().data('current'), 10);
+            if (role === current) return;
+
             let data = {};
             data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
-            $.post(`<?= base_url('role/changeRole') ?>/${id}/${role}`, data, () => location.reload());
+            const submit = () => $.post(`<?= base_url('role/changeRole') ?>/${id}/${role}`, data, () => location.reload()).fail(showDenied);
+
+            // RBM-195: ingatkan Pemilik sebelum memberi atau menarik balik peranan Admin
+            if (role !== 3 && current !== 3) return submit();
+
+            const email = $('<div>').text($(this).parent().data('email')).html();
+            const granting = role === 3;
+            Swal.fire({
+                icon: 'warning',
+                title: granting ? 'Grant Admin access?' : 'Remove Admin access?',
+                html: granting
+                    ? `<b>${email}</b> will have full access to all units, system settings, backups and data reset.<br><br>Only you, as System Owner, can grant or remove this.`
+                    : `<b>${email}</b> will lose Admin access at the next login.<br><br>Check the assigned units afterwards. Only you, as System Owner, can grant Admin access again.`,
+                showCancelButton: true,
+                focusCancel: true,
+                confirmButtonText: granting ? 'Yes, make Admin' : 'Yes, remove Admin',
+                confirmButtonColor: '#dc3545'
+            }).then(result => { if (result.isConfirmed) submit(); });
         });
 
         // Change Status
@@ -431,7 +487,7 @@
             let id = $(this).data('id'), status = $(this).data('status');
             let data = {};
             data['<?= csrf_token() ?>'] = '<?= csrf_hash() ?>';
-            $.post(`<?= base_url('role/changeStatus') ?>/${id}/${status}`, data, () => location.reload());
+            $.post(`<?= base_url('role/changeStatus') ?>/${id}/${status}`, data, () => location.reload()).fail(showDenied);
         });
     });
 
@@ -456,6 +512,11 @@
                         <span class="badge bg-primary me-2 text-center" style="width: 85px;">Role 1: User</span>
                         <span class="small">Standard laboratory technician tier. Handles direct storage matrix registration within explicitly bound unit scopes.</span>
                     </div>
+                </div>
+
+                <div class="p-2 bg-light border rounded text-dark small mb-2">
+                    <i class="fa-solid fa-crown text-warning me-1"></i>
+                    <strong>Admin access:</strong> Only the System Owner (<?= esc($ownerEmail) ?>) can grant or remove it. Nobody can change their own role. Admins can view other roles through Settings &gt; User Impersonation.
                 </div>
 
                 <div class="p-2 bg-light border rounded text-danger small">
