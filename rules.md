@@ -362,6 +362,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-198** | Backup harian automatik tanpa cron (dicetuskan oleh pengguna pertama setiap hari), baiki butang Generate Backup pada notis, dan kemas kini Operations Guide Settings untuk semua 8 tab. | `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Libraries/SystemSettingsService.php`, `app/Controllers/AdminController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `75d3903` |
 | **RBM-199** | Papar masa dan status backup terakhir dalam footer untuk semua peranan. | `app/Views/layout/page_layout.php`, `app/Libraries/DailyBackup.php`, `app/Controllers/DailyBackupController.php`, `app/Views/admin/settings.php` | **SELESAI** | `53b1d06` |
 | **RBM-200** | Letak Last backup sebaris dengan teks "Best viewed with" dalam footer. | `app/Views/layout/page_layout.php` | **SELESAI** | `eadae0e` |
+| **RBM-201** | Pindahkan Last backup dari footer ke bar atas, di sebelah kiri unit. | `app/Views/layout/page_layout.php`, `app/Views/admin/settings.php` | **SELESAI** | `f941f68` |
 
 ---
 
@@ -951,6 +952,20 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm200-2026-12-30` (pada `d4cbac1`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 6425aba eadae0e`.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-201: Last Backup di Bar Atas
+
+* **Tujuan**: Memudahkan semua pengguna melihat Last backup (RBM-199) tanpa skrol. Kedudukan dalam footer (RBM-200) digantikan.
+* **Paparan**: Di sebelah kiri butang Unit View (Admin) atau nama unit (User dan Superuser). Status, warna dan pautan Admin ke Settings > Data Reset kekal.
+* **Skrin kecil**: Dipaparkan pada lebar 992px ke atas. Nota status dalam kurungan dipaparkan pada 1200px ke atas, dan sentiasa ada dalam tooltip.
+* **Skop**: Susun atur sahaja.
+* **Ujian localhost**: `php -l` 0 ralat sintaks. Bar atas dalam Microsoft Edge headless: **46 PASS, 0 FAIL**, pada lebar 600 hingga 1920. Backup skrin (RBM-198): **25 PASS, 0 FAIL**.
+* **Commit**: `f941f68` (kod)
+* **Recovery tag**: `backup/pre-rbm201-2026-12-30` (pada `0266992`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert f941f68`.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
