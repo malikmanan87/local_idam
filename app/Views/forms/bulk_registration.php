@@ -268,7 +268,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
 
                                 <div class="mb-3">
                                     <label class="form-label small fw-semibold">Specimen Matrix Slot Placement Grid (Auto-Populating)</label>
-                                    <div class="mb-2 d-flex align-items-center gap-3">
+                                    <div class="mb-2 d-flex flex-wrap align-items-center gap-3">
                                         <div class="d-flex align-items-center gap-1">
                                             <div style="width:16px; height:16px; background-color:#6c757d; border-radius: 2px;"></div>
                                             <small class="ms-1 text-dark fw-medium">Occupied</small>
@@ -281,6 +281,9 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                                             <div style="width:16px; height:16px; background-color:#ffffff; border:1px solid #ced4da; border-radius: 2px;"></div>
                                             <small class="ms-1 text-dark fw-medium">Available</small>
                                         </div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="btnViewRegistered" disabled title="Select a container first">
+                                            <i class="fa-solid fa-eye me-1"></i>View Registered
+                                        </button>
                                     </div>
 
                                     <div id="specimenRadios" class="d-grid border rounded p-2 bg-light"
@@ -384,6 +387,39 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     </main>
 </div>
 
+<!-- RBM-187: Registered List modal (Selected Container, Active specimens only) -->
+<div class="modal fade" id="registeredListModal" tabindex="-1" aria-labelledby="registeredListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="registeredListModalLabel">Registered List</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="registeredListLoading" class="text-center text-muted py-3">
+                    <i class="fa-solid fa-circle-notch fa-spin me-1"></i> Loading registered specimens...
+                </div>
+                <div id="registeredListError" class="alert alert-danger d-none mb-0" role="alert"></div>
+                <div id="registeredListEmpty" class="alert alert-info d-none mb-0" role="status">No registered specimens in this container.</div>
+                <div id="registeredListTableWrap" class="table-responsive d-none">
+                    <table class="table table-sm table-striped table-bordered align-middle mb-0" id="registeredListTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Specimen ID</th>
+                                <th class="text-center" style="width: 120px;">Slot No</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registeredListTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="<?= base_url('js/vendor/jquery/jquery-3.7.1.min.js') ?>"></script>
 <script src="<?= base_url('js/vendor/datatables/1.13.6/jquery.dataTables.min.js') ?>"></script>
 <script src="<?= base_url('js/vendor/sweetalert2/sweetalert2.all.min.js') ?>"></script>
@@ -396,6 +432,8 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
     let selectedContainerDurationId = 0;
     let availableSlotsList = [];
     let recentDataTableInstance = null;
+    let registeredListModalInstance = null;
+    let registeredListRequest = null;
 
     // CR-06: Storage Date Controls & Defaults
     const todayDateStr = '<?= date('Y-m-d') ?>';
@@ -472,6 +510,27 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
         if (selectedStorageId) {
             reloadContainersForSelectedStorage();
         }
+    }
+
+    // RBM-192: Kedua-dua fungsi ini mesti berada dalam skop global kerana turut dipanggil oleh
+    // reloadContainersForSelectedStorage() (tukar tarikh simpanan) di luar $(document).ready.
+    function resetGridMatrix() {
+        $('#specimenRadios').html('<div class="text-muted small p-1 text-center w-100 py-4"><i class="fa-solid fa-box-open me-1"></i> Waiting for container choice...</div>');
+        $('#slotCounter').html('');
+        $('#container_id_hidden').val('');
+        selectedContainerDurationId = 0;
+        $('#customExpirySection').addClass('d-none');
+        $('#custom_expiry_date').val('');
+        availableSlotsList = [];
+        updateViewRegisteredButton();
+    }
+
+    function updateViewRegisteredButton() {
+        const $btn = $('#btnViewRegistered');
+        if (!$btn.length) return;
+        const hasContainer = !!selectedContainerId;
+        $btn.prop('disabled', !hasContainer)
+            .attr('title', hasContainer ? 'View registered specimens in the selected container' : 'Select a container first');
     }
 
     function reloadContainersForSelectedStorage() {
@@ -808,6 +867,7 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             selectedContainerId = $(this).data('id');
             selectedContainerDurationId = parseInt($(this).data('duration') || 0, 10);
             $('#container_id_hidden').val(selectedContainerId);
+            updateViewRegisteredButton();
 
             if (selectedContainerDurationId === 5) {
                 $('#custom_expiry_date').attr('min', currentStorageDate);
@@ -873,16 +933,6 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
             $('#custom_expiry_date').val(`${yyyy}-${mm}-${dd}`);
             updateCustomExpiryBadge();
         });
-
-        function resetGridMatrix() {
-            $('#specimenRadios').html('<div class="text-muted small p-1 text-center w-100 py-4"><i class="fa-solid fa-box-open me-1"></i> Waiting for container choice...</div>');
-            $('#slotCounter').html('');
-            $('#container_id_hidden').val('');
-            selectedContainerDurationId = 0;
-            $('#customExpirySection').addClass('d-none');
-            $('#custom_expiry_date').val('');
-            availableSlotsList = [];
-        }
 
         function triggerBulkRegistrationConfirm() {
             if (!selectedUnitId) {
@@ -1119,6 +1169,110 @@ $sessionUnitIds = array_map('intval', array_map('trim', $sessionUnitIds));
                 }
             });
         }
+
+        updateViewRegisteredButton();
+
+        // RBM-187: View Registered — modal senarai specimen aktif (ID + Slot No) bagi container dipilih
+        $(document).on('click', '#btnViewRegistered', function() {
+            if (!selectedContainerId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Container Required',
+                    text: 'Please select a container first.'
+                });
+                return;
+            }
+
+            const containerId = selectedContainerId;
+            const modalEl = document.getElementById('registeredListModal');
+            if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Unavailable',
+                    text: 'Registered list modal is not available.'
+                });
+                return;
+            }
+
+            // RBM-188: Pindahkan modal ke body supaya berada dalam stacking context yang sama
+            // dengan .modal-backdrop (Bootstrap append backdrop ke body). Jika kekal dalam
+            // #layoutSidenav (z-index: 1), backdrop (z-index: 1050) akan menutup modal & klik Close.
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+
+            if (!registeredListModalInstance) {
+                registeredListModalInstance = new bootstrap.Modal(modalEl);
+            }
+
+            $('#registeredListModalLabel').text('Registered List');
+            $('#registeredListLoading').removeClass('d-none');
+            $('#registeredListError').addClass('d-none').text('');
+            $('#registeredListEmpty').addClass('d-none');
+            $('#registeredListTableWrap').addClass('d-none');
+            $('#registeredListTableBody').empty();
+            registeredListModalInstance.show();
+
+            if (registeredListRequest) {
+                registeredListRequest.abort();
+            }
+
+            registeredListRequest = $.ajax({
+                url: '<?= base_url('specimen/registeredList') ?>/' + containerId,
+                method: 'GET',
+                dataType: 'json',
+                cache: false,
+                success: function(res) {
+                    $('#registeredListLoading').addClass('d-none');
+
+                    if (!res || !res.success) {
+                        $('#registeredListError')
+                            .text((res && res.message) ? res.message : 'Unable to load registered list.')
+                            .removeClass('d-none');
+                        return;
+                    }
+
+                    const containerLabel = res.container_label ? String(res.container_label) : ('Container #' + containerId);
+                    $('#registeredListModalLabel').text('Registered List — ' + containerLabel);
+
+                    const specimens = Array.isArray(res.specimens) ? res.specimens : [];
+                    if (specimens.length === 0) {
+                        $('#registeredListEmpty').removeClass('d-none');
+                        return;
+                    }
+
+                    const tbody = document.getElementById('registeredListTableBody');
+                    specimens.forEach(function(item) {
+                        const tr = document.createElement('tr');
+                        const tdCode = document.createElement('td');
+                        tdCode.className = 'fw-semibold text-primary';
+                        const code = (item && item.specimen_code !== undefined && item.specimen_code !== null) ? String(item.specimen_code) : '';
+                        tdCode.textContent = code !== '' ? code : '-';
+
+                        const tdSlot = document.createElement('td');
+                        tdSlot.className = 'text-center';
+                        const slot = (item && item.slot_no !== undefined && item.slot_no !== null) ? String(item.slot_no) : '';
+                        tdSlot.textContent = slot !== '' ? slot : '-';
+
+                        tr.appendChild(tdCode);
+                        tr.appendChild(tdSlot);
+                        tbody.appendChild(tr);
+                    });
+
+                    $('#registeredListTableWrap').removeClass('d-none');
+                },
+                error: function(xhr, textStatus) {
+                    if (textStatus === 'abort') {
+                        return;
+                    }
+                    $('#registeredListLoading').addClass('d-none');
+                    // RBM-192: RoleFilter memulangkan mesej dalam kunci `error` (403/503), endpoint dalam `message`
+                    const payload = (xhr && xhr.responseJSON) || {};
+                    const msg = String(payload.message || payload.error || 'Unable to load registered list. Please try again.');
+                    $('#registeredListError').text(msg).removeClass('d-none');
+                }
+            });
+        });
 
         $(document).on('click', '#submitBtn', function(e) {
             e.preventDefault();

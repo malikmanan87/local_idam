@@ -185,6 +185,96 @@ class SpecimenController extends BaseController
         ]);
     }
 
+    // -----------------------------
+    // AJAX: registered specimen list for selected container (RBM-187)
+    // -----------------------------
+    public function registeredList($container_id = null)
+    {
+        $containerId = (int) $container_id;
+        if ($containerId <= 0) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'success' => false,
+                'message' => 'Invalid container identifier.'
+            ]);
+        }
+
+        $db = \Config\Database::connect();
+
+        $container = $db->table('containers c')
+            ->select('c.container_id, c.container_label, u.units_id')
+            ->join('storages st', 'c.storage_id = st.storage_id', 'left')
+            ->join('units u', 'st.units_code = u.units_code', 'left')
+            ->where('c.container_id', $containerId)
+            ->get()
+            ->getRowArray();
+
+        if (!$container) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => 'Container not found.'
+            ]);
+        }
+
+        $userRole = (int) (session()->get('role') ?? 0);
+        $rawSessionUnits = session()->get('unit_id') ?? [];
+        if (is_string($rawSessionUnits)) {
+            $sessionUnitIds = explode(',', $rawSessionUnits);
+        } elseif (is_numeric($rawSessionUnits)) {
+            $sessionUnitIds = [(int) $rawSessionUnits];
+        } else {
+            $sessionUnitIds = (array) $rawSessionUnits;
+        }
+        $sessionUnitIds = array_values(array_filter(
+            array_map('intval', array_map('trim', $sessionUnitIds)),
+            static fn ($id) => $id > 0
+        ));
+
+        // Role 1 & 2 are restricted to assigned units; Role 3 (Admin) has cross-unit access.
+        if ($userRole !== 3) {
+            $containerUnitId = (int) ($container['units_id'] ?? 0);
+            if (empty($sessionUnitIds) || !in_array($containerUnitId, $sessionUnitIds, true)) {
+                return $this->response->setStatusCode(403)->setJSON([
+                    'success' => false,
+                    'message' => 'You are not authorized to view registered specimens for this container.'
+                ]);
+            }
+        }
+
+        $query = $db->table('specimens s')
+            ->select('s.specimens_code, s.slot_no')
+            ->where('s.container_id', $containerId)
+            ->where('s.status', self::STATUS_ACTIVE);
+
+        if ($userRole !== 3) {
+            $query->whereIn('s.units_id', $sessionUnitIds);
+        }
+
+        $rows = $query->get()->getResultArray();
+
+        usort($rows, static function (array $a, array $b): int {
+            $slotCompare = ((int) ($a['slot_no'] ?? 0)) <=> ((int) ($b['slot_no'] ?? 0));
+            if ($slotCompare !== 0) {
+                return $slotCompare;
+            }
+            return strcmp((string) ($a['specimens_code'] ?? ''), (string) ($b['specimens_code'] ?? ''));
+        });
+
+        $specimens = array_map(static function (array $row): array {
+            return [
+                'specimen_code' => (string) ($row['specimens_code'] ?? ''),
+                'slot_no' => (string) ($row['slot_no'] ?? '')
+            ];
+        }, $rows);
+
+        return $this->response->setJSON([
+            'success' => true,
+            'container_id' => (int) $container['container_id'],
+            'container_label' => (string) ($container['container_label'] ?? ''),
+            'total' => count($specimens),
+            'specimens' => $specimens
+        ]);
+    }
+
     /**
      * PROCESS HIGH-VOLUME SEQUENTIAL BULK REGISTRATION 
      */
