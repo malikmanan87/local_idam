@@ -866,13 +866,12 @@ $wallpaperCatalog = [
             ][$dailyBackupStatus];
             $backupTag = (int)session('role') === 3 ? 'a' : 'span';
             ?>
-            <div class="mt-1">
-                <<?= $backupTag ?> id="footerLastBackup" class="badge bg-dark text-white fw-normal text-decoration-none text-wrap position-relative" style="font-size: 0.8rem; z-index: 2;"<?php if ($backupTag === 'a'): ?> href="<?= base_url('admin/settings#tab-reset') ?>" title="Open Settings &gt; Data Reset"<?php endif; ?>>
-                    <span class="backup-dot" style="color: <?= $backupDot ?>;">&#9679;</span>
-                    Last backup: <span class="backup-time"><?= esc(\App\Libraries\DailyBackup::lastLabel($systemState['settings'])) ?></span>
-                    <span class="backup-note"><?= esc($backupNote) ?></span>
-                </<?= $backupTag ?>>
-            </div>
+            &nbsp;|&nbsp;
+            <<?= $backupTag ?> id="footerLastBackup" class="badge bg-dark text-white fw-normal text-decoration-none text-wrap position-relative" style="font-size: 0.8rem; z-index: 2;"<?php if ($backupTag === 'a'): ?> href="<?= base_url('admin/settings#tab-reset') ?>" title="Open Settings &gt; Data Reset"<?php endif; ?>>
+                <span class="backup-dot" style="color: <?= $backupDot ?>;">&#9679;</span>
+                Last backup: <span class="backup-time"><?= esc(\App\Libraries\DailyBackup::lastLabel($systemState['settings'])) ?></span>
+                <span class="backup-note"><?= esc($backupNote) ?></span>
+            </<?= $backupTag ?>>
         <?php endif; ?>
     </footer>
 </body>
