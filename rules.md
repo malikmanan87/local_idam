@@ -358,6 +358,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-194** | Betulkan Change Log (Settings) yang tidak memaparkan 12 entri RBM kerana format status/commit berbeza, dan buang penanda Markdown daripada tajuk. | `app/Controllers/AdminController.php`, `rules.md` | **SELESAI** | `a358f9b` |
 | **RBM-195** | Kawal pertukaran peranan: hanya Pemilik Sistem boleh memberi atau menarik balik peranan Admin, dengan peringatan dan pengesahan pada halaman Users. | `app/Config/SystemOwner.php`, `app/Libraries/RoleGuard.php`, `app/Controllers/RoleController.php`, `app/Controllers/ImpersonationController.php`, `app/Views/tables/role.php`, `app/Views/admin/settings.php` | **SELESAI** | `434f619` |
 | **RBM-196** | Unit View: Admin boleh memilih satu atau lebih unit untuk dipaparkan tanpa menukar peranan, dan betulkan Request to Dispose Selected yang gagal bagi User dan Superuser. | `app/Libraries/UnitScope.php`, `app/Controllers/UnitViewController.php`, `app/Controllers/SpecimenController.php`, `app/Controllers/DashboardController.php`, `app/Controllers/ReportController.php`, `app/Controllers/MaintenanceController.php`, `app/Controllers/SessionController.php`, `app/Config/Routes.php`, `app/Views/layout/page_layout.php`, `app/Views/forms/bulk_registration.php`, `app/Views/forms/disposal_list.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php` | **SELESAI** | `4498160` |
+| **RBM-197** | Baiki Relocate Storage yang gagal dari skrin (`Invalid day selection`), hadkan relocate kepada unit yang sama, dan kemas kini Operations Guide dengan langkah storan simpanan. | `app/Controllers/MaintenanceController.php`, `app/Views/tables/maintenance.php`, `app/Views/tables/combined_report.php`, `app/Views/forms/disposal_list.php` | **SELESAI** | `9ea7624` |
 
 ---
 
@@ -842,6 +843,38 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm196-2026-12-30` (pada `03082c5`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 4498160`. Dua fail baharu akan kekal di live tetapi tidak digunakan.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-197: Pembaikan Relocate Storage dan Storan Simpanan
+
+* **Tujuan**: Membolehkan Superuser memindahkan spesimen daripada storan rosak ke storan simpanan dalam unit sendiri, tanpa melibatkan Admin.
+
+* **Pepijat yang dibetulkan**:
+  * Skrin menghantar hari sebagai `NaN` (sejak RBM-172), jadi setiap relocate ditolak dengan `Invalid day selection`.
+  * Hari yang dinyahtanda ikut dihantar semula apabila memilih destinasi seterusnya.
+  * Mesej "tiada destinasi" tidak pernah dipaparkan.
+  * Label `0 need relocate` mengelirukan. Kini `All N will move`, `N will not fit` atau `No specimens`.
+  * Simbol dalam sebab disimpan sebagai kod HTML dalam remark. Kini disimpan seperti ditaip, dan halaman cetak Reports meng-escape remark.
+
+* **Peraturan**: Destinasi mesti Active, dalam **unit yang sama**, dengan jenis dan tempoh yang sama. Terpakai kepada semua peranan.
+
+* **Storan simpanan** (Operations Guide > Sample Relocation Before Storage Lock): tambah storan dalam unit yang sama dengan jenis dan tempoh sama, tambah container untuk 7 hari, dan biarkan Inactive. Apabila storan utama rosak, tukar simpanan kepada Active, klik Relocate, kemudian tukar storan rosak kepada Maintenance.
+
+* **Prasyarat**: Admin perlu membuka suis Settings > Storage Relocate sekali.
+
+* **Skop**: Tiada perubahan skema DB.
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks.
+  * Peraturan dan aliran di pelayan: **28 PASS, 0 FAIL**, termasuk 964 spesimen ke storan simpanan oleh Superuser dan dua relocate serentak.
+  * Skrin dalam Microsoft Edge headless: **18 PASS, 0 FAIL**, termasuk dua destinasi berturut-turut.
+  * Regresi: skop unit **86 PASS**, peraturan peranan **72 PASS**, API **149 PASS**, 0 FAIL.
+
+* **Commit**: `9ea7624` (kod)
+* **Recovery tag**: `backup/pre-rbm197-2026-12-30` (pada `2742eb6`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 9ea7624`.
+* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
 
