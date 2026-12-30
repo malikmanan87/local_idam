@@ -945,11 +945,11 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 ### RBM-200: Last Backup Sebaris dalam Footer
 
 * **Tujuan**: Menjadikan footer satu baris. Last backup (RBM-199) kini di sebelah kanan teks "Best viewed with Microsoft Edge / Google Chrome". Pada skrin sempit ia turun ke baris seterusnya.
-* **Skop**: Susun atur sahaja. Status, warna dan pautan Admin tidak berubah.
-* **Ujian localhost**: `php -l` 0 ralat sintaks. Footer dalam Microsoft Edge headless: **22 PASS, 0 FAIL**.
-* **Commit**: `eadae0e` (kod)
+* **Skop**: Susun atur sahaja. Footer dipusatkan pada ruang kandungan supaya teks panjang tidak terselindung di belakang menu sisi. Status, warna dan pautan Admin tidak berubah.
+* **Ujian localhost**: `php -l` 0 ralat sintaks. Footer dalam Microsoft Edge headless: **26 PASS, 0 FAIL**, termasuk teks panjang pada lebar 1024, 1280, 1366 dan 1920.
+* **Commit**: `eadae0e`, `6425aba` (kod)
 * **Recovery tag**: `backup/pre-rbm200-2026-12-30` (pada `d4cbac1`) telah di-push ke GitHub sebelum perubahan.
-* **Cara revert**: `git revert eadae0e`.
+* **Cara revert**: `git revert 6425aba eadae0e`.
 * **Status live**: Belum deploy. Menunggu kebenaran pengguna.
 
 ---
