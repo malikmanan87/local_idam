@@ -356,6 +356,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 | **RBM-192** | Pulihkan ciri **View Registered** (RBM-187) bersama pembetulan backdrop (RBM-188), dan betulkan dua pepijat: `ReferenceError: resetGridMatrix is not defined` semasa menukar tarikh simpanan, serta mesej ralat server yang tidak dipaparkan dalam modal. | `app/Views/forms/bulk_registration.php`, `app/Controllers/SpecimenController.php`, `app/Config/Routes.php` | **SELESAI** | `79e3802` |
 | **RBM-193** | Ubah Iron Rule: deploy dengan satu `rclone copy` sahaja, tanpa bandingan localhost dengan live, untuk mengelakkan SSH disekat. Dokumentasi sahaja. | `rules.md` | **SELESAI** | `830f392` |
 | **RBM-194** | Betulkan Change Log (Settings) yang tidak memaparkan 12 entri RBM kerana format status/commit berbeza, dan buang penanda Markdown daripada tajuk. | `app/Controllers/AdminController.php`, `rules.md` | **SELESAI** | `a358f9b` |
+| **RBM-195** | Kawal pertukaran peranan: hanya Pemilik Sistem boleh memberi atau menarik balik peranan Admin, dengan peringatan dan pengesahan pada halaman Users. | `app/Config/SystemOwner.php`, `app/Libraries/RoleGuard.php`, `app/Controllers/RoleController.php`, `app/Controllers/ImpersonationController.php`, `app/Views/tables/role.php`, `app/Views/admin/settings.php` | **SELESAI** | `434f619` |
 
 ---
 
@@ -779,6 +780,35 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Recovery tag**: `backup/pre-rbm194-2026-12-30` (pada `e65a900`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert a358f9b`.
 * **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
+
+---
+
+### RBM-195: Kawalan Peranan Admin oleh Pemilik Sistem
+
+* **Tujuan**: Memastikan hanya Pemilik Sistem boleh memberi atau menarik balik peranan Admin.
+
+* **Peraturan**:
+  * Hanya Pemilik Sistem boleh memberi peranan Admin, atau mengubah peranan, status dan unit akaun Admin.
+  * Tiada sesiapa boleh mengubah peranan, status atau unit akaun sendiri. Untuk melihat sistem sebagai peranan lain, guna Settings > User Impersonation.
+  * Kuasa Pemilik dikunci semasa sesi impersonation, dan akaun Pemilik tidak boleh disamar.
+  * Superuser dan Admin masih boleh approve, reject dan restore pengguna baharu, serta menukar User dan SuperUser. Approve dan Reject hanya untuk akaun berstatus menunggu.
+
+* **Peringatan**: banner tetap pada halaman Users, nota pada akaun sendiri, tetingkap pengesahan sebelum memberi atau menarik balik Admin, dan nota dalam Operations Guide.
+
+* **Pemilik Sistem** ditetapkan dalam `app/Config/SystemOwner.php`. Untuk menukarnya, ubah fail itu dan deploy.
+
+* **Skop**: Tiada perubahan skema DB. Cubaan yang ditolak direkodkan dalam Audit Trail (`CHANGE_ROLE_DENIED` dan seumpamanya).
+
+* **Ujian localhost** (server sementara, salinan sementara `idam_db_local`):
+  * `php -l`: 0 ralat sintaks pada keenam-enam fail.
+  * Peraturan peranan bagi Pemilik, Admin lain, Superuser dan User: **72 PASS, 0 FAIL**.
+  * Halaman Users dalam Microsoft Edge headless: **32 PASS, 0 FAIL**, tiada ralat JavaScript.
+  * API dan regresi modul: **149 PASS, 0 FAIL**. Tiada log ralat baharu.
+
+* **Commit**: `434f619` (kod)
+* **Recovery tag**: `backup/pre-rbm195-2026-12-30` (pada `6924333`) telah di-push ke GitHub sebelum perubahan.
+* **Cara revert**: `git revert 434f619`. Dua fail baharu akan kekal di live tetapi tidak digunakan.
+* **Status live**: Belum deploy (memerlukan kebenaran **YA** untuk rclone).
 
 ---
 
