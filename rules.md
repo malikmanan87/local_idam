@@ -950,7 +950,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `eadae0e`, `6425aba` (kod)
 * **Recovery tag**: `backup/pre-rbm200-2026-12-30` (pada `d4cbac1`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 6425aba eadae0e`.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
