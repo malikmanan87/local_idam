@@ -1399,13 +1399,20 @@
                 <div class="p-2 bg-light border border-info rounded mb-3">
                     <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-arrow-right text-info me-1"></i> Sample Relocation Before Storage Lock:</div>
                     <div class="small mt-1">
-                        <div class="p-2 mb-2 bg-white border rounded">
-                            <b class="text-dark">Prepare a backup storage in advance</b> (if the unit has only one storage of that type):
-                            <ol class="mb-0 ps-3">
-                                <li><b>Storages tab:</b> add a storage under the <b>same unit</b>, with the <b>same type</b> and <b>same duration</b> (e.g. Chiller 7-day → Chiller 7-day). Name it clearly, e.g. "Chiller B - Backup".</li>
-                                <li><b>Containers tab:</b> add container boxes for <b>all 7 days</b>. Each box holds 100 specimens.</li>
-                                <li>Set the backup storage to <b>Inactive</b> so that nobody registers specimens into it.</li>
-                                <li>When the main storage fails: set the backup to <b>Active</b>, click <b>Relocate</b> on the faulty storage, then set the faulty storage to <b>Maintenance</b>.</li>
+                        <div class="p-2 mb-2 bg-white border border-warning rounded">
+                            <div class="text-dark fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> Only one storage in your unit? Add a backup storage now.</div>
+                            <div class="mb-1">Specimens can only be relocated within the same unit. If your unit has only <b>one</b> Active storage of a type and duration, there is nowhere to move its specimens when it fails. The <b>Superuser</b> of the unit must add a backup storage in advance:</div>
+                            <ol class="mb-1 ps-3">
+                                <li><b>Storages</b> tab → <b>Add New Storage</b>. Choose <b>your own unit</b> and the <b>same type and duration</b> as the main storage (e.g. Chiller 7 days → Chiller 7 days). Use a clear name, e.g. "Chiller B - Backup".</li>
+                                <li><b>Containers</b> tab → <b>Add New Container</b>. Choose the backup storage, click <b>Tick All</b> for all 7 days, and keep <b>Default Active Workspace Profile</b> ON.</li>
+                                <li>Repeat step 2 until the backup has the <b>same number of boxes</b> as the main storage. Each box holds 100 specimens per day.</li>
+                                <li>Back in the <b>Storages</b> tab, set the backup storage to <b>Inactive</b> right away. A new storage starts as Active and would appear in New Entry. Leave its containers Active.</li>
+                            </ol>
+                            <div class="text-dark fw-bold">When the main storage fails:</div>
+                            <ol class="mb-1 ps-3">
+                                <li>Set the backup storage to <b>Active</b>.</li>
+                                <li>Click <b>Relocate</b> on the faulty storage and select the backup storage.</li>
+                                <li>Set the faulty storage to <b>Maintenance</b>.</li>
                             </ol>
                             <i>No spare fridge? Use a shelf in another unit's fridge, but register it here under your own unit so that the specimens stay in your unit's records.</i>
                         </div>
