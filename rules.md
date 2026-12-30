@@ -937,7 +937,7 @@ Bahagian ini mendokumentasikan semua permintaan penambahbaikan teknikal, penyela
 * **Commit**: `53b1d06` (kod)
 * **Recovery tag**: `backup/pre-rbm199-2026-12-30` (pada `c624f78`) telah di-push ke GitHub sebelum perubahan.
 * **Cara revert**: `git revert 53b1d06`.
-* **Status live**: Belum deploy. Menunggu kebenaran pengguna.
+* **Status live**: Telah deploy ke live pada 30 Disember 2026 (rclone tanpa ralat).
 
 ---
 
